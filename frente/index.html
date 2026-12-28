@@ -46,9 +46,9 @@
   table { border-collapse: collapse; font-size: 2.2vh; margin-top: 1vh; }
   td { padding: .3vh 1.6vh; } td:first-child { text-align: right; color: #ffd34d; }
   #cols { display: flex; gap: 1vh; align-items: flex-start; }
-  #cols div { display: flex; flex-direction: column; gap: .8vh; width: 27vh; } #cols h3 { margin: 0 0 .4vh; font-size: 2.6vh; color: #ffd34d; }
-  .menu #cols button { min-width: 0; width: 100%; padding: 1vh .6vh; font-size: 2.1vh; line-height: 1.25; } .menu #cols button.no { opacity: .45; } .menu #cols button.ya { background: #2c5a38; }
-  #m_main button { padding: .9vh 3vh; } #m_main h1 { font-size: 6.5vh; }
+  #cols div { display: flex; flex-direction: column; gap: .8vh; width: 23.6vh; } #cols h3 { margin: 0 0 .4vh; font-size: 2.6vh; color: #ffd34d; }
+  .menu #cols button { min-width: 0; width: 100%; padding: 1vh .6vh; font-size: 1.95vh; line-height: 1.25; } .menu #cols button.no { opacity: .45; } .menu #cols button.ya { background: #2c5a38; }
+  #m_main button { padding: .9vh 3vh; font-size: 2.7vh; } #m_main h1 { font-size: 5.6vh; } #m_main { gap: 1.2vh; } #ops { display: grid; grid-template-columns: 1fr 1fr; gap: 1vh; } #ops button { min-width: 38vw; } #m_main table { font-size: 1.95vh; margin-top: 0; } #m_main p { font-size: 1.9vh; }
   #ciego { left: 0; top: 0; right: 0; bottom: 0; background: #fff; opacity: 0; }
   #nad { right: 3vw; bottom: 14vh; font-size: 2.4vh; text-align: right; text-shadow: 0 0 .6vh #000; }
   #padst { font-size: 2.2vh; color: #8fe388; }
@@ -73,23 +73,28 @@
 
 <div class="menu" id="m_main">
   <h1>FRENTE TACTICO</h1>
-  <p>Edicion web para jugar con mando &middot; 4 contra 4 &middot; modo Bomba</p>
+  <p>Edicion web para jugar con mando &middot; modo Bomba &middot; gana 5 rondas y pasas a la siguiente zona</p>
   <div id="padst"></div>
   <button class="a" data-act="playA">Jugar como ASALTO (plantar la bomba)</button>
   <button class="d" data-act="playD">Jugar como GUARDIA (defender A y B)</button>
+  <div id="ops">
   <button data-act="mapa"></button>
+  <button data-act="equipo"></button>
+  <button data-act="tiem"></button>
   <button data-act="diff"></button>
   <button data-act="sens"></button>
   <button data-act="qual"></button>
   <button data-act="full">Pantalla completa</button>
+  </div>
   <table>
     <tr><td>Palanca izquierda</td><td>moverse</td><td>Palanca derecha</td><td>apuntar</td></tr>
     <tr><td>RT</td><td>disparar</td><td>LT</td><td>apuntar fino / mira</td></tr>
-    <tr><td>A</td><td>saltar</td><td>B</td><td>agacharse</td></tr>
+    <tr><td>A</td><td>saltar y trepar a cajas</td><td>B</td><td>agacharse</td></tr>
     <tr><td>X</td><td>recargar; mantener: plantar o desactivar</td><td>Y</td><td>cambiar de arma</td></tr>
     <tr><td>RB</td><td>lanzar granada o poner mina</td><td>LB</td><td>elegir granada</td></tr>
-    <tr><td>Cruceta arriba</td><td>tienda (al empezar la ronda)</td><td>Menu (&#9776;)</td><td>pausa</td></tr>
+    <tr><td>Cruceta arriba</td><td>tienda (20 s antes de cada ronda)</td><td>Menu (&#9776;)</td><td>pausa</td></tr>
   </table>
+  <p>Escaleras de mano: camina hacia ellas para subir a los techos. Los barriles rojos explotan.</p>
   <p>Teclado: WASD, raton, clic, R recargar, E usar, Q arma, G granada, H elegir granada, B tienda, Espacio saltar, C agacharse, Esc pausa.</p>
 </div>
 
@@ -109,10 +114,16 @@
   <button data-act="quit">Menu principal</button>
 </div>
 
+<div class="menu" id="m_zona">
+  <h1 style="color:#7dff7a">ZONA CONQUISTADA</h1>
+  <p id="zona_s" style="font-size:3vh"></p>
+  <button data-act="zona">Ir a la siguiente zona</button>
+  <button data-act="quit">Menu principal</button>
+</div>
 <div class="menu" id="m_over">
   <h1 id="over_t"></h1>
   <p id="over_s"></p>
-  <button data-act="again">Revancha</button>
+  <button data-act="again">Repetir la zona</button>
   <button data-act="quit">Menu principal</button>
 </div>
 
@@ -159,7 +170,7 @@ function mPersp(fov, asp, n, f) {
 }
 
 // ------------------------------------------------------------------ ajustes
-const SET = { diff: 1, sens: 2, qual: 1 };
+const SET = { diff: 1, sens: 2, qual: 1, equipo: 2, tiem: 1 };
 try { Object.assign(SET, JSON.parse(localStorage.getItem('ft_web') || '{}')); } catch (e) {}
 function saveSet() { try { localStorage.setItem('ft_web', JSON.stringify(SET)); } catch (e) {} }
 const DIFFS = [{ n: 'Facil', acc: .2, react: .7 }, { n: 'Normal', acc: .32, react: .5 }, { n: 'Dificil', acc: .46, react: .32 }];
@@ -185,21 +196,57 @@ const SITES = { A: [-14, 14], B: [14, 14] };
 
 const SPAWN = { A: [[-4.5, -21], [-1.5, -21], [1.5, -21], [4.5, -21]], D: [[-4.5, 21], [-1.5, 21], [1.5, 21], [4.5, 21]] };
 let HX = 24, HZ = 24, GW = 48, GH = 48, alt, _par, _q, caras = [];
-const NV = 3;                                               // alturas distintas por casilla (suelo, escalera, planta alta)
+const NV = 4;                                               // alturas distintas por casilla (suelo, escalera, planta alta)
 const VIAS = { A: [], B: [] }, VIGILA = { A: [], B: [] };
-const VENT = { patio: 1.5, arena: 1.52, mercado: 1.05, oficinas: 1.09, puerto: .97, estacion: .93, polar: .93, almacen: 1.05 };      // cobertura de la guardia segun el mapa
-let ALTOS = [], MAPA = 'mercado', SITE_R = 5, humos = [];
-const MAPAS = [['puerto', 'Puerto'], ['mercado', 'Mercado'], ['polar', 'Base Polar'], ['estacion', 'Estacion'], ['patio', 'Patio (pequeno)'], ['almacen', 'Almacen (interior, 2 plantas)'], ['arena', 'Arena (muy pequeno)'], ['oficinas', 'Oficinas (2 plantas)']];
+const VENT = { patio: 1.1, arena: 1.1, mercado: 1.12, oficinas: 1.09, puerto: 1.2, estacion: 1, polar: 1.1, almacen: 1.05 }, EQ = { patio: .98, arena: 1, mercado: 1.05, puerto: 1.15, polar: 1.13, estacion: 1.03, almacen: .97 };      // cobertura de la guardia segun el mapa
+let ALTOS = { A: [], B: [] }, MAPA = 'mercado', SITE_R = 5, humos = [];
+const NOMBRE = () => HD.ok ? (MAPAS.find(m => m[0] === MAPA) || ['', ''])[1].split(' (')[0] : 'Mercado';
+const MAPAS = [['puerto', 'Puerto'], ['mercado', 'Mercado'], ['polar', 'Base Polar'], ['estacion', 'Estacion'], ['patio', 'Patio'], ['almacen', 'Almacen (interior, 2 plantas)'], ['arena', 'Arena'], ['oficinas', 'Oficinas (2 plantas)']];
+let vec = null, alt0 = null, vec0 = null, ROT = [], ESC = [], ENL = new Map(), LIMX = 99, LIMZ = 99;
 function hazRejilla() {
-  GW = HX * 2; GH = HZ * 2; const n = GW * GH * NV; alt = new Float32Array(n).fill(-1); _par = new Int32Array(n); _q = new Int32Array(n);
-  caras = BOXES.map(b => [b[0] - b[2] / 2, b[6] || 0, b[1] - b[3] / 2, b[0] + b[2] / 2, b[4], b[1] + b[3] / 2]);
-  for (let iz = 0; iz < GH; iz++) for (let ix = 0; ix < GW; ix++) {
-    const x = ix - HX + .5, z = iz - HZ + .5, cer = [], hs = [0];
-    for (const b of BOXES) { const dx = Math.abs(x - b[0]) - b[2] / 2, dz = Math.abs(z - b[1]) - b[3] / 2; if (dx >= .5 || dz >= .5) continue; cer.push(b); if (dx < .05 && dz < .05 && b[4] < 5 && !hs.some(h => Math.abs(h - b[4]) < .05)) hs.push(b[4]); }
-    hs.sort((a, b) => a - b); let k = 0;
-    for (const h of hs) if (k < NV && !cer.some(b => (b[6] || 0) < h + 1.75 && b[4] > h + .55)) alt[(iz * GW + ix) * NV + k++] = h;
+  GW = HX * 2; GH = HZ * 2; const n = GW * GH * NV; alt = new Float32Array(n).fill(-1); vec = new Int32Array(n * 8).fill(-1); _par = new Int32Array(n); _q = new Int32Array(n);
+  hazCaras(); casillas(0, GW, 0, GH);
+}
+function hazCaras() { caras = BOXES.map(b => [b[0] - b[2] / 2, b[6] || 0, b[1] - b[3] / 2, b[0] + b[2] / 2, b[4], b[1] + b[3] / 2, b[7]]); }
+function casillas(X0, X1, Z0, Z1) {                           // alturas donde se puede estar de pie en cada casilla
+  X0 = Math.max(0, X0); Z0 = Math.max(0, Z0); X1 = Math.min(GW, X1); Z1 = Math.min(GH, Z1);
+  const cerca = BOXES.filter(b => b[0] + b[2] / 2 > X0 - HX - 1 && b[0] - b[2] / 2 < X1 - HX + 1 && b[1] + b[3] / 2 > Z0 - HZ - 1 && b[1] - b[3] / 2 < Z1 - HZ + 1);
+  for (let iz = Z0; iz < Z1; iz++) { const z = iz - HZ + .5, fila = cerca.filter(b => Math.abs(z - b[1]) - b[3] / 2 < .5);
+    for (let ix = X0; ix < X1; ix++) {
+      const x = ix - HX + .5, cer = [], hs = [0], c = (iz * GW + ix) * NV; for (let l = 0; l < NV; l++) alt[c + l] = -1;
+      if (Math.abs(x) > LIMX || Math.abs(z) > LIMZ) continue;
+      for (const b of fila) { const dx = Math.abs(x - b[0]) - b[2] / 2, dz = Math.abs(z - b[1]) - b[3] / 2; if (dx >= .5 || dz >= .5) continue; cer.push(b); if (dx < .05 && dz < .05 && b[4] < 7.4 && !hs.some(h => Math.abs(h - b[4]) < .05)) hs.push(b[4]); }
+      hs.sort((a, b) => a - b); let k = 0;
+      for (const h of hs) if (k < NV && !cer.some(b => (b[6] || 0) < h + 1.75 && b[4] > h + .55)) alt[c + k++] = h;
+    } }
+}
+function vecinos(X0, X1, Z0, Z1) {                            // a que casillas se puede pasar desde cada una
+  for (let cz = Math.max(0, Z0); cz < Math.min(GH, Z1); cz++) for (let cx = Math.max(0, X0); cx < Math.min(GW, X1); cx++) for (let l0 = 0; l0 < NV; l0++) {
+    const c = (cz * GW + cx) * NV + l0, y = alt[c]; let w = c * 8; const fin = w + 8;
+    if (y >= 0) for (let k = 0; k < 8 && w < fin; k++) {
+      const X = cx + DX8[k], Z = cz + DZ8[k]; if (X < 0 || Z < 0 || X >= GW || Z >= GH) continue;
+      if (k > 3 && !(pasa(X, cz, y) && pasa(cx, Z, y))) continue;
+      for (let l = 0; l < NV && w < fin; l++) { const n = (Z * GW + X) * NV + l; if (alt[n] >= 0 && Math.abs(alt[n] - y) <= .6) vec[w++] = n; }
+    }
+    while (w < fin) vec[w++] = -1;
   }
 }
+function enlaza(X0, X1, Z0, Z1) {                             // tras romper algo: solo valen casillas unidas al resto del mapa
+  vecinos(X0, X1, Z0, Z1); const L = [], ok = new Set(), vale = n => { const c = n - n % NV; for (let l = 0; l < NV; l++) if (alt0[c + l] >= 0 && Math.abs(alt0[c + l] - alt[n]) < .06) return true; return ok.has(n); };
+  for (let z = Math.max(0, Z0); z < Math.min(GH, Z1); z++) for (let x = Math.max(0, X0); x < Math.min(GW, X1); x++) for (let l = 0; l < NV; l++) { const n = (z * GW + x) * NV + l; if (alt[n] >= 0 && !vale(n)) L.push(n); }
+  for (let i = 0; i < 6; i++) for (const n of L) if (!ok.has(n)) for (let k = n * 8; k < n * 8 + 8 && vec[k] >= 0; k++) if (vale(vec[k])) { ok.add(n); break; }
+  let q = 0; for (const n of L) if (!ok.has(n)) { alt[n] = -1; q = 1; } if (q) vecinos(X0, X1, Z0, Z1);
+}
+// objetos que se rompen: cajones, jarrones, garrafones y barriles
+function danaRot(r, d, by) {
+  if (!r || !r.vivo) return; r.hp -= d; if (r.hp > 0) return; r.vivo = false;
+  for (const b of r.cajas) { const i = BOXES.indexOf(b); if (i >= 0) BOXES.splice(i, 1); } hazCaras();
+  const X = Math.floor(r.x + HX), Z = Math.floor(r.z + HZ), k = Math.ceil(r.w / 2) + 1; casillas(X - k, X + k + 1, Z - k, Z + k + 1); enlaza(X - k - 1, X + k + 2, Z - k - 1, Z + k + 2);
+  G.fx.push({ k: 'rompe', t0: r.t, w: r.w, al: r.al, x0: r.x, y0: 0, z0: r.z, t: .1 }); if (HD.ok) HD.rompe(r);
+  const v = clamp(1.1 - Math.hypot(r.x - cam.x, r.z - cam.z) / 45, .03, 1); snd(r.t === 'jarron' ? 'loza' : r.t === 'garrafon' ? 'agua' : 'madera', v);
+  if (r.t === 'barril') G.cola.push({ t: .12, x: r.x, z: r.z, by: by || G.player });
+}
+function restaura() { if (!ROT.length || !alt0) return; let k = 0; for (const r of ROT) if (!r.vivo) { k++; BOXES.push(...r.cajas); } for (const r of ROT) { r.vivo = true; r.hp = r.hp0; } if (k) { hazCaras(); alt.set(alt0); vec.set(vec0); if (HD.ok) HD.rompe(null); } }
 const cellOf = (x, z) => [clamp(Math.floor(x + HX), 0, GW - 1), clamp(Math.floor(z + HZ), 0, GH - 1)];
 function nodo(x, z, y) {                                      // casilla libre mas cercana, mejor a la misma altura
   const [cx, cz] = cellOf(x, z); let otro = -1;
@@ -216,12 +263,9 @@ const pasa = (X, Z, h) => { for (let l = 0; l < NV; l++) { const a = alt[(Z * GW
 function recorre(G0, S) {                                     // recorrido en anchura desde G0; para al llegar a S
   _par.fill(-1); _par[G0] = G0; let h = 0, t = 0; _q[t++] = G0;
   while (h < t) {
-    const c = _q[h++]; if (c === S) break; const ce = (c / NV) | 0, cx = ce % GW, cz = (ce / GW) | 0, y = alt[c];
-    for (let k = 0; k < 8; k++) {
-      const X = cx + DX8[k], Z = cz + DZ8[k]; if (X < 0 || Z < 0 || X >= GW || Z >= GH) continue;
-      if (k > 3 && !(pasa(X, cz, y) && pasa(cx, Z, y))) continue;
-      for (let l = 0; l < NV; l++) { const n = (Z * GW + X) * NV + l; if (alt[n] < 0 || _par[n] >= 0 || Math.abs(alt[n] - y) > .6) continue; _par[n] = c; _q[t++] = n; }
-    }
+    const c = _q[h++]; if (c === S) break;
+    for (let k = c * 8, f = k + 8; k < f; k++) { const n = vec[k]; if (n < 0) break; if (_par[n] < 0) { _par[n] = c; _q[t++] = n; } }
+    const e = ENL.get(c); if (e) for (const n of e) if (_par[n] < 0 && alt[n] >= 0) { _par[n] = c; _q[t++] = n; }
   }
   return t;
 }
@@ -237,24 +281,46 @@ function normalEn(x, y, z) {
   for (const b of BOXES) { const dx = Math.abs(x - b[0]) - b[2] / 2, dz = Math.abs(z - b[1]) - b[3] / 2, dy = y - b[4], db = (b[6] || 0) - y; if (dx > .05 || dz > .05 || dy > .05 || db > .05) continue;
     for (const [d, n] of [[dx, [Math.sign(x - b[0]), 0, 0]], [dz, [0, 0, Math.sign(z - b[1])]], [dy, [0, 1, 0]], [db, [0, -1, 0]]]) if (Math.abs(d) < m) { m = Math.abs(d); r = n; } } return r;
 }
-function ponMapa(D) {                                         // mapa de la version de PC
-  MAPA = D.id; BOXES.length = 0; let mx = 0, mz = 0;
-  for (const b of D.cajas) { BOXES.push([b[0], b[1], b[2], b[3], b[4], WALL, b[5]]); mx = Math.max(mx, Math.abs(b[0]) + b[2] / 2); mz = Math.max(mz, Math.abs(b[1]) + b[3] / 2); }
-  HX = Math.ceil(Math.min(64, mx)); HZ = Math.ceil(Math.min(44, mz)); SITE_R = D.radio; ALTOS = D.altos;
-  for (const k of 'AB') { SITES[k] = D.zonas[k]; VIAS[k] = D.vias[k]; VIGILA[k] = D.vigila[k]; }
-  hazRejilla(); const n0 = nodo(0, D.salida[0], 0); recorre(n0, -1); for (let i = 0; i < alt.length; i++) if (_par[i] < 0) alt[i] = -1;      // huecos sin salida: fuera
-  SPAWN.A = [-3, 0, 3, 5.5].map(x => freeNear(x, D.salida[0], 0)); SPAWN.D = [-5, -1.7, 1.7, 5].map(x => freeNear(x, D.salida[1], 0));
+function ponMapa(D) {                                         // dos mitades en espejo unidas por el centro: x del mapa original -> x del juego
+  MAPA = D.id; BOXES.length = 0; ROT = []; ESC = []; ENL.clear(); G.cola = []; const sx = D.sx, izq = v => v - sx, der = v => sx - v;
+  HX = Math.ceil(D.hx + sx); HZ = Math.ceil(D.hz); LIMX = D.hx + sx - .7; LIMZ = D.hz - .7; SITE_R = D.radio;
+  const cj = (c, f, r) => { const a = f(c[0]), b = f(c[1]); return [(a + b) / 2, (c[2] + c[3]) / 2, Math.abs(b - a), c[3] - c[2], c[5], WALL, c[4], r]; };
+  for (const [f, l] of [[izq, 0], [der, 1]]) {
+    for (const c of D.cajas) BOXES.push(cj(c, f));
+    D.piezas.forEach((p, i) => { const r = { t: p.t, hp: p.hp, hp0: p.hp, vivo: true, pieza: i, lado: l }, c = p.c[0]; r.cajas = p.c.map(q => cj(q, f, r)); r.x = r.cajas[0][0]; r.z = r.cajas[0][1]; r.w = Math.max(c[1] - c[0], c[3] - c[2]); r.al = c[5]; ROT.push(r); BOXES.push(...r.cajas); });
+    for (const o of D.objetos) { const q = OBJ[o.t], r = { t: o.t, hp: q[2], hp0: q[2], vivo: true, x: f(o.x), z: o.z, g: l ? -o.g : o.g, w: q[0], al: q[1], lado: l }; r.cajas = [[r.x, r.z, q[0], q[0], q[1], WALL, 0, r]]; ROT.push(r); BOXES.push(r.cajas[0]); }
+    for (const e of D.escalas) ESC.push({ x: f(e[0]), z: e[1], nx: l ? -e[2] : e[2], nz: e[3], top: e[4] });
+  }
+  SITES.B = [izq(D.zonas.B[0]), D.zonas.B[1]]; SITES.A = [der(D.zonas.A[0]), D.zonas.A[1]];
+  hazRejilla(); vecinos(0, GW, 0, GH);
+  for (const e of ESC) { const a = nodo(e.x - e.nx * .8, e.z - e.nz * .8, 0), b = nodo(e.x + e.nx * .9, e.z + e.nz * .9, e.top); if (a < 0 || b < 0 || Math.abs(alt[a]) > .6 || Math.abs(alt[b] - e.top) > .5) continue; e.a = a; e.b = b; for (const [p, q] of [[a, b], [b, a]]) { if (!ENL.has(p)) ENL.set(p, []); ENL.get(p).push(q); } }
+  const n0 = nodo(0, D.salida[0], 0), tot = recorre(n0, -1); for (let i = 0; i < alt.length; i++) if (_par[i] < 0) alt[i] = -1;      // lo inalcanzable, fuera
+  vecinos(0, GW, 0, GH); alt0 = alt.slice(); vec0 = vec.slice(); hazPuestos(D.salida);
+  const L = Array.from(_q.subarray(0, tot)).map(centro); ALTOS = { A: [], B: [] };
+  for (const k of 'AB') { const s = SITES[k], al = () => Math.floor(Math.random() * L.length); VIAS[k] = []; VIGILA[k] = [];
+    for (let i = 0; i < 4000 && (VIAS[k].length < 26 || ALTOS[k].length < 14); i++) { const q = L[al()], d = Math.hypot(q[0] - s[0], q[1] - s[1]);
+      if (q[2] > 2.9 && d > 6 && d < 34 && ALTOS[k].length < 14) ALTOS[k].push(q);
+      if (d > 14 && d < Math.abs(s[0]) + 26 && Math.sign(q[0]) === Math.sign(s[0]) && Math.abs(q[0]) < Math.abs(s[0]) + 12 && q[1] < s[1] && VIAS[k].filter(v => v[2] > 2).length < 8 + (q[2] > 2 ? 0 : 99) && VIAS[k].length < 26) VIAS[k].push(q); }
+    const r = []; for (let i = 0; i < 32; i++) { const a = i * TAU / 32; r.push([rayBoxes(s[0], 1.6, s[1], Math.sin(a), 0, Math.cos(a), 60), a]); } r.sort((a, b) => b[0] - a[0]);
+    for (const [d, a] of r) if (VIGILA[k].length < 5 && VIGILA[k].every(v => Math.abs(angDiff(a, v[2])) > .5)) VIGILA[k].push([s[0] + Math.sin(a) * d, s[1] + Math.cos(a) * d, a]); }
 }
+const OBJ = { jarron: [.56, .95, 1], garrafon: [.42, .6, 1], barril: [.62, .9, 45], cajita: [.84, .84, 50] };      // ancho, alto, aguante
+function hazPuestos(sal) {                                    // sitios de salida para equipos grandes
+  for (const [k, z, s] of [['A', sal[0], 1], ['D', sal[1], -1]]) { SPAWN[k] = []; const u = new Set();
+    for (let i = 0; i < 26; i++) { let q = null; for (let j = 0; j < 90; j++) { const n = i + j, f = freeNear((n % 7 - 3) * 2.1, z + s * (((n / 7) | 0) % 7) * 1.7, 0), id = f[0] + ',' + f[1]; if (!u.has(id) && f[2] < .3) { u.add(id); q = f; break; } } SPAWN[k].push(q || SPAWN[k][0]); }
+    const L = SPAWN[k], v = L.slice(0, 18).map(q => Math.min(30, rayBoxes(q[0], 1.6, q[1], 0, 0, s, 60), rayBoxes(q[0], .6, q[1], 0, 0, s, 60)) + q[1] * s * .6), i = v.indexOf(Math.max(...v)); L.unshift(...L.splice(i, 1)); }      // el jugador sale en el puesto con mejor vista
+}
+let golpe = null;                                             // objeto rompible que toco el ultimo rayo
 function rayBoxes(ox, oy, oz, dx, dy, dz, max) {           // distancia al primer muro o caja (o max)
   let best = max;
   if (dy < -1e-6) { const t = -oy / dy; if (t > 0 && t < best) best = t; }
-  const ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9);
+  golpe = null; const ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9);
   for (let i = 0; i < caras.length; i++) {
     const b = caras[i]; let t0 = 0, t1 = best, a = (b[0] - ox) * ix, c = (b[3] - ox) * ix, s;
     if (a > c) { s = a; a = c; c = s; } if (a > t0) t0 = a; if (c < t1) t1 = c; if (t0 > t1) continue;
     a = (b[2] - oz) * iz; c = (b[5] - oz) * iz; if (a > c) { s = a; a = c; c = s; } if (a > t0) t0 = a; if (c < t1) t1 = c; if (t0 > t1) continue;
     a = (b[1] - oy) * iy; c = (b[4] - oy) * iy; if (a > c) { s = a; a = c; c = s; } if (a > t0) t0 = a; if (c < t1) t1 = c; if (t0 > t1) continue;
-    best = t0;
+    best = t0; golpe = b[6] || null;
   }
   return best;
 }
@@ -305,42 +371,46 @@ const W = {
   halcon:  { n: 'Halcon .338', tipo: 'sniper', dmg: 115, rate: 1.25, mag: 5, res: 20, spread: .07, auto: false, price: 4750, rel: 3.0, kick: .09, scope: true, v: 5.1, gran: 1 },
   escudo:  { n: 'Escudo', tipo: 'shield', dmg: 30, rate: .7, auto: false, price: 900, v: 4.3, melee: true, spread: 0 },
 };
-const NAD = { frag: { n: 'Granada', price: 300, max: 2 }, humo: { n: 'Humo', price: 300, max: 1 }, flash: { n: 'Cegadora', price: 200, max: 2 }, fuego: { n: 'Incendiaria', price: 500, max: 1 }, mina: { n: 'Mina', price: 600, max: 1 } };
-const TIENDA = [['Pistolas', ['p9', 'r7', 'auto9', 'm50']], ['Subfusiles', ['lince', 'vespa', 'vibora']], ['Escopetas', ['bisonte', 'toro', 'lanza']], ['Fusiles', ['fenix', 'kraken', 'centauro', 'coloso']], ['Precision', ['ballesta', 'aguila', 'halcon']], ['Equipo', ['armor', 'escudo', 'frag', 'humo', 'flash', 'fuego', 'mina']]];
-const ARMOR_PRICE = 650;
+const NAD = { frag: { n: 'Granada', price: 300, max: 4 }, humo: { n: 'Humo', price: 300, max: 2 }, flash: { n: 'Cegadora', price: 200, max: 3 }, fuego: { n: 'Incendiaria', price: 500, max: 2 }, mina: { n: 'Mina', price: 600, max: 3 } };
+const TIENDA = [['Pistolas', ['p9', 'r7', 'auto9', 'm50']], ['Subfusiles', ['lince', 'vespa', 'vibora']], ['Escopetas', ['bisonte', 'toro', 'lanza']], ['Fusiles', ['fenix', 'kraken', 'centauro', 'coloso']], ['Precision', ['ballesta', 'aguila', 'halcon']], ['Granadas', ['frag', 'humo', 'flash', 'fuego', 'mina']], ['Chalecos', ['armor', 'armor2', 'armor3', 'casco', 'escudo']]];
+const MEJ = { armor: { n: 'Chaleco antibalas', price: 650, ar: 100, niv: 1 }, armor2: { n: 'Chaleco reforzado', price: 1800, ar: 200, niv: 2 }, armor3: { n: 'Chaleco blindado', price: 3500, ar: 300, niv: 3 }, casco: { n: 'Casco', price: 800 } };
+const FRENA = [1, .62, .5, .38];                              // parte del dano que pasa segun el chaleco
 
 // ------------------------------------------------------------------ estado del juego
-const NAMES = ['Lince', 'Puma', 'Condor', 'Jaguar', 'Zorro', 'Lobo', 'Buho', 'Toro'];
+const NAMES = ['Lince', 'Puma', 'Condor', 'Jaguar', 'Zorro', 'Lobo', 'Buho', 'Toro', 'Halcon', 'Cobra', 'Tigre', 'Coyote', 'Oso', 'Cuervo', 'Pantera', 'Bisonte', 'Alacran', 'Gavilan', 'Jabali', 'Mamba', 'Orca', 'Rayo', 'Titan', 'Vikingo'];
 const G = { state: 'menu', paused: false, actors: [], player: null, score: { A: 0, D: 0 }, round: 0, t: 0, phase: 0,
             bomb: { state: 'none', x: 0, z: 0, carrier: null, timer: 0, site: 'A' }, plan: 'A', fx: [], feed: [],
             center: '', centerT: 0, spec: 0, hurt: 0, hitm: 0, kick: 0, flash: 0, defuser: null, time: 0 };
-const WIN_ROUNDS = 5, ROUND_T = 100, BOMB_T = 35, FREEZE_T = 10;
+const WIN_ROUNDS = 5, FREEZE_T = 20, VIDA = 200, DINERO = 30000, TOPE = 99999, TIEMPOS = [3, 4, 6, 10], EQUIPOS = [[6, 9], [8, 12], [12, 18], [15, 24]];      // rondas para ganar la zona, segundos, vida, dinero, minutos, [aliados contigo, enemigos]
 
 function mkActor(team, name, isPlayer) {
-  return { team, name, isPlayer, x: 0, y: 0, z: 0, vy: 0, yaw: 0, pitch: 0, hp: 100, armor: 0, alive: true, crouch: false,
-           money: 800, prim: null, sec: 'p9', escudo: false, nad: {}, nadSel: null, ciego: 0, tiro: 0, via: null, camY: 0, cur: 'p9', ammo: {}, cool: 0, reload: 0, kills: 0, deaths: 0, dead_t: 0,
+  return { team, name, isPlayer, x: 0, y: 0, z: 0, vy: 0, yaw: 0, pitch: 0, hp: VIDA, armor: 0, chal: 0, casco: false, esc: null, mant: null, alive: true, crouch: false,
+           money: DINERO, prim: null, sec: 'p9', escudo: false, nad: {}, nadSel: null, ciego: 0, tiro: 0, via: null, camY: 0, cur: 'p9', ammo: {}, cool: 0, reload: 0, kills: 0, deaths: 0, dead_t: 0,
            path: [], goal: null, goalT: 0, target: null, react: 0, think: Math.random() * .2, burst: 0, strafe: 0, strafeT: 0,
            alert: 0, alertYaw: 0, prog: 0, stuck: 0, lx: 0, lz: 0, walk: 0, shootT: 0, hold: null };
 }
 function giveAmmo(a) { for (const k of [a.sec, a.prim]) if (k) a.ammo[k] = { mag: W[k].mag, res: W[k].res }; }
-function startMatch(side) {
+function startMatch(side, sigue) {
+  const v = sigue ? G.player : null; if (!v) G.zona = 1; G.cola = [];
   G.actors = []; G.score = { A: 0, D: 0 }; G.round = 0; G.feed = []; if (HD.ok) HD.limpia();
   const other = side === 'A' ? 'D' : 'A';
   const names = NAMES.slice().sort(() => Math.random() - .5);
-  G.player = mkActor(side, 'Tu', true); G.actors.push(G.player);
-  for (let i = 0; i < 3; i++) G.actors.push(mkActor(side, names[i], false));
-  for (let i = 0; i < 4; i++) G.actors.push(mkActor(other, names[3 + i], false));
+  const nom = i => names[i % names.length] + (i >= names.length ? ' II' : '');
+  G.player = mkActor(side, 'Tu', true); G.actors.push(G.player); const [na, ne] = EQUIPOS[SET.equipo] || EQUIPOS[2];
+  if (v) { for (const k of ['prim', 'sec', 'escudo', 'nad', 'nadSel', 'armor', 'chal', 'casco', 'kills', 'deaths']) G.player[k] = v[k]; G.player.money = Math.max(DINERO, v.money); }
+  for (let i = 0; i < na - 1; i++) G.actors.push(mkActor(side, nom(i), false));
+  for (let i = 0; i < ne; i++) G.actors.push(mkActor(other, nom(na - 1 + i), false));
   showMenu(null); newRound();
 }
 function newRound() {
-  G.round++; G.state = 'freeze'; G.phase = FREEZE_T; G.t = ROUND_T; G.fx = []; G.defuser = null; G.nades = []; G.minas = []; G.fuegos = []; humos = []; G.ciego = 0;
+  G.round++; G.state = 'freeze'; G.phase = FREEZE_T; G.t = (TIEMPOS[SET.tiem] || 4) * 60; G.cola = []; restaura(); G.fx = []; G.defuser = null; G.nades = []; G.minas = []; G.fuegos = []; humos = []; G.ciego = 0;
   G.plan = Math.random() < .5 ? 'A' : 'B';
   const cnt = { A: 0, D: 0 };
   for (const a of G.actors) {
-    const sp = SPAWN[a.team][cnt[a.team]++];
+    const sp = SPAWN[a.team][cnt[a.team]++ % SPAWN[a.team].length]; a.esc = null; a.mant = null;
     a.x = sp[0]; a.z = sp[1]; a.y = 0; a.camY = 0; a.ciego = 0; a.tiro = 0; a.via = undefined; a.vy = 0; a.yaw = a.team === 'A' ? 0 : Math.PI; a.pitch = 0;
-    if (!a.alive) { a.prim = null; a.armor = 0; a.sec = 'p9'; a.escudo = false; a.nad = {}; a.nadSel = null; }
-    a.hp = 100; a.alive = true; a.crouch = false; a.cool = 0; a.reload = 0; a.path = []; a.goal = null; a.target = null;
+    if (!a.alive) { a.prim = null; a.armor = 0; a.chal = 0; a.casco = false; a.sec = 'p9'; a.escudo = false; a.nad = {}; a.nadSel = null; }
+    a.hp = VIDA; a.alive = true; a.crouch = false; a.cool = 0; a.reload = 0; a.path = []; a.goal = null; a.target = null;
     a.prog = 0; a.alert = 0; a.dead_t = 0; a.hold = null; a.rota = 0; a.holdSite = null;
     if (!a.isPlayer) botBuy(a);
     a.cur = a.prim || a.sec; giveAmmo(a);
@@ -358,7 +428,8 @@ function botBuy(a) {
     if (pick) { a.prim = pick; a.money -= W[pick].price; }
   }
   if (a.money >= 900 && Math.random() < .35) { a.nad.frag = 1; a.money -= 300; }
-  if (a.armor < 50 && a.money >= ARMOR_PRICE + 300) { a.armor = 100; a.money -= ARMOR_PRICE; }
+  if (a.armor < 50) { const k = a.money > 9000 && Math.random() < .3 ? 'armor3' : a.money > 5000 ? 'armor2' : 'armor'; if (a.money >= MEJ[k].price + 300) { a.armor = MEJ[k].ar; a.chal = MEJ[k].niv; a.money -= MEJ[k].price; } }
+  if (!a.casco && a.money > 4000 && Math.random() < .5) { a.casco = true; a.money -= MEJ.casco.price; }
 }
 function say(t, secs) { G.center = t; G.centerT = secs || 2.5; }
 function feed(t) { G.feed.push([t, 6]); if (G.feed.length > 5) G.feed.shift(); }
@@ -372,21 +443,29 @@ function moveActor(a, dx, dz) {
   for (const ax of [0, 1]) {
     let nx = a.x + (ax === 0 ? dx : 0), nz = a.z + (ax === 1 ? dz : 0), hit = false;
     for (const b of BOXES) if ((b[6] || 0) < a.y + 1.75 && b[4] > a.y + .55 && Math.abs(nx - b[0]) < b[2] / 2 + R && Math.abs(nz - b[1]) < b[3] / 2 + R) { hit = true; break; }
-    if (!hit) { a.x = nx; a.z = nz; }
+    if (!hit && Math.abs(nx) < LIMX && Math.abs(nz) < LIMZ) { a.x = nx; a.z = nz; }
   }
+}
+function escalaEn(p) { for (const e of ESC) { const dx = p.x - e.x, dz = p.z - e.z, d = dx * e.nx + dz * e.nz; if (d > (p.esc === e || p.y > e.top - 1.5 ? -1.7 : -.95) && d < .3 && Math.abs(dx * e.nz) + Math.abs(dz * e.nx) < .6 && p.y > -.1 && p.y < e.top - .02) return e; } return null; }
+function trepa(p) {                                           // sube a cajas y muros bajos que tengas delante
+  for (const d of [.55, .8, 1.05]) { const x = p.x + Math.sin(p.yaw) * d, z = p.z + Math.cos(p.yaw) * d; let top = 0;
+    for (const b of BOXES) if (Math.abs(x - b[0]) < b[2] / 2 + .05 && Math.abs(z - b[1]) < b[3] / 2 + .05 && b[4] > p.y + .55 && b[4] <= p.y + 2.75 && b[4] > top) top = b[4];
+    if (!top || top < p.y + .9) continue; if (BOXES.some(b => (b[6] || 0) < top + 1.7 && b[4] > top + .5 && Math.abs(x - b[0]) < b[2] / 2 + .3 && Math.abs(z - b[1]) < b[3] / 2 + .3) || BOXES.some(b => (b[6] || 0) > p.y + 1 && b[6] < top + 1.7 && b[4] > p.y + 1.8 && Math.abs(p.x - b[0]) < b[2] / 2 + .3 && Math.abs(p.z - b[1]) < b[3] / 2 + .3)) return null;
+    return { x, z, y: top, x0: p.x, z0: p.z, y0: p.y, t: 0, T: .22 + (top - p.y) * .14 }; }
+  return null;
 }
 function damage(v, dmg, head, by, wname) {
   if (!v.alive || G.state !== 'live') return;
   if (v.cur === 'escudo' && by && by !== v && Math.abs(angDiff(Math.atan2(by.x - v.x, by.z - v.z), v.yaw)) < .95) { dmg *= .12; if (v.isPlayer) snd('click', .8); }
-  let d = dmg * (head ? 3 : 1);
-  if (v.armor > 0) { d *= .62; v.armor = Math.max(0, v.armor - dmg * .5); }
+  let d = dmg * (head ? v.casco ? 1.5 : 3 : 1);
+  if (v.armor > 0) { d *= FRENA[v.chal || 1]; v.armor = Math.max(0, v.armor - dmg * .5); }
   if (v.isPlayer) { d *= .5; G.hurt = 1; snd('hurt', 1); }       // el jugador aguanta el doble
   v.hp -= d;
   if (by && !v.isPlayer) { v.alert = G.time + 3; v.alertYaw = Math.atan2(by.x - v.x, by.z - v.z); }
   if (v.hp <= 0) {
     v.hp = 0; v.alive = false; v.deaths++; v.dead_t = 0; v.prog = 0;
     if (G.defuser === v) G.defuser = null;
-    if (by && by !== v) { by.kills++; by.money = Math.min(16000, by.money + 300); }
+    if (by && by !== v) { by.kills++; by.money = Math.min(TOPE, by.money + 300); }
     feed((by ? by.name : '') + '  [' + wname + (head ? ' +CABEZA' : '') + ']  ' + v.name);
     if (G.bomb.carrier === v) { G.bomb.carrier = null; G.bomb.state = 'dropped'; G.bomb.x = v.x; G.bomb.z = v.z; G.bomb.y = suelo(v.x, v.z, v.y); }
     if (v.isPlayer) say('HAS CAIDO', 2);
@@ -410,7 +489,7 @@ function fire(a) {
     if (a.isPlayer) { if (w.scope) sp = P.aim > .8 ? .0015 : .07; else sp *= (P.aim > .5 ? .55 : 1) * (1 + P.moveK * .8); }
     const yaw = a.yaw + rnd(-sp, sp), pit = a.pitch + rnd(-sp, sp);
     const dx = Math.sin(yaw) * Math.cos(pit), dy = Math.sin(pit), dz = Math.cos(yaw) * Math.cos(pit);
-    let best = rayBoxes(ex, ey, ez, dx, dy, dz, 120), victim = null, head = false;
+    let best = rayBoxes(ex, ey, ez, dx, dy, dz, 160), obj = golpe, victim = null, head = false;
     for (const o of G.actors) {
       if (!o.alive || o.team === a.team) continue;
       const r = rayActor(o, ex, ey, ez, dx, dy, dz, best);
@@ -419,7 +498,7 @@ function fire(a) {
     const hx = ex + dx * best, hy = ey + dy * best, hz = ez + dz * best;
     G.fx.push({ k: 'tr', x0: ex + dx * .8, y0: ey - .12 + dy * .8, z0: ez + dz * .8, x1: hx, y1: hy, z1: hz, t: .07 });
     if (victim) { damage(victim, w.dmg * (best > 40 ? .8 : 1), head, a, w.n); if (a.isPlayer) G.hitm = 1; G.fx.push({ k: 'bl', x0: hx, y0: hy, z0: hz, t: .1 }); }
-    else G.fx.push({ k: 'sp', x0: hx, y0: hy, z0: hz, t: .18 });
+    else { G.fx.push({ k: obj ? 'as' : 'sp', x0: hx, y0: hy, z0: hz, t: .18 }); if (obj) { danaRot(obj, w.dmg, a); if (a.isPlayer) G.hitm = .5; } }
   }
   if (a.isPlayer) { G.kick += w.kick; G.flash = .05; P.rumble = .12; }
   if (am.mag <= 0) startReload(a);
@@ -430,6 +509,7 @@ function tajo(a, w) {                                         // cuchillo (por l
   for (const o of G.actors) { if (!o.alive || o.team === a.team) continue; const d = Math.hypot(o.x - a.x, o.z - a.z), an = Math.atan2(o.x - a.x, o.z - a.z);
     if (d > 2.1 || Math.abs(o.y - a.y) > 1.6 || Math.abs(angDiff(an, a.yaw)) > .7) continue;
     damage(o, w.dmg, w.tipo === 'knife' && Math.abs(angDiff(an, o.yaw)) < 1, a, w.n); G.fx.push({ k: 'bl', x0: o.x, y0: o.y + 1.3, z0: o.z, t: .1 }); if (a.isPlayer) { G.hitm = 1; P.rumble = .12; } break; }
+  rayBoxes(a.x, eyeY(a) - .3, a.z, Math.sin(a.yaw) * .9, Math.min(-.25, Math.sin(a.pitch)), Math.cos(a.yaw) * .9, 2); if (golpe) { danaRot(golpe, 60, a); if (a.isPlayer) P.rumble = .12; }
   return true;
 }
 // ------------------------------------------------------------------ granadas, humo, fuego y minas
@@ -449,6 +529,7 @@ function estalla(x, y, z, by, dmg, R, n) {
   G.fx.push({ k: 'boom', x0: x, y0: y + .4, z0: z, t: .5, chica: true }); snd('boom', clamp(1.1 - Math.hypot(x - cam.x, z - cam.z) / 60, .05, 1));
   for (const o of G.actors) { if (!o.alive || (o.team === by.team && o !== by)) continue; const dx = o.x - x, dy = o.y + 1 - y, dz = o.z - z, d = Math.hypot(dx, dy, dz); if (d > R) continue;
     if (d > .8 && rayBoxes(x, y + .3, z, dx / d, (dy - .3) / d, dz / d, d) < d - .25) continue; damage(o, dmg * Math.pow(1 - d / R, .8), false, by, n); if (by.isPlayer && o !== by) G.hitm = 1; }
+  for (const r of ROT.slice()) if (r.vivo && y < r.al + 2 && Math.hypot(r.x - x, r.z - z) < R * .8 + r.w / 2) danaRot(r, dmg * 1.6, by);
 }
 function ciega(x, y, z, by) {
   snd('big', clamp(1 - Math.hypot(x - cam.x, z - cam.z) / 50, .05, 1)); G.fx.push({ k: 'luz', x0: x, y0: y + .5, z0: z, t: .12 });
@@ -456,6 +537,7 @@ function ciega(x, y, z, by) {
     const f = (Math.abs(angDiff(Math.atan2(-dx, -dz), o.yaw)) < 1.2 ? 1 : .3) * (1.1 - d / 32); if (o.isPlayer) G.ciego = Math.max(G.ciego, 3 * f); else o.ciego = G.time + 3 * f; }
 }
 function tickNades(dt) {
+  if (G.cola.length) { for (const q of G.cola) q.t -= dt; for (const q of G.cola.filter(q => q.t <= 0)) estalla(q.x, .5, q.z, q.by, 130, 5.5, 'Barril'); G.cola = G.cola.filter(q => q.t > 0); }
   for (const n of G.nades) {
     n.t -= dt; n.giro += dt * 9; n.vy -= 14 * dt; const v = Math.hypot(n.vx, n.vy, n.vz), d = v * dt; let fin = n.t <= 0;
     if (v > .05) { const ux = n.vx / v, uy = n.vy / v, uz = n.vz / v, r = rayBoxes(n.x, n.y, n.z, ux, uy, uz, d + .04);
@@ -491,8 +573,8 @@ function tickReload(a, dt) {
 function botGoal(a) {
   const b = G.bomb;
   if (a.team === 'A' && b.state === 'carried') {              // cada grupo entra por una ruta distinta
-    if (a.via === undefined) { const v = VIAS[G.plan]; a.via = v.length ? v[Math.floor(Math.random() * v.length)].slice() : null; }
-    while (a.via && a.via.length) { const q = a.via[0]; if (Math.hypot(a.x - q[0], a.z - q[1]) < 2.5) a.via.shift(); else return q; }
+    if (a.via === undefined) { const v = VIAS[G.plan]; a.via = v.length && Math.random() < .8 ? v[Math.floor(Math.random() * v.length)] : null; }
+    if (a.via) { if (Math.hypot(a.x - a.via[0], a.z - a.via[1]) < 2.5 || G.t < TIEMPOS[SET.tiem] * 60 - 75) a.via = null; else return a.via; }
   }
   if (a.team === 'A') {
     if (b.state === 'dropped') return [b.x, b.z, b.y];
@@ -502,9 +584,29 @@ function botGoal(a) {
     if (!a.hold || a.holdSite !== G.plan) { a.hold = [s[0] + rnd(-5, 5), s[1] + rnd(-5, 5)]; a.holdSite = G.plan; }
     return a.hold;
   }
-  if (b.state === 'planted') return [b.x, b.z];
-  if (!a.hold) { const k = G.actors.filter(o => o.team === 'D').indexOf(a) % 2 ? 'A' : 'B'; const s = SITES[k]; a.hold = [s[0] + rnd(-5, 5), s[1] + rnd(-3, 6)]; a.holdSite = k; if (ALTOS.length && Math.random() < .3) a.hold = ALTOS[Math.floor(Math.random() * ALTOS.length)].slice(); }
+  if (b.state === 'planted') return [b.x, b.z, b.y];
+  if (!a.hold) { const k = G.actors.filter(o => o.team === 'D').indexOf(a) % 2 ? 'A' : 'B'; const s = SITES[k]; a.hold = [s[0] + rnd(-5, 5), s[1] + rnd(-3, 6)]; a.holdSite = k; const al = ALTOS[k]; if (al.length && Math.random() < .32) a.hold = al[Math.floor(Math.random() * al.length)].slice(); }
   return a.hold;
+}
+const BOMBA = () => Math.round(45 + HX * .3);                  // mapas grandes: mas tiempo para llegar a desactivar
+const NIV = a => { const m = G.player.team === a.team; const [x, y] = EQUIPOS[SET.equipo] || EQUIPOS[2]; return m ? Math.pow(y / x, FUERZA) : Math.pow(x / y, FUERZA); }, FUERZA = .9;      // el equipo con menos gente punteria mejor
+function camina(a, dt, sp, gira) {                            // sigue el camino hacia su objetivo
+  const g = botGoal(a);
+  a.goalT -= dt;
+  if (!a.goal || Math.hypot(g[0] - a.goal[0], g[1] - a.goal[1]) > 1.5 || (a.goalT <= 0 && !a.path.length && Math.hypot(g[0] - a.x, g[1] - a.z) > 1.5)) {
+    a.goal = [g[0], g[1]]; a.goalT = 2; a.path = findPath(a.x, a.z, g[0], g[1], a.y, g[2] || 0); if (!a.path.length) { a.via = null; if (G.bomb.state !== 'planted') a.hold = null; }
+  }
+  if (a.path.length) {
+    const wp = a.path[0], dx = wp[0] - a.x, dz = wp[1] - a.z, L = Math.hypot(dx, dz);
+    if (L < .45) { a.path.shift(); const w2 = a.path[0]; if (w2 && Math.abs(w2[2] - wp[2]) > .9) { const n = nodo(wp[0], wp[1], wp[2]), e = ESC.find(e => (e.a === n && w2[2] > wp[2]) || (e.b === n && w2[2] < wp[2])); if (e) a.esc = { e, up: w2[2] > wp[2] }; else a.goal = null; } }
+    else if (wp[2] - a.y > 1.2) { a.goal = null; a.path = []; }
+    else {
+      moveActor(a, dx / L * sp * dt, dz / L * sp * dt); a.walk += dt * sp * 1.9;
+      if (gira) a.yaw += clamp(angDiff(Math.atan2(dx, dz), a.yaw), -7 * dt, 7 * dt);
+    }
+    a.stuck += dt;
+    if (a.stuck > 1.2) { if (Math.hypot(a.x - a.lx, a.z - a.lz) < .5) { a.goal = null; const f = freeNear(a.x, a.z, a.y); if (Math.abs(f[2] - a.y) < .7) { a.x = f[0]; a.z = f[1]; } } a.stuck = 0; a.lx = a.x; a.lz = a.z; }
+  }
 }
 function miraA(a) {                                           // la guardia reparte la vista entre las entradas de su zona
   const v = VIGILA[a.holdSite] || []; if (!v.length) return Math.atan2(-a.x * .55, -16);
@@ -513,6 +615,11 @@ function miraA(a) {                                           // la guardia repa
 function botTick(a, dt) {
   const D = DIFFS[SET.diff];
   tickReload(a, dt);
+  if (a.esc) {                                                // subiendo o bajando por una escalera de mano
+    const e = a.esc.e, m = Math.min(1, dt * 8), up = a.esc.up, k = -.45; a.x += (e.x + e.nx * k - a.x) * m; a.z += (e.z + e.nz * k - a.z) * m; a.yaw += clamp(angDiff(Math.atan2(e.nx, e.nz), a.yaw), -9 * dt, 9 * dt); a.walk += dt * 9; a.stuck = 0; a.target = null; a.crouch = false;
+    a.y += (up ? 3.3 : -4) * dt; if (up ? a.y >= e.top : a.y <= .05) { a.y = up ? e.top : 0; if (up) { a.x = e.x + e.nx * .75; a.z = e.z + e.nz * .75; } a.esc = null; }
+    return;
+  }
   a.think -= dt;
   if (a.think <= 0) {
     a.think = rnd(.12, .2);
@@ -527,7 +634,7 @@ function botTick(a, dt) {
     if (G.time < a.ciego) best = null;
     if (best && best !== a.target) a.react = D.react * rnd(.8, 1.4) * (a.team === 'D' && !a.path.length ? .7 : 1);
     if (best && a.team === 'D' && G.bomb.state !== 'planted') { const k = Math.hypot(best.x - SITES.A[0], best.z - SITES.A[1]) < Math.hypot(best.x - SITES.B[0], best.z - SITES.B[1]) ? 'A' : 'B';
-      if (Math.hypot(best.x - SITES[k][0], best.z - SITES[k][1]) < 26) for (const o of G.actors) if (o.team === 'D' && !o.isPlayer && o.alive && o !== a && o.holdSite !== k && !o.rota) { o.rota = rnd(1, 2.5); o.rotaK = k; } }
+      if (Math.hypot(best.x - SITES[k][0], best.z - SITES[k][1]) < 34 && Math.random() < .5) for (const o of G.actors) if (o.team === 'D' && !o.isPlayer && o.alive && o !== a && o.holdSite !== k && !o.rota) { o.rota = rnd(1, 2.5); o.rotaK = k; } }
     a.target = best;
   }
   if (a.rota > 0) { a.rota -= dt; if (a.rota <= 0) { const s = SITES[a.rotaK]; a.holdSite = a.rotaK; a.hold = [s[0] + rnd(-5, 5), s[1] + rnd(-2, 6)]; a.goal = null; a.rota = 0; } }
@@ -538,8 +645,10 @@ function botTick(a, dt) {
     a.yaw += clamp(angDiff(want, a.yaw), -9 * dt, 9 * dt);
     a.prog = 0; if (G.defuser === a) G.defuser = null;
     if (a.nad.frag > 0 && a.react > 0 && Math.random() < dt * .8) { const d = Math.hypot(t.x - a.x, t.z - a.z); if (d > 9 && d < 24) { a.nad.frag = 0; a.cool = .6; const y = a.yaw; a.yaw = want; nuevaNade(a, 'frag', 15.5, .5 * Math.asin(clamp(14 * d * .8 / 240, 0, 1)) - .06); a.yaw = y; } }
+    const prisa = a.team === 'D' ? b.state === 'planted' && Math.hypot(a.x - b.x, a.z - b.z) > 7 : b.state !== 'planted' && G.t < 70;      // no hay tiempo: avanza disparando
+    if (prisa) { a.crouch = false; a.strafe = 0; camina(a, dt, 3.6, false); if (a.esc) return; }
     a.strafeT -= dt;
-    if (a.strafeT <= 0) { a.strafe = [-1, 0, 1][Math.floor(Math.random() * 3)]; a.strafeT = rnd(.4, 1); a.crouch = a.strafe === 0 && Math.random() < .4; }
+    if (!prisa && a.strafeT <= 0) { a.strafe = [-1, 0, 1][Math.floor(Math.random() * 3)]; a.strafeT = rnd(.4, 1); a.crouch = a.strafe === 0 && Math.random() < .4; }
     if (a.strafe) { moveActor(a, -Math.cos(a.yaw) * a.strafe * 2.4 * dt, Math.sin(a.yaw) * a.strafe * 2.4 * dt); moving = true; }
     a.react -= dt;
     if (a.react <= 0 && a.cool <= 0 && a.reload <= 0 && Math.abs(angDiff(want, a.yaw)) < .25) {
@@ -552,11 +661,12 @@ function botTick(a, dt) {
         const dist = Math.hypot(a.x - cam.x, a.z - cam.z);
         snd(w.gran ? 'big' : 'shot', clamp(1 - dist / 55, 0, 1) * .8);
         const vm = VENT[MAPA] || 1, fijo = q => q.team === 'D' && !q.isPlayer && !q.path.length && b.state !== 'planted';
-        const p = D.acc * (fijo(a) ? 1.22 * vm : 1) * (fijo(t) ? .78 / vm : 1) * Math.max(.25, 1 - d / 70) * (t.crouch ? .8 : 1) * (a.cur === 'halcon' ? 1.6 : a.cur === 'aguila' ? .8 : 1) * (w.pellets ? (d < 12 ? 1.8 : .5) : 1);
+        const p = D.acc * NIV(a) * (a.team === 'D' ? EQ[MAPA] || 1 : 1 / (EQ[MAPA] || 1)) * (fijo(a) ? 1.22 * vm : 1) * (fijo(t) ? .78 / vm : 1) * Math.max(.25, 1 - d / 70) * (t.crouch ? .8 : 1) * (a.cur === 'halcon' ? 1.6 : a.cur === 'aguila' ? .8 : 1) * (w.pellets ? (d < 12 ? 1.8 : .5) : 1);
         const hit = Math.random() < p && canSee(a.x, ey, a.z, t.x, t.y + 1.1, t.z);
         const ty = t.y + (hit ? 1.2 : rnd(.2, 2.2)), ox = hit ? 0 : rnd(-.8, .8);
         G.fx.push({ k: 'tr', x0: a.x, y0: ey - .1, z0: a.z, x1: t.x + ox, y1: ty, z1: t.z + ox, t: .07 });
         if (hit) G.fx.push({ k: 'bl', x0: t.x, y0: ty, z0: t.z, t: .1 });
+        if (!hit) { const l = Math.hypot(t.x + ox - a.x, ty - ey, t.z + ox - a.z); rayBoxes(a.x, ey, a.z, (t.x + ox - a.x) / l, (ty - ey) / l, (t.z + ox - a.z) / l, l + 12); if (golpe) danaRot(golpe, w.dmg, a); }
         if (hit) damage(t, w.dmg * (w.pellets ? 3 : 1), Math.random() < .1, a, w.n);
         if (am.mag <= 0) startReload(a);
       }
@@ -570,33 +680,19 @@ function botTick(a, dt) {
     if (a.team === 'A' && b.carrier === a && b.state === 'carried' && inSite(a.x, a.z) === G.plan && G.state === 'live') {
       a.path = []; a.prog += dt;
       if (a.prog >= 3.2) plant(a);
-    } else if (a.team === 'D' && b.state === 'planted' && Math.hypot(a.x - b.x, a.z - b.z) < 1.6 && (!G.defuser || G.defuser === a)) {
+    } else if (a.team === 'D' && b.state === 'planted' && Math.hypot(a.x - b.x, a.z - b.z) < 1.6 && Math.abs(a.y - b.y) < 1.5 && (!G.defuser || G.defuser === a)) {
       a.path = []; G.defuser = a; a.prog += dt;
       if (a.prog >= 5) defuse(a);
     } else {
       a.prog = 0; if (G.defuser === a) G.defuser = null;
-      const g = botGoal(a);
-      a.goalT -= dt;
-      if (!a.goal || Math.hypot(g[0] - a.goal[0], g[1] - a.goal[1]) > 1.5 || (a.goalT <= 0 && !a.path.length && Math.hypot(g[0] - a.x, g[1] - a.z) > 1.5)) {
-        a.goal = [g[0], g[1]]; a.goalT = 2; a.path = findPath(a.x, a.z, g[0], g[1], a.y, g[2] || 0);
-      }
-      if (a.path.length) {
-        const wp = a.path[0], dx = wp[0] - a.x, dz = wp[1] - a.z, L = Math.hypot(dx, dz);
-        if (L < .45) a.path.shift();
-        else {
-          const sp = 4.3; moveActor(a, dx / L * sp * dt, dz / L * sp * dt); moving = true;
-          a.yaw += clamp(angDiff(Math.atan2(dx, dz), a.yaw), -7 * dt, 7 * dt);
-        }
-        a.stuck += dt;
-        if (a.stuck > 1.2) { if (Math.hypot(a.x - a.lx, a.z - a.lz) < .5) { a.goal = null; const f = freeNear(a.x, a.z, a.y); if (Math.abs(f[2] - a.y) < .7) { a.x = f[0]; a.z = f[1]; } } a.stuck = 0; a.lx = a.x; a.lz = a.z; }
-      }
+      camina(a, dt, 4.9, true);
     }
   }
   if (moving) a.walk += dt * 9;
   if (b.state === 'dropped' && a.team === 'A' && Math.hypot(a.x - b.x, a.z - b.z) < 1.2) { b.state = 'carried'; b.carrier = a; }
 }
 function plant(a) {
-  const b = G.bomb; b.state = 'planted'; b.x = a.x; b.z = a.z; b.y = suelo(a.x, a.z, a.y); b.carrier = null; b.timer = BOMB_T; b.site = inSite(a.x, a.z) || 'A';
+  const b = G.bomb; b.state = 'planted'; b.x = a.x; b.z = a.z; b.y = suelo(a.x, a.z, a.y); b.carrier = null; b.timer = BOMBA(); b.site = inSite(a.x, a.z) || 'A';
   a.prog = 0; a.money += 300; say('BOMBA PLANTADA EN ' + b.site, 2.5); snd('beep', 1);
   for (const o of G.actors) { o.hold = null; o.goal = null; }
 }
@@ -604,7 +700,7 @@ function defuse(a) { a.prog = 0; a.money += 300; G.bomb.state = 'defused'; endRo
 function endRound(win, why) {
   if (G.state !== 'live') return;
   G.state = 'post'; G.phase = 4.5; G.score[win]++; G.defuser = null;
-  for (const a of G.actors) a.money = Math.min(16000, a.money + (a.team === win ? 3000 : 2400));
+  for (const a of G.actors) a.money = Math.min(TOPE, a.money + (a.team === win ? 3000 : 2400));
   say((win === G.player.team ? 'RONDA GANADA' : 'RONDA PERDIDA') + '\n' + why, 4);
 }
 function checkEnd() {
@@ -665,20 +761,27 @@ function refreshMenu() {
   if (p) {
     $('buy_money').textContent = 'Tienes $' + p.money + '   -   Arma principal: ' + (p.prim ? W[p.prim].n : 'ninguna') + '   -   Pistola: ' + W[p.sec].n;
     for (const b of $('cols').querySelectorAll('button')) {
-      const k = b.dataset.act.slice(2), it = k === 'armor' ? { n: 'Chaleco', price: ARMOR_PRICE } : W[k] || NAD[k], ya = k === 'armor' ? p.armor >= 100 : k === 'escudo' ? p.escudo : NAD[k] ? (p.nad[k] || 0) >= NAD[k].max : p.prim === k || p.sec === k;
+      const k = b.dataset.act.slice(2), it = MEJ[k] || W[k] || NAD[k], ya = k === 'casco' ? p.casco : MEJ[k] ? p.chal >= MEJ[k].niv && p.armor >= MEJ[k].ar : k === 'escudo' ? p.escudo : NAD[k] ? (p.nad[k] || 0) >= NAD[k].max : p.prim === k || p.sec === k;
       b.innerHTML = it.n + (NAD[k] && p.nad[k] ? ' x' + p.nad[k] : '') + '<br>' + (ya ? 'LO TIENES' : '$' + it.price); b.classList.toggle('no', !ya && p.money < it.price); b.classList.toggle('ya', !!ya);
     }
   }
-  for (const b of document.querySelectorAll('[data-act=mapa]')) { b.textContent = 'Mapa: ' + (MAPAS.find(m => m[0] === (SET.mapa || 'mercado')) || MAPAS[1])[1] + (HD.cargando ? '  (cargando...)' : ''); b.style.display = HD.ok ? '' : 'none'; }
+  for (const b of document.querySelectorAll('[data-act=equipo]')) b.textContent = 'Soldados: ' + EQUIPOS[SET.equipo][0] + ' contra ' + EQUIPOS[SET.equipo][1] + ' enemigos';
+  for (const b of document.querySelectorAll('[data-act=tiem]')) b.textContent = 'Tiempo por ronda: ' + TIEMPOS[SET.tiem] + ' minutos';
+  for (const b of document.querySelectorAll('[data-act=mapa]')) { b.textContent = 'Zona de inicio: ' + (MAPAS.find(m => m[0] === (SET.mapa || 'mercado')) || MAPAS[1])[1] + (HD.cargando ? '  (cargando...)' : ''); b.style.display = HD.ok ? '' : 'none'; }
   if (!curMenu) return;
   const bs = curMenu.querySelectorAll('button');
   bs.forEach((b, i) => b.classList.toggle('sel', i === menuI));
 }
+const sigMapa = k => MAPAS[(MAPAS.findIndex(m => m[0] === MAPA) + (k === -1 ? 0 : 1)) % MAPAS.length];
 function act(name) {
   audioOn();
   const p = G.player;
   if (name === 'playA' || name === 'playD') { if (HD.cargando) HD.luego = name; else startMatch(name === 'playA' ? 'A' : 'D'); }
   else if (name === 'mapa') { const i = MAPAS.findIndex(m => m[0] === (SET.mapa || 'mercado')); SET.mapa = MAPAS[(i + 1) % MAPAS.length][0]; saveSet(); cambiaMapa(); }
+  else if (name === 'equipo') { SET.equipo = (SET.equipo + 1) % EQUIPOS.length; saveSet(); }
+  else if (name === 'tiem') { SET.tiem = (SET.tiem + 1) % TIEMPOS.length; saveSet(); }
+  else if (name === 'zona') { if (!HD.ok) act('sigue'); else if (!HD.cargando) { SET.mapa = sigMapa()[0]; saveSet(); HD.luego = 'sigue'; $('zona_s').textContent = 'Cargando ' + sigMapa()[1].split(' (')[0] + '...'; cambiaMapa(); } }
+  else if (name === 'sigue') { G.zona++; startMatch(p.team, true); }
   else if (name === 'diff') { SET.diff = (SET.diff + 1) % 3; saveSet(); }
   else if (name === 'sens') { SET.sens = (SET.sens + 1) % 5; saveSet(); }
   else if (name === 'qual') { SET.qual = (SET.qual + 1) % 3; saveSet(); resize(); }
@@ -687,7 +790,7 @@ function act(name) {
   else if (name === 'quit') { G.state = 'menu'; G.paused = false; showMenu('m_main'); }
   else if (name === 'again') startMatch(G.player.team);
   else if (name === 'b_close') showMenu(null);
-  else if (name === 'b_armor') { if (p.armor < 100 && p.money >= ARMOR_PRICE) { p.money -= ARMOR_PRICE; p.armor = 100; snd('click', 1); } }
+  else if (MEJ[name.slice(2)] && name[0] === 'b') { const k = name.slice(2), q = MEJ[k]; if (p.money >= q.price && (k === 'casco' ? !p.casco : p.armor < q.ar)) { p.money -= q.price; if (k === 'casco') p.casco = true; else { p.armor = q.ar; p.chal = q.niv; } snd('click', 1); } }
   else if (name.startsWith('b_')) {
     const k = name.slice(2);
     if (NAD[k]) { if ((p.nad[k] || 0) < NAD[k].max && p.money >= NAD[k].price) { p.money -= NAD[k].price; p.nad[k] = (p.nad[k] || 0) + 1; p.nadSel = p.nadSel || k; snd('click', 1); } }
@@ -725,7 +828,7 @@ function menuInput(pad, dt) {
 
 // ------------------------------------------------------------------ jugador
 const cam = { x: 0, y: 1.6, z: 0, yaw: 0, pitch: 0, fov: 1.25 };
-const puedeComprar = p => G.state === 'freeze' || (G.state === 'live' && G.time - G.vivoT < 15 && Math.hypot(p.x - SPAWN[p.team][1][0], p.z - SPAWN[p.team][1][1]) < 10);
+const puedeComprar = p => G.state === 'freeze' || (G.state === 'live' && G.time - G.vivoT < 15 && Math.hypot(p.x - SPAWN[p.team][3][0], p.z - SPAWN[p.team][3][1]) < 16);
 function playerTick(pad, dt) {
   const p = G.player;
   P.pad = pad.on;
@@ -761,7 +864,7 @@ function playerTick(pad, dt) {
   let useKind = null;
   if (G.state === 'live') {
     if (p.team === 'A' && b.carrier === p && inSite(p.x, p.z)) useKind = 'plant';
-    if (p.team === 'D' && b.state === 'planted' && Math.hypot(p.x - b.x, p.z - b.z) < 1.9) useKind = 'defuse';
+    if (p.team === 'D' && b.state === 'planted' && Math.hypot(p.x - b.x, p.z - b.z) < 1.9 && Math.abs(p.y - b.y) < 1.5) useKind = 'defuse';
   }
   P.useKind = useKind;
   const busy = useKind && using && p.prog > .25;
@@ -772,18 +875,24 @@ function playerTick(pad, dt) {
   } else p.prog = 0;
   const sp = (p.crouch ? 2.3 : 5.2 * W[p.cur].v / 5.7) * (P.aim > .5 ? .6 : 1);
   P.moveK = can && !busy ? Math.min(1, L) : 0;
-  if (can && !busy && L > .01) {
-    const f = [Math.sin(p.yaw), Math.cos(p.yaw)], r = [-Math.cos(p.yaw), Math.sin(p.yaw)];
-    moveActor(p, (f[0] * iz + r[0] * ix) * sp * dt, (f[1] * iz + r[1] * ix) * sp * dt);
-    p.walk += dt * 9 * L;
-  }
+  let vx = 0, vz = 0; if (can && !busy && L > .01 && !p.mant) { const f = [Math.sin(p.yaw), Math.cos(p.yaw)], r = [-Math.cos(p.yaw), Math.sin(p.yaw)]; vx = (f[0] * iz + r[0] * ix) * sp; vz = (f[1] * iz + r[1] * ix) * sp; }
+  const es = can && !p.mant ? escalaEn(p) : null; let sube = false;
+  if (es && (p.y > .1 || vx * es.nx + vz * es.nz > .5) && !(pad.e[0] || press.Space)) {      // en la escalera: hacia la pared sube, hacia atras baja
+    const d = clamp((vx * es.nx + vz * es.nz) / 3, -1, 1), den = (p.x - es.x) * es.nx + (p.z - es.z) * es.nz + .43, sale = d < -.12 && den > .02 && p.y > .6, g = suelo(p.x, p.z, sale ? p.y : p.y - (d < 0 ? .6 : 0)); p.esc = es; p.vy = 0; p.crouch = false;
+    if (sale) { p.x -= es.nx * Math.min(den, 2.6 * dt); p.z -= es.nz * Math.min(den, 2.6 * dt); } else p.y = Math.max(g, p.y + (Math.abs(d) < .12 ? 0 : d) * 3.6 * dt); sube = p.y > g + .02 || d > 0;
+    if (Math.abs(d) > .12 && sube) p.walk += dt * 7; const q = .5 * dt * 60 * .1; if (sube) { p.x += clamp((es.x - p.x) * Math.abs(es.nz), -q, q); p.z += clamp((es.z - p.z) * Math.abs(es.nx), -q, q); }
+    if (sale || (d <= .12 && p.y > g + .02)) { sube = true; vx = vz = 0; } else if (p.y > es.top - .5) { vx = es.nx * 3; vz = es.nz * 3; } else if (sube) { vx = es.nx * .5; vz = es.nz * .5; }
+  } else p.esc = null;
+  if (vx || vz) { moveActor(p, vx * dt, vz * dt); if (!sube) p.walk += dt * 9 * L; }
+  if (p.mant) { const q = p.mant; q.t += dt / q.T; const k = Math.min(1, q.t), a = Math.min(1, k * 1.5), b2 = Math.max(0, k * 2 - 1); p.y = q.y0 + (q.y - q.y0) * a; p.x = q.x0 + (q.x - q.x0) * b2; p.z = q.z0 + (q.z - q.z0) * b2; p.vy = 0; if (k >= 1) { p.mant = null; p.y = q.y; } p.camY = p.y; }
+  if (!p.mant && !(sube && (p.y < es.top - .5 || (!vx && !vz)))) {
   const h = suelo(p.x, p.z, p.y), pisa = p.vy <= 0 && p.y - h < (p.suelto ? .02 : .4);
   if (pisa) { p.y = h; p.vy = 0; p.suelto = false; }
-  if ((pad.e[0] || press.Space) && pisa && can) { p.vy = 6.4; p.crouch = false; p.suelto = true; }
-  if (!pisa || p.vy > 0) {
+  if ((pad.e[0] || press.Space) && pisa && can && !(p.mant = trepa(p))) { p.vy = 6.4; p.crouch = false; p.suelto = true; }
+  if (!p.mant && (!pisa || p.vy > 0)) {
     p.suelto = true; p.vy -= 20 * dt; p.y += p.vy * dt; if (p.y <= h && p.vy <= 0) { p.y = h; p.vy = 0; p.suelto = false; }
     if (p.vy > 0) for (const q of BOXES) if ((q[6] || 0) > p.y + 1 && q[6] < p.y + 1.85 && Math.abs(p.x - q[0]) < q[2] / 2 + .3 && Math.abs(p.z - q[1]) < q[3] / 2 + .3) { p.vy = 0; break; }
-  }
+  } }
   p.camY += (p.y - p.camY) * Math.min(1, dt * (p.suelto ? 60 : 16));
   if (b.state === 'dropped' && p.team === 'A' && Math.hypot(p.x - b.x, p.z - b.z) < 1.1) { b.state = 'carried'; b.carrier = p; say('LLEVAS LA BOMBA', 2); }
   // armas
@@ -818,6 +927,9 @@ function snd(kind, vol) {
       g.gain.setValueAtTime(vol * .12, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
       o.connect(g); o.start(t); o.stop(t + d);
     } else {
+      if (kind === 'loza' || kind === 'agua' || kind === 'madera') {
+        for (let i = 0; i < (kind === 'madera' ? 3 : 6); i++) { const s = AC.createBufferSource(), f = AC.createBiquadFilter(), q = AC.createGain(), t1 = t + i * .035 + Math.random() * .03; s.buffer = noiseBuf; f.type = 'bandpass'; f.Q.value = kind === 'madera' ? 2 : 9; f.frequency.value = kind === 'loza' ? 2200 + Math.random() * 3800 : kind === 'agua' ? 500 + Math.random() * 1200 : 260 + Math.random() * 500;
+          q.gain.setValueAtTime(vol * (kind === 'madera' ? 1.2 : .9), t1); q.gain.exponentialRampToValueAtTime(.001, t1 + .13); s.connect(f); f.connect(q); q.connect(AC.destination); s.start(t1, Math.random() * .3, .15); } return; }
       const s = AC.createBufferSource(); s.buffer = noiseBuf;
       const f = AC.createBiquadFilter(); f.type = 'lowpass';
       const d = kind === 'boom' ? .6 : kind === 'big' ? .35 : .16;
@@ -1112,16 +1224,21 @@ void main() { vec3 c = texture(uT, q).rgb + texture(uB, q).rgb * .55; c *= 1.0;
     }
     const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, n, n, 0, g.RGBA, g.UNSIGNED_BYTE, a); g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); return t;
   }
-  function oclusion() {                                   // sombra de contacto junto a muros y cajas, y zonas techadas
-    const k = 4, w = HX * 2 * k, h = HZ * 2 * k, d = new Float32Array(w * h).fill(9), a = new Uint8Array(w * h * 4);
+  function sombraSuelo(X0, Y0, X1, Y1) {
+    const k = 4, w = X1 - X0, h = Y1 - Y0, d = new Float32Array(w * h).fill(9), a = new Uint8Array(w * h * 4);
     for (const b of BOXES) {
-      const y0 = b[6] || 0, m = y0 > 1.5 ? 0 : 1.6; if (!m && b[2] * b[3] < 6) continue;
-      for (let y = Math.max(0, ((b[1] - b[3] / 2 - m + HZ) * k) | 0); y < Math.min(h, (b[1] + b[3] / 2 + m + HZ) * k); y++) for (let x = Math.max(0, ((b[0] - b[2] / 2 - m + HX) * k) | 0); x < Math.min(w, (b[0] + b[2] / 2 + m + HX) * k); x++) {
-        const px = (x + .5) / k - HX, pz = (y + .5) / k - HZ, i = y * w + x;
+      const y0 = b[6] || 0, m = y0 > 1.5 ? 0 : 1.6; if ((!m && b[2] * b[3] < 6) || y0 > 4.5) continue; if (b[7] && b[2] < 1) continue;
+      for (let y = Math.max(Y0, ((b[1] - b[3] / 2 - m + HZ) * k) | 0); y < Math.min(Y1, (b[1] + b[3] / 2 + m + HZ) * k); y++) for (let x = Math.max(X0, ((b[0] - b[2] / 2 - m + HX) * k) | 0); x < Math.min(X1, (b[0] + b[2] / 2 + m + HX) * k); x++) {
+        const px = (x + .5) / k - HX, pz = (y + .5) / k - HZ, i = (y - Y0) * w + x - X0;
         if (!m) a[i * 4 + 1] = 255; else d[i] = Math.min(d[i], Math.hypot(Math.max(0, Math.abs(px - b[0]) - b[2] / 2), Math.max(0, Math.abs(pz - b[1]) - b[3] / 2)) / Math.min(1, .35 + b[4] * .5));
       }
     }
-    for (let i = 0; i < w * h; i++) a[i * 4] = 255 * Math.min(1, Math.pow(d[i] / 1.5, .6));
+    for (let i = 0; i < w * h; i++) a[i * 4] = 255 * Math.min(1, Math.pow(d[i] / 1.5, .6)); return a;
+  }
+  H.rompe = r => { sombraLista = false; if (!r) { trozos = []; aoZona(0, 0, HX * 2 * 4, HZ * 2 * 4); return; } if (r.pieza !== undefined) { const k = 4, m = r.w / 2 + 2; aoZona(((r.x - m + HX) * k) | 0, ((r.z - m + HZ) * k) | 0, Math.ceil((r.x + m + HX) * k), Math.ceil((r.z + m + HZ) * k)); } };
+  function aoZona(x0, y0, x1, y1) { x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(HX * 8, x1); y1 = Math.min(HZ * 8, y1); g.bindTexture(g.TEXTURE_2D, T.ao); g.texSubImage2D(g.TEXTURE_2D, 0, x0, y0, x1 - x0, y1 - y0, g.RGBA, g.UNSIGNED_BYTE, sombraSuelo(x0, y0, x1, y1)); }
+  function oclusion() {                                   // sombra de contacto junto a muros y cajas, y zonas techadas
+    const w = HX * 8, h = HZ * 8, a = sombraSuelo(0, 0, w, h);
     const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, w, h, 0, g.RGBA, g.UNSIGNED_BYTE, a);
     for (const p of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, p, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR); return t;
   }
@@ -1130,7 +1247,7 @@ void main() { vec3 c = texture(uT, q).rgb + texture(uB, q).rgb * .55; c *= 1.0;
     for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_COMPARE_MODE, g.COMPARE_REF_TO_TEXTURE], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v);
     g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.TEXTURE_2D, t, 0); g.drawBuffers([g.NONE]); g.readBuffer(g.NONE); return { t, f, n };
   }
-  let sol, S0, S1, L0, L1, bufP, vaP, floatOK, muestras;
+  let sol, S0, S1, L0 = null, L1, bufP, vaP, floatOK, muestras;
   function luzMat(cx, cy, cz, r, z) {                      // proyeccion ortografica vista desde el sol
     let f = [-sol[0], -sol[1], -sol[2]], s = [f[2], 0, -f[0]]; const l = Math.hypot(s[0], s[2]); s = [s[0] / l, 0, s[2] / l]; const u = [s[1] * f[2] - s[2] * f[1], s[2] * f[0] - s[0] * f[2], s[0] * f[1] - s[1] * f[0]];
     const d = v => v[0] * cx + v[1] * cy + v[2] * cz;
@@ -1140,12 +1257,19 @@ void main() { vec3 c = texture(uT, q).rgb + texture(uB, q).rgb * .55; c *= 1.0;
   let an, M_ = null;                                        // D: armas y soldados; M_: mapa actual
   H.mapa = async id => {
     const [j, b] = await Promise.all([baja('mapa_' + id + '.json', 'json'), baja('mapa_' + id + '.bin', 'arrayBuffer')]);
-    const nom = Object.keys(j.mapa).filter(k => k !== 'liso' && k !== 'xs' && !T[k]), im = await Promise.all(nom.map(k => imagen('datos/' + k + (j.png.includes(k) ? '.png' : '.jpg'))));
-    for (const m of mapa) { g.deleteVertexArray(m.va); m.bufs.forEach(q => g.deleteBuffer(q)); if (m.k[0] === 'x' && T[m.k]) { g.deleteTexture(T[m.k]); delete T[m.k]; } }
-    nom.forEach((k, i) => T[k] = textura(im[i], an)); mapa = []; bin = b; for (const k in j.mapa) { const m = hazMalla(j.mapa[k]); m.k = k; mapa.push(m); } mapa.sort((a, b) => (a.k[0] === 'x') - (b.k[0] === 'x')); bin = null;
-    M_ = j; ponMapa(j); if (T.ao) g.deleteTexture(T.ao); T.ao = oclusion();
-    const v = j.env.sun, l = Math.hypot(v[0], v[1], v[2]); sol = [-v[0] / l, v[1] / l, v[2] / l]; L0 = luzMat(0, 2, 0, Math.hypot(HX, HZ) * .98, 120); sombraLista = false; H.limpia();
+    const nom = [...new Set(Object.values(j.tex))].filter(k => !T[k]), im = await Promise.all(nom.map(k => imagen('datos/' + k + (j.png.includes(k) ? '.png' : '.jpg'))));
+    const tira = m => { g.deleteVertexArray(m.va); m.bufs.forEach(q => g.deleteBuffer(q)); }; mapa.forEach(tira); piezas.forEach(p => p.forEach(tira)); for (const k in props) props[k].forEach(tira);
+    for (const k in T) if (k[0] === 'x' && !Object.values(j.tex).includes(k)) { g.deleteTexture(T[k]); delete T[k]; }
+    nom.forEach((k, i) => T[k] = textura(im[i], an)); bin = b;
+    const una = (o, k) => { const m = hazMalla(o[k]); m.k = k.split('_')[0]; m.tk = j.tex[k]; m.lado = k.endsWith('_A') ? 1 : k.endsWith('_B') ? 0 : 2; m.x = k[0] === 'x'; m.bu = BUL[m.k] || 0; return m; }, todas = o => Object.keys(o).map(k => una(o, k));
+    mapa = todas(j.mapa); piezas = j.piezas.map(p => todas(p.m)); props = {}; for (const k in j.props) props[k] = todas(j.props[k]); bin = null; trozos = [];
+    ML = [new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -j.sx, 0, 0, 1]), new Float32Array([-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, j.sx, 0, 0, 1])];
+    M_ = j; ponMapa(j); for (const r of ROT) r.M = r.pieza !== undefined ? ML[r.lado] : mTRS(r.x, 0, r.z, r.g, 0, 1, 1, 1); if (T.ao) g.deleteTexture(T.ao); T.ao = oclusion();
+    const v = j.env.sun, l = Math.hypot(v[0], v[1], v[2]); sol = [-v[0] / l, v[1] / l, v[2] / l]; sombraLista = false; H.limpia();
   };
+  const BUL = { wood: .009, planks: .009, asphalt: .006, concrete: .008, snow: .012, sand: .008, sandstone: .012, gravel: .012, stone: .03, metal: .006, brick: .03, plaster: .022, pavers: .035 };
+  let ML, piezas = [], props = {}, trozos = [], cs = [0, 0];
+  const partes = r => r.pieza !== undefined ? piezas[r.pieza] : props[r.t];
   H.carga = async (avisa, id) => {
     if (!(window.WebGL2RenderingContext && g instanceof WebGL2RenderingContext)) throw new Error('sin WebGL2');
     [D, bin] = await Promise.all([baja('comun.json', 'json'), baja('comun.bin', 'arrayBuffer')]); avisa('Cargando texturas...');
@@ -1157,8 +1281,8 @@ void main() { vec3 c = texture(uT, q).rgb + texture(uB, q).rgb * .55; c *= 1.0;
     T.ruido = ruido();
     hu = g.createTexture(); g.bindTexture(g.TEXTURE_2D, hu); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA32F, D.nh * 3, D.nf, 0, g.RGBA, g.FLOAT, new Float32Array(bin, D.huesos, D.nh * 12 * D.nf)); for (const p of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, p, g.NEAREST);
     GM = new Float32Array(bin, D.gun, 16 * D.nf).slice();
-    for (const w in D.armas) { const a = D.armas[w]; malla[w] = hazMalla(a.arma); malla[w + 'A'] = hazMalla(a.brazosA); malla[w + 'D'] = hazMalla(a.brazosD); }
-    for (const t in D.sold) malla['s' + t] = D.sold[t].map(hazMalla);
+    for (const w in D.armas) { const a = D.armas[w]; malla[w] = hazMalla(a.arma); malla[w + 'L'] = hazMalla(a.lejos); malla[w + 'A'] = hazMalla(a.brazosA); malla[w + 'D'] = hazMalla(a.brazosD); }
+    for (const t in D.sold) { malla['s' + t + 0] = D.sold[t].map(hazMalla); malla['s' + t + 1] = D.sold1[t].map(hazMalla); malla['s' + t + 2] = D.sold2[t].map(hazMalla); }
     bin = null; S0 = mapaSombra(4096); S1 = mapaSombra(2048);
     bufP = g.createBuffer(); vaP = g.createVertexArray(); g.bindVertexArray(vaP); g.bindBuffer(g.ARRAY_BUFFER, bufP); g.bufferData(g.ARRAY_BUFFER, 8192 * 40, g.DYNAMIC_DRAW);
     g.vertexAttribPointer(0, 3, g.FLOAT, false, 40, 0); g.vertexAttribPointer(1, 3, g.FLOAT, false, 40, 12); g.vertexAttribPointer(2, 4, g.FLOAT, false, 40, 24); for (const i of [0, 1, 2]) g.enableVertexAttribArray(i); g.bindVertexArray(null);
@@ -1201,12 +1325,19 @@ void main() { vec3 c = texture(uT, q).rgb + texture(uB, q).rgb * .55; c *= 1.0;
         const q = n || [0, 1, 0]; for (let i = 0; i < 4; i++) part.push({ p: P0.slice(), v: [q[0] * rnd(.3, 1.4) + rnd(-.4, .4), q[1] * rnd(.3, 1.4) + rnd(0, .6), q[2] * rnd(.3, 1.4) + rnd(-.4, .4)], r: rnd(.05, .11), cr: .55, t: 0, T: rnd(.45, .9), c: [.42, .36, .27], a: .5, k: 0 });
         for (let i = 0; i < 3; i++) part.push({ p: P0.slice(), v: [q[0] * 3 + rnd(-2, 2), q[1] * 3 + rnd(-1, 3), q[2] * 3 + rnd(-2, 2)], r: .02, cr: 0, t: 0, T: rnd(.1, .25), c: [9, 5, 1.6], a: 1, k: 1, gr: 9 }); }
       else if (x.k === 'bl') for (let i = 0; i < 7; i++) part.push({ p: P0.slice(), v: [rnd(-1, 1), rnd(-.4, 1.2), rnd(-1, 1)], r: rnd(.03, .08), cr: .35, t: 0, T: rnd(.25, .5), c: [.16, .008, .006], a: .8, k: 0, gr: 3 });
+      else if (x.k === 'as') for (let i = 0; i < 5; i++) part.push({ p: P0.slice(), v: [rnd(-1.6, 1.6), rnd(0, 2), rnd(-1.6, 1.6)], r: rnd(.03, .07), cr: .25, t: 0, T: rnd(.3, .6), c: [.4, .3, .2], a: .7, k: 0, gr: 4 });
+      else if (x.k === 'rompe') { const [c1, c2, n, s] = { jarron: [[.62, .3, .17], [.42, .2, .12], 14, .16], garrafon: [[.35, .6, .85], [.75, .88, .95], 10, .12], barril: [[.6, .1, .07], [.75, .55, .1], 10, .22], metal: [[.4, .42, .44], [.3, .32, .34], 22, .4], cajon: [[.5, .34, .19], [.36, .24, .13], 24, .42], cajita: [[.5, .34, .19], [.36, .24, .13], 14, .3] }[x.t0], pl = x.t0 !== 'jarron' && x.t0 !== 'garrafon';
+        for (let i = 0; i < n; i++) trozos.push({ p: [x.x0 + rnd(-.5, .5) * x.w, rnd(.1, 1) * x.al, x.z0 + rnd(-.5, .5) * x.w], v: [rnd(-3, 3), rnd(1, 4.5), rnd(-3, 3)], a: rnd(0, 6), b: rnd(0, 6), g: rnd(-9, 9), s: pl ? [s * rnd(.15, .4), .035, s * rnd(.7, 2)] : [s * rnd(.5, 1.1), .02, s * rnd(.5, 1.1)], c: Math.random() < .6 ? c1 : c2, t: 0 }); if (trozos.length > 220) trozos.splice(0, trozos.length - 220);
+        for (let i = 0; i < 8 + x.w * 4; i++) part.push({ p: [x.x0 + rnd(-.5, .5) * x.w, rnd(0, 1) * x.al, x.z0 + rnd(-.5, .5) * x.w], v: [rnd(-1.4, 1.4), rnd(.1, 1.2), rnd(-1.4, 1.4)], r: rnd(.12, .3), cr: .7, t: 0, T: rnd(.6, 1.3), c: x.t0 === 'garrafon' ? [.5, .62, .7] : [.4, .34, .26], a: .5, k: 0 }); }
       else if (x.k === 'boom' && x.chica) { for (let i = 0; i < 14; i++) part.push({ p: P0.slice(), v: [rnd(-6, 6), rnd(0, 6), rnd(-6, 6)], r: rnd(.4, .9), cr: 2, t: 0, T: rnd(.25, .5), c: [9, 3.4, .7], a: 1, k: 1, fr: 4 }); for (let i = 0; i < 16; i++) part.push({ p: P0.slice(), v: [rnd(-3, 3), rnd(.5, 4), rnd(-3, 3)], r: rnd(.5, 1.1), cr: 1.1, t: 0, T: rnd(1, 2.2), c: [.08, .07, .06], a: .7, k: 0, fr: 2 }); }
       else if (x.k === 'boom') { for (let i = 0; i < 26; i++) part.push({ p: P0.slice(), v: [rnd(-9, 9), rnd(0, 9), rnd(-9, 9)], r: rnd(.7, 1.6), cr: 3, t: 0, T: rnd(.35, .8), c: [9, 3.4, .7], a: 1, k: 1, fr: 3 }); for (let i = 0; i < 26; i++) part.push({ p: P0.slice(), v: [rnd(-5, 5), rnd(1, 7), rnd(-5, 5)], r: rnd(1, 2), cr: 1.6, t: 0, T: rnd(1.6, 3.4), c: [.07, .06, .055], a: .75, k: 0, fr: 1.6 }); }
     }
     for (const q of part) { q.t += dt; q.r += q.cr * dt; if (q.gr) q.v[1] -= q.gr * dt; const k = Math.exp(-(q.fr || 2) * dt); for (let i = 0; i < 3; i++) { q.p[i] += q.v[i] * dt; q.v[i] *= k; } } part = part.filter(q => q.t < q.T);
+    for (const q of trozos) { q.t += dt; if (q.y === undefined) q.y = suelo(q.p[0], q.p[2], 1); if (q.p[1] > q.y + .03 || q.v[1] > 0) { q.v[1] -= 13 * dt; for (let i = 0; i < 3; i++) q.p[i] += q.v[i] * dt; q.a += q.g * dt; q.b += q.g * .7 * dt; if (q.p[1] <= q.y + .03) { q.p[1] = q.y + .02 + Math.random() * .02; if (q.v[1] < -2) { q.v = [q.v[0] * .4, -q.v[1] * .25, q.v[2] * .4]; q.p[1] += .02; } else { q.v[1] = 0; q.b = 0; } } } else q.b = 0; } trozos = trozos.filter(q => q.t < 25);
     // soldados
     const L = [], bocas = []; if (enJuego) for (const a of G.actors) { const q = pose(a, dt), B = mTRS(a.x, a.y, a.z, a.yaw, 0, 1, 1, 1); q.B = B; const k = q.fr[2] > .5 ? q.fr[1] : q.fr[0]; q.gm = mMul(B, GM.subarray(k * 16, k * 16 + 16)); q.a = a; q.yo = a === p && a.alive; L.push(q);
+      const rx = a.x - e[0], rz = a.z - e[2], rd = Math.hypot(rx, rz) / (scoped ? 3.5 : 1); q.lod = rd < 9 ? 0 : rd < 26 ? 1 : 2; q.ve = !q.yo && rx * f[0] + rz * f[2] > -3 && Math.abs(rx * s[0] + rz * s[2]) < (rx * f[0] + rz * f[2]) / proj[0] * 1.15 + 3;
+      if (q.ve && rd > 3) { if (!(ah < (q.tv || 0))) { q.tv = ah + rnd(90, 150); const ve = (px, y) => { const X = px - 0 + rx, Y = a.y + y - e[1], l = Math.hypot(X, Y, rz); return rayBoxes(e[0], e[1], e[2], X / l, Y / l, rz / l, l) > l - 1.2; }; q.tapa = !(ve(0, 1.6) || ve(0, .5) || ve(1.1, 1.2) || ve(-1.1, 1.2)); if (!q.tapa) q.vis = ah; } if (q.tapa && ah - (q.vis || 0) > 250) q.ve = false; }
       if (a.shootT > 0 && a.alive && !q.yo) { const z = D.armas[a.cur].mz + .06, m = q.gm, b = [m[12] + m[8] * z + m[4] * .03, m[13] + m[9] * z + m[5] * .03, m[14] + m[10] * z + m[6] * .03]; bocas.push([b, .2]); luz = [b[0], b[1], b[2], 5]; } }
     if (G.flash > 0 && enJuego) luz = [e[0] + f[0] * .9 - s[0] * -.1, e[1] + f[1] * .9 - .05, e[2] + f[2] * .9, 7]; for (const x of G.fx) if (x.k === 'boom') luz = [x.x0, x.y0 + 1, x.z0, 260 * x.t]; else if (x.k === 'luz') luz = [x.x0, x.y0 + .5, x.z0, 700 * x.t];
     if (enJuego) for (const q of G.fuegos || []) { if (!luz[3]) luz = [q.x, q.y + 1, q.z, 14 + 3 * Math.sin(ah / 60)]; if (dt) for (let i = 0; i < 2; i++) { const a = rnd(0, 6.3), r = Math.sqrt(Math.random()) * 2.4; part.push({ p: [q.x + Math.cos(a) * r, q.y + .1, q.z + Math.sin(a) * r], v: [0, rnd(1, 2.4), 0], r: rnd(.25, .5), cr: -.3, t: 0, T: rnd(.35, .7), c: [6, 2.1, .35], a: .8, k: 1, fr: .5 }); if (Math.random() < .2) part.push({ p: [q.x + Math.cos(a) * r, q.y + 1, q.z + Math.sin(a) * r], v: [0, rnd(1, 2), 0], r: .4, cr: .7, t: 0, T: 1.6, c: [.05, .045, .04], a: .4, k: 0, fr: .3 }); } }
@@ -1214,20 +1345,29 @@ void main() { vec3 c = texture(uT, q).rgb + texture(uB, q).rgb * .55; c *= 1.0;
     pon(1, g.TEXTURE_2D, T.ruido); pon(2, g.TEXTURE_2D, T.ao); pon(5, g.TEXTURE_2D, hu); pon(3, g.TEXTURE_2D, null); pon(4, g.TEXTURE_2D, null);
     // sombras: la del mapa se calcula una sola vez
     let U = usa(PR.s); g.enable(g.POLYGON_OFFSET_FILL); g.polygonOffset(1.6, 3);
-    if (!sombraLista) { sombraLista = true; g.bindFramebuffer(g.FRAMEBUFFER, S0.f); g.viewport(0, 0, S0.n, S0.n); g.clear(g.DEPTH_BUFFER_BIT); g.uniformMatrix4fv(U.uVP, false, L0); for (const m of mapa) if (m.k[0] !== 'x') { pon(0, g.TEXTURE_2D, T[m.k] || T.blanco); dib(U, m, 0, IDENT); } }
+if (!L0 || Math.hypot(e[0] - cs[0], e[2] - cs[1]) > 14) { cs = [e[0] + f[0] * 10, e[2] + f[2] * 10]; sombraLista = false; }
+    if (!sombraLista) { sombraLista = true; L0 = luzMat(cs[0], 2, cs[1], 80, 130); g.bindFramebuffer(g.FRAMEBUFFER, S0.f); g.viewport(0, 0, S0.n, S0.n); g.clear(g.DEPTH_BUFFER_BIT); g.uniformMatrix4fv(U.uVP, false, L0);
+      for (const m of mapa) if (!m.x) { pon(0, g.TEXTURE_2D, T[m.tk] || T.blanco); for (const l of [0, 1]) if (m.lado === 2 || m.lado === l) dib(U, m, 0, ML[l]); }
+      pon(0, g.TEXTURE_2D, T.blanco); for (const r of ROT) if (r.vivo && Math.hypot(r.x - cs[0], r.z - cs[1]) < 85) for (const m of partes(r)) if (!m.x) dib(U, m, 0, r.M); }
     const cx = e[0] + f[0] * 16, cz = e[2] + f[2] * 16; L1 = luzMat(cx, 1, cz, 26, 60);
     g.bindFramebuffer(g.FRAMEBUFFER, S1.f); g.viewport(0, 0, S1.n, S1.n); g.clear(g.DEPTH_BUFFER_BIT); g.uniformMatrix4fv(U.uVP, false, L1); pon(0, g.TEXTURE_2D, T.blanco);
-    for (const q of L) if (Math.hypot(q.a.x - cx, q.a.z - cz) < 30) { for (const m of malla['s' + q.a.team]) if (m.tex !== 'ojos') dib(U, m, 0, q.B, q.fr); if (q.n !== 'rodilla') dib(U, malla[q.a.cur], 0, q.gm); }
+    for (const q of L) if (Math.hypot(q.a.x - cx, q.a.z - cz) < 30) { for (const m of malla['s' + q.a.team + Math.max(1, q.lod)]) dib(U, m, 0, q.B, q.fr); if (q.n !== 'rodilla') dib(U, malla[q.a.cur + 'L'], 0, q.gm); }
     g.disable(g.POLYGON_OFFSET_FILL);
     // escena
     g.bindFramebuffer(g.FRAMEBUFFER, fb.ms.f); g.viewport(0, 0, w, h); g.clear(g.DEPTH_BUFFER_BIT); pon(3, g.TEXTURE_2D, S0.t); pon(4, g.TEXTURE_2D, S1.t);
     const E = M_.env, sc = 3.1, lin = c => c * c * (c * .3 + .7), SC = [E.sun_col[0] * sc, E.sun_col[1] * sc * .93, E.sun_col[2] * sc * .84], fog = [lin(E.fog[0]) * .95, lin(E.fog[1]) * .95, lin(E.fog[2]) * .98];
     const VPm = mMul(proj, view); U = usa(PR.m); g.uniformMatrix4fv(U.uVP, false, VPm); g.uniformMatrix4fv(U.uL0, false, L0); g.uniformMatrix4fv(U.uL1, false, L1); g.uniform3f(U.uEye, e[0], e[1], e[2]); g.uniform3f(U.uSun, ...sol); g.uniform3f(U.uSunC, ...SC);
     g.uniform3f(U.uSkyA, E.sky[0] * .82, E.sky[1] * .86, E.sky[2] * .95); g.uniform3f(U.uGnd, E.gnd[0] * .62, E.gnd[1] * .58, E.gnd[2] * .52); g.uniform4f(U.uFog, fog[0], fog[1], fog[2], E.fog[3] * .9); g.uniform4f(U.uFl, ...luz); g.uniform4f(U.uMap, -HX, -HZ, HX * 2, HZ * 2);
-    for (const q of L) if (!q.yo) { for (const m of malla['s' + q.a.team]) { const t = m.tex === 'piel' ? T['piel_' + q.cara] : m.tex === 'tela' ? T['tela_' + q.a.team] : m.tex === 'ojos' ? T.ojos_A : T.blanco; pon(0, g.TEXTURE_2D, t); dib(U, m, 3, q.B, q.fr); } if (q.n !== 'rodilla') dib(U, malla[q.a.cur], 2, q.gm); }
+    for (const q of L) if (q.ve) { for (const m of malla['s' + q.a.team + q.lod]) { const t = m.tex === 'piel' ? T['piel_' + q.cara] : m.tex === 'tela' ? T['tela_' + q.a.team] : m.tex === 'ojos' ? T.ojos_A : T.blanco; pon(0, g.TEXTURE_2D, t); dib(U, m, 3, q.B, q.fr); } if (q.n !== 'rodilla') dib(U, malla[q.a.cur + (q.lod ? 'L' : '')], 2, q.gm); }
+    H.pint = L.filter(q => q.ve).map(q => q.lod).join('');
     if (enJuego) { pon(0, g.TEXTURE_2D, T.blanco); for (const n of G.nades || []) dib(U, malla[n.k], 2, mTRS(n.x, n.y, n.z, n.giro, n.giro * 1.3, 1.25, 1.25, 1.25)); for (const n of G.minas || []) dib(U, malla.mina, 2, mTRS(n.x, n.y + .03, n.z, 0, 0, 2.2, 1.1, 2.2)); }
     if (enJuego) { const b = G.bomb; if (b.state === 'planted' || b.state === 'dropped') { bomba(U, b); } }
-    for (const m of mapa) { const x = m.k[0] === 'x'; g.uniform1f(U.uB1, { wood: .009, planks: .009, asphalt: .006, concrete: .008, snow: .012, sand: .008, sandstone: .012, gravel: .012, stone: .03, metal: .006, brick: .03, plaster: .022, pavers: .035 }[m.k] || 0); if (x) { g.enable(g.POLYGON_OFFSET_FILL); g.polygonOffset(-1, -2); g.enable(g.BLEND); g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA); g.depthMask(false); } pon(0, g.TEXTURE_2D, T[m.k] || T.blanco); dib(U, m, m.k === 'liso' ? 0 : 1, IDENT); if (x) { g.disable(g.POLYGON_OFFSET_FILL); g.disable(g.BLEND); g.depthMask(true); } }
+    // mapa en sus dos mitades, objetos que se rompen y trozos; al final las marcas transparentes
+    const ve = ROT.filter(r => { if (!r.vivo) return false; const x = r.x - e[0], z = r.z - e[2], d = Math.hypot(x, z); return d < 4 || (d < (r.pieza !== undefined ? 150 : 70) * (scoped ? 3 : 1) && (x * f[0] + z * f[2]) > d * .35 * Math.hypot(f[0], f[2]) - 1); });
+    const una = (m, M) => { g.uniform1f(U.uB1, m.bu); pon(0, g.TEXTURE_2D, T[m.tk] || T.blanco); dib(U, m, m.k === 'liso' ? 0 : 1, M); };
+    const pinta = x => { for (const m of mapa) if (m.x === x) for (const l of [0, 1]) if (m.lado === 2 || m.lado === l) una(m, ML[l]); for (const r of ve) for (const m of partes(r)) if (m.x === x) una(m, r.M); };
+    pinta(false); if (trozos.length) { g.uniform1f(U.uB1, 0); pon(0, g.TEXTURE_2D, T.blanco); cajas(U, trozos.map(q => [mTRS(q.p[0], q.p[1], q.p[2], q.a, q.b, ...q.s), q.c])); }
+    g.enable(g.POLYGON_OFFSET_FILL); g.polygonOffset(-1, -2); g.enable(g.BLEND); g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA); g.depthMask(false); pinta(true); g.disable(g.POLYGON_OFFSET_FILL); g.disable(g.BLEND); g.depthMask(true);
     // cielo
     const tf = 1 / proj[5], ta = 1 / proj[0]; let C = usa(PR.c); g.bindVertexArray(null); g.uniform3f(C.uX, s[0] * ta, s[1] * ta, s[2] * ta); g.uniform3f(C.uY, u[0] * tf, u[1] * tf, u[2] * tf); g.uniform3f(C.uZ, ...f); g.uniform3f(C.uSun, ...sol); g.uniform3f(C.uSunC, ...SC); g.uniform4f(C.uFog, ...fog, 0); g.uniform1f(C.uTi, ah / 1000); g.drawArrays(g.TRIANGLES, 0, 3);
     // particulas y trazadoras
@@ -1258,13 +1398,14 @@ void main() { vec3 c = texture(uT, q).rgb + texture(uB, q).rgb * .55; c *= 1.0;
     paso(fb.a, fb.b, 1 / fb.b.w, 0, 1.15); paso(fb.b, fb.c, 0, 1 / fb.b.h, 0); paso(fb.c, fb.b, 2.4 / fb.b.w, 0, 0); paso(fb.b, fb.c, 0, 2.4 / fb.b.h, 0);
     usa(PR.t); g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, w, h); pon(0, g.TEXTURE_2D, fb.a.t); pon(6, g.TEXTURE_2D, fb.c.t); g.drawArrays(g.TRIANGLES, 0, 3); g.enable(g.DEPTH_TEST);
   };
-  let cubo; function bomba(U, b) {                         // mochila con explosivo: cajas de color
+  let cubo; function cajas(U, l) {                         // cajas de color sueltas: [matriz, color]
     if (!cubo) { const v = [], n = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]; for (const a of n) { const t = a[0] ? [0, 1, 0] : [1, 0, 0], r = [a[1] * t[2] - a[2] * t[1], a[2] * t[0] - a[0] * t[2], a[0] * t[1] - a[1] * t[0]]; for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) v.push(...[0, 1, 2].map(k => (a[k] + t[k] * i + r[k] * j) / 2), ...a); }
       cubo = g.createVertexArray(); g.bindVertexArray(cubo); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array(v), g.STATIC_DRAW); g.vertexAttribPointer(0, 3, g.FLOAT, false, 24, 0); g.vertexAttribPointer(1, 3, g.FLOAT, false, 24, 12); g.enableVertexAttribArray(0); g.enableVertexAttribArray(1); }
     g.bindVertexArray(cubo); g.uniform1f(U.uE, 1); g.uniform1f(U.uUE, 1); g.uniform1i(U.uMode, 0); g.uniform4f(U.uFr, 0, 0, 0, 0);
-    for (const [x, y, z, a, h, c, r] of [[0, .09, 0, .36, .18, .26, [.23, .24, .18]], [-.1, .2, 0, .07, .07, .24, [.62, .16, .1]], [-.02, .2, 0, .07, .07, .24, [.62, .16, .1]], [.06, .2, 0, .07, .07, .24, [.62, .16, .1]], [.13, .2, 0, .06, .05, .14, [.05, .05, .06]]]) { g.vertexAttrib4f(3, ...r, 1); g.uniformMatrix4fv(U.uM, false, mTRS(b.x + x, y + (b.y || 0), b.z + z, 0, 0, a, h, c)); g.drawArrays(g.TRIANGLES, 0, 36); }
+    for (const [M, r] of l) { g.vertexAttrib4f(3, ...r, 1); g.uniformMatrix4fv(U.uM, false, M); g.drawArrays(g.TRIANGLES, 0, 36); }
   }
-  H.info = () => ({ ok: H.ok, sc: H.sc, ms: +ms.toFixed(1), muestras, floatOK, hoyos: hoyos.length, part: part.length, err: g.getError() });
+  const bomba = (U, b) => cajas(U, [[0, .09, 0, .36, .18, .26, [.23, .24, .18]], [-.1, .2, 0, .07, .07, .24, [.62, .16, .1]], [-.02, .2, 0, .07, .07, .24, [.62, .16, .1]], [.06, .2, 0, .07, .07, .24, [.62, .16, .1]], [.13, .2, 0, .06, .05, .14, [.05, .05, .06]]].map(([x, y, z, a, h, c, r]) => [mTRS(b.x + x, y + (b.y || 0), b.z + z, 0, 0, a, h, c), r]));
+  H.info = () => ({ ok: H.ok, pint: H.pint, sc: H.sc, ms: +ms.toFixed(1), muestras, floatOK, hoyos: hoyos.length, part: part.length, err: g.getError() });
   return H;
 })();
 
@@ -1286,15 +1427,15 @@ function hud(dt) {
   const me = p.team, ot = me === 'A' ? 'D' : 'A', nm = { A: 'ASALTO', D: 'GUARDIA' }, b = G.bomb;
   const tt = b.state === 'planted' ? Math.max(0, b.timer) : Math.max(0, G.t), mm = Math.floor(tt / 60), ss = Math.floor(tt % 60);
   $('score').textContent = nm[me] + ' ' + G.score[me] + '    ' + mm + ':' + (ss < 10 ? '0' : '') + ss + '    ' + G.score[ot] + ' ' + nm[ot];
-  let sub = 'Ronda ' + G.round + '  -  gana quien llegue a ' + WIN_ROUNDS;
+  let sub = 'Zona ' + G.zona + ': ' + NOMBRE() + '  -  gana ' + WIN_ROUNDS + ' rondas para pasar a la siguiente';
   if (b.state === 'planted') sub = 'BOMBA PLANTADA EN ' + b.site;
   else if (G.state === 'freeze') sub = 'Preparate: ' + Math.ceil(G.phase) + '   -   Cruceta arriba (o B en teclado): tienda';
   else if (puedeComprar(p) && p.alive) sub = 'Aun puedes comprar: cruceta arriba';
   else if (b.carrier === p) sub = 'LLEVAS LA BOMBA: plantala en A o B (manten X)';
   else if (me === 'A' && b.state === 'dropped') sub = 'La bomba esta en el suelo: recogela';
   $('sub').textContent = sub;
-  $('life').textContent = p.alive ? 'VIDA ' + Math.ceil(p.hp) + (p.armor > 0 ? '   CHALECO ' + Math.ceil(p.armor) : '') : '';
-  $('life').style.color = p.hp < 35 ? '#ff5a4d' : '#f2efe8';
+  $('life').textContent = p.alive ? 'VIDA ' + Math.ceil(p.hp) + (p.armor > 0 ? '   CHALECO ' + Math.ceil(p.armor) : '') + (p.casco ? '   CASCO' : '') : '';
+  $('life').style.color = p.hp < 65 ? '#ff5a4d' : '#f2efe8';
   $('money').textContent = '$ ' + p.money;
   const am = p.ammo[p.cur];
   $('ammo').textContent = p.alive && am ? am.mag + ' / ' + am.res : '';
@@ -1304,11 +1445,12 @@ function hud(dt) {
   $('center').textContent = G.centerT > 0 ? G.center : '';
   let hint = '', pr = 0;
   if (p.alive && P.useKind) { hint = P.useKind === 'plant' ? 'Manten X para plantar la bomba' : 'Manten X para desactivar la bomba'; pr = p.prog / (P.useKind === 'plant' ? 3 : 5); }
+  if (!hint && p.alive && p.esc && p.y > .2) hint = 'Empuja hacia la pared para subir, hacia atras para bajar';
   $('hint').textContent = hint; $('bar').style.display = pr > 0 ? 'block' : 'none'; $('bar').firstChild.style.width = clamp(pr * 100, 0, 100) + '%';
   // minimapa (norte arriba, con la x invertida para que coincida con lo que ves)
   const S = 330, S2 = 224, k = Math.min(S / (HX * 2 + 2), S2 / (HZ * 2 + 2)), X = x => S / 2 - x * k, Z = z => S2 / 2 - z * k;
   mini.clearRect(0, 0, S, S2); mini.fillStyle = '#8d8a82';
-  for (const q of BOXES) if ((q[6] || 0) < 1.9 && q[4] > .7) mini.fillRect(X(q[0] + q[2] / 2), Z(q[1] + q[3] / 2), q[2] * k, q[3] * k);
+  for (const q of BOXES) if ((q[6] || 0) < 1.9 && q[4] > .7 && !(q[7] && q[2] < 1)) mini.fillRect(X(q[0] + q[2] / 2), Z(q[1] + q[3] / 2), q[2] * k, q[3] * k);
   mini.font = 'bold 18px sans-serif'; mini.fillStyle = '#ffd34d';
   for (const s in SITES) mini.fillText(s, X(SITES[s][0]) - 5, Z(SITES[s][1]) + 5);
   for (const a of G.actors) {
@@ -1328,10 +1470,11 @@ function frame(now) {
   const pad = readPad();
   $('padst').textContent = padErr || (padSeen ? 'Mando detectado' : 'Pulsa un boton del mando para activarlo (o usa teclado y raton)');
   $('padst').style.color = padErr ? '#ff5a4d' : padSeen ? '#8fe388' : '#ffd34d';
+  if (curMenu && curMenu.id === 'm_zona' && !HD.cargando && G.zonaT > 0) { G.zonaT -= dt; if (G.zonaT <= 0) act('zona'); }
   if (curMenu) menuInput(pad, dt);
   else if (G.state !== 'menu') playerTick(pad, dt);
   for (const k in press) delete press[k];
-  if (G.state !== 'menu' && !G.paused && !(curMenu && curMenu.id === 'm_over')) {
+  if (G.state !== 'menu' && !G.paused && !(curMenu && (curMenu.id === 'm_over' || curMenu.id === 'm_zona'))) {
     G.time += dt;
     G.kick *= Math.pow(.0005, dt); G.flash -= dt; G.tajo = Math.max(0, (G.tajo || 0) - dt); G.ciego = Math.max(0, (G.ciego || 0) - dt); G.hurt = Math.max(0, G.hurt - dt * 1.6); G.hitm = Math.max(0, G.hitm - dt * 4); G.centerT -= dt;
     for (const f of G.feed) f[1] -= dt; G.feed = G.feed.filter(f => f[1] > 0);
@@ -1345,7 +1488,7 @@ function frame(now) {
       const b = G.bomb;
       if (b.state === 'planted') { b.timer -= dt; beepT -= dt; if (beepT <= 0) { beepT = b.timer < 10 ? .3 : 1; snd('beep', clamp(1 - Math.hypot(b.x - cam.x, b.z - cam.z) / 45, .05, 1)); } }
       else G.t -= dt;
-      for (const a of G.actors) if (a.alive && !a.isPlayer) { botTick(a, dt); const h = suelo(a.x, a.z, a.y) - a.y; a.y += clamp(h, -8 * dt, 5 * dt); }
+      for (const a of G.actors) if (a.alive && !a.isPlayer) { botTick(a, dt); if (a.esc) continue; const h = suelo(a.x, a.z, a.y) - a.y; a.y += clamp(h, -8 * dt, 5 * dt); }
       tickNades(dt); checkEnd();
     } else if (G.state === 'post') {
       G.phase -= dt;
@@ -1353,6 +1496,7 @@ function frame(now) {
       if (G.phase <= 0) {
         if (G.score.A >= WIN_ROUNDS || G.score.D >= WIN_ROUNDS) {
           const win = G.score[p.team] >= WIN_ROUNDS;
+          if (win) { $('zona_s').textContent = NOMBRE() + ' es tuya: ' + G.score[p.team] + ' - ' + G.score[p.team === 'A' ? 'D' : 'A'] + '.   Tus bajas: ' + p.kills + '.   Siguiente zona: ' + (HD.ok ? sigMapa()[1].split(' (')[0] : NOMBRE()); G.zonaT = 8; showMenu('m_zona'); return void (resize(), render(), hud(dt)); }
           $('over_t').textContent = win ? 'VICTORIA' : 'DERROTA'; $('over_t').style.color = win ? '#7dff7a' : '#ff5a4d';
           $('over_s').textContent = 'Resultado ' + G.score[p.team] + ' - ' + G.score[p.team === 'A' ? 'D' : 'A'] + '      Tus bajas: ' + p.kills + '      Muertes: ' + p.deaths;
           showMenu('m_over');
@@ -1364,7 +1508,7 @@ function frame(now) {
 }
 async function boot() {
   const av = document.createElement('div'); av.style.cssText = 'position:fixed;left:0;right:0;top:46%;text-align:center;font-size:3.4vh;color:#f2efe8'; av.textContent = 'Cargando el mapa y los soldados...'; document.body.appendChild(av);
-  hazRejilla(); try { await HD.carga(x => { av.textContent = x; }, (MAPAS.find(m => m[0] === SET.mapa) || MAPAS[1])[0]); SET.mapa = MAPA; } catch (e) { HD.ok = false; HD.err = String(e && e.message || e); console.warn('Graficos sencillos: ' + HD.err); }
+  hazRejilla(); vecinos(0, GW, 0, GH); hazPuestos([-21, 21]); G.cola = []; G.zona = 1; try { await HD.carga(x => { av.textContent = x; }, (MAPAS.find(m => m[0] === SET.mapa) || MAPAS[1])[0]); SET.mapa = MAPA; } catch (e) { HD.ok = false; HD.err = String(e && e.message || e); console.warn('Graficos sencillos: ' + HD.err); }
   av.remove(); if (gl) { gl.bindVertexArray && gl.bindVertexArray(null); gl.activeTexture(gl.TEXTURE0); }
   try { if (!gl) throw new Error('sin WebGL'); initGL(); }
   catch (e) { glOK = false; document.body.insertAdjacentHTML('beforeend', '<div class="menu" style="display:flex"><h2>No se puede dibujar</h2><p>Este navegador no ofrece WebGL: ' + String(e.message).slice(0, 200) + '</p></div>'); return; }
@@ -1372,7 +1516,7 @@ async function boot() {
 }
 // para pruebas: estado resumido
 window.ftDebug = () => ({ state: G.state, round: G.round, score: G.score, bomb: G.bomb.state, alive: G.actors.map(a => a.name + ':' + a.team + ':' + (a.alive ? Math.round(a.hp) : 'x')), fps: 0 });
-window.ftHD = HD; window.ftCam = cam; window.ftMapa = () => ({ BOXES, SITES, SPAWN, HX, HZ, alt, GW, GH, NV, MAPA, W, NAD, VIAS, findPath, freeNear, suelo, humos, nodo, SET }); window.ftG = G; window.ftP = P; window.ftAct = act;
+window.ftHD = HD; window.ftCam = cam; window.ftMapa = () => ({ BOXES, SITES, SPAWN, HX, HZ, alt, GW, GH, NV, MAPA, W, NAD, VIAS, findPath, freeNear, suelo, humos, nodo, SET, ROT, ESC, ENL, ALTOS, MAPAS, rayBoxes, danaRot, golpe, vec, VENT, EQ }); window.ftG = G; window.ftP = P; window.ftAct = act;
 if (window.claude && window.claude.hot) { try { window.claude.hot.snapshot(() => ({ set: SET })); } catch (e) {} }
 if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(d => { try { if (d && d.set) Object.assign(SET, d.set); } catch (e) {} boot(); });
 else boot();
