@@ -159,12 +159,14 @@
   <h1 id="zona_t" style="color:#7dff7a">ZONA CONQUISTADA</h1>
   <p id="zona_s" style="font-size:3vh"></p>
   <button data-act="zona">Ir a la siguiente zona</button>
+  <button data-act="otra"></button>
   <button data-act="quit">Menu principal</button>
 </div>
 <div class="menu" id="m_over">
   <h1 id="over_t"></h1>
   <p id="over_s"></p>
   <button data-act="again">Repetir la zona</button>
+  <button data-act="otra"></button>
   <button data-act="quit">Menu principal</button>
   <button class="s" data-act="nav">SALIR AL NAVEGADOR</button>
 </div>
@@ -884,11 +886,16 @@ function refreshMenu() {
   for (const b of document.querySelectorAll('[data-act=equipo]')) { const [x, y] = EQUIPOS[SET.equipo], m = Math.ceil((x + y) / 2); b.textContent = SET.jug && !SET.j2 ? 'Soldados: ' + m + ' contra ' + m : 'Soldados: ' + x + ' contra ' + y + ' enemigos'; }
   for (const b of document.querySelectorAll('[data-act=tiem]')) b.textContent = 'Tiempo por ronda: ' + TIEMPOS[SET.tiem] + ' minutos';
   for (const b of document.querySelectorAll('[data-act=mapa]')) { b.textContent = 'Zona de inicio: ' + (MAPAS.find(m => m[0] === (SET.mapa || 'mercado')) || MAPAS[1])[1] + (HD.cargando ? '  (cargando...)' : ''); b.style.display = HD.ok ? '' : 'none'; }
-  if (!curMenu) return;
+  pintaZona(); if (!curMenu) return;
   const bs = botones();
   bs.forEach((b, i) => b.classList.toggle('sel', i === menuI));
 }
 const QUE = { A: [' (plantar la bomba)', '', ' (rescatar rehenes)', '', '', ''], D: [' (defender A y B)', '', ' (vigilar rehenes)', '', '', ''] };
+// zona elegida en la pantalla de victoria o derrota; no se carga hasta que se pulsa jugar
+let ZE = null; const nomZ = k => MAPAS.find(m => m[0] === k)[1].split(' (')[0];
+function otraZona(d) { if (HD.cargando) return; const i = MAPAS.findIndex(m => m[0] === (ZE || MAPA)); ZE = MAPAS[(i + d + MAPAS.length) % MAPAS.length][0]; G.zonaT = 0; refreshMenu(); }
+function pintaZona() { for (const b of document.querySelectorAll('[data-act=otra]')) { b.innerHTML = '&#9664;&nbsp; Cambiar de zona: ' + nomZ(ZE || MAPA) + ' &nbsp;&#9654;'; b.style.display = HD.ok ? '' : 'none'; }
+  const c = HD.cargando ? 'Cargando ' + nomZ(ZE || MAPA) + '...' : ''; document.querySelector('[data-act=again]').textContent = c || (!ZE || ZE === MAPA ? 'Repetir la zona' : 'Jugar en ' + nomZ(ZE)); document.querySelector('[data-act=zona]').textContent = c || (!HD.ok || !ZE ? 'Ir a la siguiente zona' : ZE === MAPA ? 'Repetir la zona' : 'Ir a ' + nomZ(ZE)); }
 const sigMapa = k => MAPAS[(MAPAS.findIndex(m => m[0] === MAPA) + (k === -1 ? 0 : 1)) % MAPAS.length];
 function act(name) {
   audioOn();
@@ -908,7 +915,7 @@ function act(name) {
   else if (name === 'jug') { SET.jug = SET.jug ? 0 : 1; saveSet(); }
   else if (name === 'j2') { SET.j2 = SET.j2 ? 0 : 1; saveSet(); }
   else if (name === 'tiem') { SET.tiem = (SET.tiem + 1) % TIEMPOS.length; saveSet(); }
-  else if (name === 'zona') { if (!HD.ok) act('sigue'); else if (!HD.cargando) { SET.mapa = sigMapa()[0]; saveSet(); HD.luego = 'sigue'; $('zona_s').textContent = 'Cargando ' + sigMapa()[1].split(' (')[0] + '...'; cambiaMapa(); } }
+  else if (name === 'zona') { if (!HD.ok) act('sigue'); else if (!HD.cargando) { G.zonaT = 0; const k = ZE || sigMapa()[0]; if (k === MAPA) return act('sigue'); SET.mapa = k; saveSet(); HD.luego = 'sigue'; $('zona_s').textContent = 'Cargando ' + nomZ(k) + '...'; cambiaMapa(); } }
   else if (name === 'sigue') { G.zona++; startMatch(p.team, true); }
   else if (name === 'diff') { SET.diff = (SET.diff + 1) % 3; saveSet(); }
   else if (name === 'sens') { SET.sens = (SET.sens + 1) % 5; saveSet(); }
@@ -916,8 +923,9 @@ function act(name) {
   else if (name === 'repara') { try { localStorage.removeItem('ft_lig'); } catch (e) {} location.reload(); }
   else if (name === 'full') { try { const r = document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
   else if (name === 'resume') { G.paused = false; showMenu(null); }
-  else if (name === 'quit') { foco(JUG[0]); for (const j of JUG) j.tienda = false; document.body.classList.remove('dos'); G.state = 'menu'; G.paused = false; showMenu('m_main'); }
-  else if (name === 'again') { foco(JUG[0]); startMatch(G.player.team); }
+  else if (name === 'quit') { if (HD.cargando) HD.luego = null; foco(JUG[0]); for (const j of JUG) j.tienda = false; document.body.classList.remove('dos'); G.state = 'menu'; G.paused = false; showMenu('m_main'); }
+  else if (name === 'otra') otraZona(1);
+  else if (name === 'again') { if (HD.cargando) return; if (HD.ok && ZE && ZE !== MAPA) { SET.mapa = ZE; saveSet(); HD.luego = 'again'; cambiaMapa(); refreshMenu(); } else { foco(JUG[0]); startMatch(G.player.team); } }
   else if (name === 'b_close') { if (nJ > 1) JA.tienda = false; else showMenu(null); }
   else if (MEJ[name.slice(2)] && name[0] === 'b') { const k = name.slice(2), q = MEJ[k]; if (p.money >= q.price && (k === 'casco' ? !p.casco : p.armor < q.ar)) { p.money -= q.price; if (k === 'casco') p.casco = true; else { p.armor = q.ar; p.chal = q.niv; } snd('click', 1); } }
   else if (name.startsWith('b_')) {
@@ -951,6 +959,7 @@ function menuInput(pad, dt) {
   if (lat && curMenu.id === 'm_buy') {
     const cols = [...$('cols').children].map(d => [...d.querySelectorAll('button')]), b = bs[menuI]; let ci = cols.findIndex(q => q.includes(b)), f = ci < 0 ? 0 : cols[ci].indexOf(b);
     ci = ci < 0 ? 0 : (ci + lat + cols.length) % cols.length; menuI = [...bs].indexOf(cols[ci][Math.min(f, cols[ci].length - 1)]); refreshMenu(); snd('click', .3);
+  } else if (lat && bs[menuI] && bs[menuI].dataset.act === 'otra') { otraZona(lat); snd('click', .3);
   } else if ((lat || dir) && curMenu.id === 'm_main') {        // rejilla: se va al boton mas cercano en esa direccion
     const R = [...bs].map(b => b.getBoundingClientRect()), q = R[menuI], X = r => (r.left + r.right) / 2, Y = r => (r.top + r.bottom) / 2; let m = 1e9, k = -1;
     R.forEach((r, i) => { const a = lat ? (X(r) - X(q)) * lat : (Y(r) - Y(q)) * dir, o = lat ? Math.abs(Y(r) - Y(q)) : Math.max(0, Math.abs(X(r) - X(q)) - q.width / 4); if (a > 4 && (!lat || o < 4)) { const d = a * 3 + o; if (d < m) { m = d; k = i; } } });
@@ -2289,10 +2298,10 @@ function frame(now) {
         if (G.fin || G.score.A >= PARA() || G.score.D >= PARA()) {
           const riv = rivales() && !G.fin, win = G.fin ? G.fin.win : riv || G.score[p.team] >= PARA(), gana = G.score.A >= PARA() ? 'A' : 'D', res = G.fin ? G.fin.t1 + ': ' + G.fin.t2 : G.score[p.team] + ' - ' + G.score[p.team === 'A' ? 'D' : 'A'], bajas = activos().map(j => (nJ > 1 ? 'Jugador ' + (j.n + 1) + ': ' : 'Tus bajas: ') + j.player.kills + (nJ > 1 ? ' bajas' : '')).join('.   ');
           if (win && !riv) { PRO_.zonas++; xp(80); logra('zona', 1); if (G.modo === 'oleadas') logra('ola', 1); } guardaPro();
-          if (win) { $('zona_t').textContent = riv ? 'GANA EL JUGADOR ' + (JUG[0].player.team === gana ? 1 : 2) : 'ZONA CONQUISTADA'; $('zona_s').textContent = NOMBRE() + (riv ? ': ' : ' es tuya: ') + res + '.   ' + bajas + '.   Siguiente zona: ' + (HD.ok ? sigMapa()[1].split(' (')[0] : NOMBRE()); G.zonaT = 8; showMenu('m_zona'); return void (resize(), render(), huds(dt)); }
+          if (win) { $('zona_t').textContent = riv ? 'GANA EL JUGADOR ' + (JUG[0].player.team === gana ? 1 : 2) : 'ZONA CONQUISTADA'; $('zona_s').textContent = NOMBRE() + (riv ? ': ' : ' es tuya: ') + res + '.   ' + bajas + '.   Siguiente zona: ' + (HD.ok ? sigMapa()[1].split(' (')[0] : NOMBRE()); G.zonaT = 8; ZE = HD.ok ? sigMapa()[0] : null; showMenu('m_zona'); return void (resize(), render(), huds(dt)); }
           $('over_t').textContent = win ? 'VICTORIA' : 'DERROTA'; $('over_t').style.color = win ? '#7dff7a' : '#ff5a4d';
           $('over_s').textContent = 'Resultado: ' + res + '      ' + bajas + (nJ > 1 ? '' : '      Muertes: ' + p.deaths);
-          showMenu('m_over');
+          ZE = null; showMenu('m_over');
         } else newRound();
       }
     }
