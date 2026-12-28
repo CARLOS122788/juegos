@@ -84,6 +84,7 @@
   <p>Edicion web para jugar con mando &middot; 6 modos de juego &middot; gana y pasas a la siguiente zona</p>
   <div id="padst"></div>
   <div id="jue">
+  <button class="s" data-act="cont" style="grid-column:1/-1;width:auto;min-height:7.5vh;display:none"></button>
   <button class="s" data-act="camp">CAMPA&Ntilde;A</button>
   <button class="a" data-act="playA">Jugar como ASALTO (plantar la bomba)</button>
   <button class="d" data-act="playD">Jugar como GUARDIA (defender A y B)</button>
@@ -467,7 +468,7 @@ function mkActor(team, name, isPlayer) {
 function llena(a) { const m = a.ammo[a.cur], w = wq(a); if (m && w.mag && m.mag <= 0) { m.mag = w.mag; m.res = Math.max(0, m.res - w.mag); } }      // un arma vacia sale recargada al volver a ella
 function giveAmmo(a) { for (const k of [a.sec, a.prim]) if (k) a.ammo[k] = { mag: wk(a, k).mag, res: W[k].res }; }
 function startMatch(side, sigue) {
-  G.paused = false; for (const j of JUG) j.uso = false; $('pausa_m').textContent = '';
+  VIVA = null; trampa(); G.paused = false; for (const j of JUG) j.uso = false; $('pausa_m').textContent = '';
   foco(JUG[0]); const v = sigue ? JUG.map(j => j.player) : null; if (!v) G.zona = 1; G.cola = []; nJ = SET.jug ? 2 : 1; document.body.classList.toggle('dos', nJ > 1);
   if (!ponMision() && !sigue) G.modo = (MODOS[SET.modo || 0] || MODOS[0])[0]; const OLA = G.modo === 'oleadas', solos = G.modo === 'ffa' || G.modo === 'carrera'; G.pts = { A: 0, D: 0 }; G.fin = null; CINTA.length = 0; G.actors = []; G.score = { A: 0, D: 0 }; G.round = 0; G.feed = []; if (HD.ok) HD.limpia();
   const other = side === 'A' ? 'D' : 'A';
@@ -888,7 +889,7 @@ function tiendaInput(j, pad, dt, t) {
   if (!v && !l && j.navT <= 0) { if (Math.abs(pad.ly) > .6) { v = Math.sign(pad.ly); j.navT = .22; } else if (Math.abs(pad.lx) > .6) { l = Math.sign(pad.lx); j.navT = .22; } }
   if (v || l) { ci = (ci + l + cols.length) % cols.length; f = v ? (f + v + cols[ci].length) % cols[ci].length : Math.min(f, cols[ci].length - 1); j.mi = bs.indexOf(cols[ci][f]); snd('click', .3); pintaTienda2(j); }
   else if (pad.e[0] || pr.Enter || pr.Space) act(b.dataset.act);
-  else if (pad.e[1] || pad.e[9] || pr.Escape || pr.KeyB) j.tienda = false;
+  else if (pad.e[1] || pad.e[9] || pr.Escape || pr.KeyB) { bMenu = performance.now(); j.tienda = false; }
 }
 function refreshMenu() {
   for (const b of document.querySelectorAll('[data-act=diff]')) b.textContent = 'Dificultad: ' + DIFFS[SET.diff].n;
@@ -906,7 +907,7 @@ function refreshMenu() {
   for (const b of document.querySelectorAll('[data-act=equipo]')) { const [x, y] = EQUIPOS[SET.equipo], m = Math.ceil((x + y) / 2); b.textContent = SET.jug && !SET.j2 ? 'Soldados: ' + m + ' contra ' + m : 'Soldados: ' + x + ' contra ' + y + ' enemigos'; }
   for (const b of document.querySelectorAll('[data-act=tiem]')) b.textContent = 'Tiempo por ronda: ' + TIEMPOS[SET.tiem] + ' minutos';
   for (const b of document.querySelectorAll('[data-act=mapa]')) { b.textContent = 'Zona de inicio: ' + (MAPAS.find(m => m[0] === (SET.mapa || 'mercado')) || MAPAS[1])[1] + (HD.cargando ? '  (cargando...)' : ''); b.style.display = HD.ok ? '' : 'none'; }
-  pintaZona(); pintaCamp(); if (!curMenu) return;
+  pintaZona(); pintaCamp(); pintaCont(); if (!curMenu) return;
   const bs = botones();
   bs.forEach((b, i) => b.classList.toggle('sel', i === menuI));
 }
@@ -945,7 +946,8 @@ function act(name) {
   else if (name === 'repara') { try { localStorage.removeItem('ft_lig'); } catch (e) {} location.reload(); }
   else if (name === 'full') { try { const r = document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
   else if (name === 'resume') { G.paused = false; showMenu(null); }
-  else if (name === 'quit') { G.camp = -1; G.mi = null; G.obj = []; if (HD.cargando) HD.luego = null; foco(JUG[0]); for (const j of JUG) j.tienda = false; document.body.classList.remove('dos'); G.state = 'menu'; G.paused = false; showMenu('m_main'); }
+  else if (name === 'cont') continua();
+  else if (name === 'quit') { guardaP(); VIVA = enPartida() ? { mapa: MAPA, g: { camp: G.camp, mi: G.mi, obj: G.obj, state: G.state } } : null; G.camp = -1; G.mi = null; G.obj = []; if (HD.cargando) HD.luego = null; foco(JUG[0]); for (const j of JUG) j.tienda = false; document.body.classList.remove('dos'); G.state = 'menu'; G.paused = false; showMenu('m_main'); }
   else if (name === 'otra') otraZona(1);
   else if (name === 'again') { if (HD.cargando) return; if (HD.ok && ZE && ZE !== MAPA) { SET.mapa = ZE; saveSet(); HD.luego = 'again'; cambiaMapa(); refreshMenu(); } else { foco(JUG[0]); startMatch(G.player.team); } }
   else if (name === 'b_close') { if (nJ > 1) JA.tienda = false; else showMenu(null); }
@@ -960,7 +962,7 @@ function act(name) {
   refreshMenu();
 }
 async function cambiaMapa() {                                 // baja el mapa elegido; si se pide jugar antes, empieza al terminar
-  if (!HD.ok || HD.cargando) return; HD.cargando = true; refreshMenu();
+  if (!HD.ok || HD.cargando) return; VIVA = null; HD.cargando = true; refreshMenu();
   try { while (MAPA !== SET.mapa) await HD.mapa(SET.mapa); } catch (e) { SET.mapa = MAPA; saveSet(); console.warn('Mapa: ' + (e && e.message)); }
   HD.cargando = false; refreshMenu(); const l = HD.luego; HD.luego = null; if (l) act(l);
 }
@@ -991,7 +993,7 @@ function menuInput(pad, dt) {
   } else if (dir) { menuI = (menuI + dir + bs.length) % bs.length; refreshMenu(); snd('click', .3); }
   if (pad.e[0] || press.Enter || press.Space) act(bs[menuI].dataset.act);
   else if (pad.e[1] || pad.e[9] || press.Escape) {
-    if (curMenu.id === 'm_buy') showMenu(null); else if (curMenu.id === 'm_pro' || curMenu.id === 'm_mando') showMenu('m_main'); else if (curMenu.id === 'm_main' && pad.e[1]) sal('portal');
+    bMenu = performance.now(); if (curMenu.id === 'm_buy') showMenu(null); else if (curMenu.id === 'm_pro' || curMenu.id === 'm_mando') showMenu('m_main'); else if (curMenu.id === 'm_main' && pad.e[1]) sal('portal');
     else if (curMenu.id === 'm_pause') act('resume'); else if (curMenu.id === 'm_camp') act('quit');
   }
 }
@@ -1220,13 +1222,34 @@ try { LIG = Math.max(BASE, Math.min(3, +localStorage.getItem('ft_lig') || 0)); }
 function rescata() {                                          // guarda la partida, baja un nivel los graficos y vuelve a empezar la ronda
   if (recarga) return; recarga = true; const p = JUG[0].player;
   try { if (HD.ult) { SET.qual = 2; saveSet(); } else localStorage.setItem('ft_lig', Math.min(3, LIG + 1));      // si Ultra es demasiado para el aparato, vuelve a Alta
-    if (p && G.state !== 'menu') { const o = { camp: G.camp, modo: G.modo, ola: G.ola, team: p.team, zona: G.zona, score: G.score, round: G.round, mapa: MAPA, p: activos().map(j => { const c = {}; for (const k of ['prim', 'sec', 'escudo', 'nad', 'nadSel', 'armor', 'chal', 'casco', 'acc', 'kills', 'deaths', 'money']) c[k] = j.player[k]; return c; }) }; sessionStorage.setItem('ft_sigue', JSON.stringify(o)); if (HD.ok) { SET.mapa = MAPA; saveSet(); } }
+    if (p && G.state !== 'menu') { const o = datosP(); sessionStorage.setItem('ft_sigue', JSON.stringify(o)); if (HD.ok) { SET.mapa = MAPA; saveSet(); } }
   } catch (e) {}
   document.body.insertAdjacentHTML('beforeend', '<div class="menu" style="display:flex;z-index:99"><h2>Ajustando los graficos...</h2></div>'); setTimeout(() => location.reload(), 700);
 }
+// partida a medias: se guarda sola cada pocos segundos y al salir por cualquier camino; el menu ofrece continuarla
+function datosP() { return { camp: G.camp, modo: G.modo, ola: G.ola, team: JUG[0].player.team, zona: G.zona, score: G.score, pts: G.pts, round: G.round, mapa: MAPA, jug: nJ > 1 ? 1 : 0, j2: SET.j2, dia: Date.now(), p: activos().map(j => { const c = {}; for (const k of ['prim', 'sec', 'escudo', 'nad', 'nadSel', 'armor', 'chal', 'casco', 'acc', 'kills', 'deaths', 'money']) c[k] = j.player[k]; return c; }) }; }
+let VIVA = null, contT = 0; const enPartida = () => G.state !== 'menu' && !!JUG[0].player && !(curMenu && ['m_over', 'm_zona', 'm_camp', 'm_main'].includes(curMenu.id));
+function guardaP() { if (recarga || !enPartida() || G.state === 'post' && G.fin) return; try { localStorage.setItem('ft_cont', JSON.stringify(datosP())); } catch (e) {} }
+function borraP() { VIVA = null; try { localStorage.removeItem('ft_cont'); } catch (e) {} }
+function leeP() { try { const o = JSON.parse(localStorage.getItem('ft_cont')); return o && o.p && Date.now() - o.dia < 6048e5 && MAPAS.some(m => m[0] === o.mapa) ? o : null; } catch (e) { return null; } }
+function pintaCont() { const b = document.querySelector('[data-act=cont]'), o = leeP(); b.style.display = o ? '' : 'none'; if (o) b.textContent = 'CONTINUAR PARTIDA: ' + (o.camp >= 0 ? 'campaña, misión ' + (o.camp + 1) : (MODOS.find(m => m[0] === o.modo) || MODOS[0])[1]) + ', ' + nomZ(o.mapa) + (HD.cargando && HD.luego === 'cont' ? ' (cargando...)' : ''); }
+function continua() {
+  const o = leeP(); if (!o) { borraP(); return; } if (HD.cargando) { HD.luego = 'cont'; return; }
+  if (VIVA && VIVA.mapa === MAPA) { const v = VIVA; VIVA = null; Object.assign(G, v.g); SET.mapa = MAPA; saveSet(); document.body.classList.toggle('dos', nJ > 1); G.paused = false; showMenu(null); return; }      // sigue en memoria: exactamente donde se quedo
+  if (HD.ok && MAPA !== o.mapa) { SET.mapa = o.mapa; saveSet(); HD.luego = 'cont'; cambiaMapa(); return; }
+  sigueP(o, 'Sigue tu partida: la ronda empieza de nuevo'); showMenu(null);
+}
+// el boton B del navegador ("atras") durante la partida abre la pausa en vez de sacar del juego
+let bMenu = 0; function trampa() { try { if (!(history.state && history.state.ft)) history.pushState({ ft: 1 }, ''); } catch (e) {} }
+addEventListener('popstate', () => { if (!enPartida()) return; trampa(); guardaP(); if (curMenu || performance.now() - bMenu < 700) return; for (const j of JUG) j.tienda = false; G.paused = true; showMenu('m_pause'); });
+addEventListener('keydown', e => { if (G.state !== 'menu' && (e.keyCode === 196 || /^(GamepadB|BrowserBack|GoBack)$/.test(e.key) || /^(GamepadB|BrowserBack)$/.test(e.code))) e.preventDefault(); }, true);
+addEventListener('pagehide', guardaP); document.addEventListener('visibilitychange', () => { if (document.hidden) guardaP(); });
 function reanuda() {
   let o = null; try { o = JSON.parse(sessionStorage.getItem('ft_sigue')); sessionStorage.removeItem('ft_sigue'); } catch (e) {}
-  if (!o || !o.p) return; const im = MODOS.findIndex(m => m[0] === o.modo), sm = SET.modo; if (im >= 0) SET.modo = im; G.camp = o.camp >= 0 ? o.camp : -1; startMatch(o.team); SET.modo = sm; if (o.ola) G.ola = Math.max(0, o.ola - 1); G.zona = o.zona; G.score = o.score; G.round = o.round; for (const j of activos()) { const p = j.player; Object.assign(p, [].concat(o.p)[j.n]); p.cur = p.prim || p.sec; giveAmmo(p); } say('Graficos ajustados, sigue la partida', 3);
+  if (!o || !o.p) return; sigueP(o, 'Graficos ajustados, sigue la partida');
+}
+function sigueP(o, aviso) {
+  const im = MODOS.findIndex(m => m[0] === o.modo), sm = SET.modo, sj = SET.jug, s2 = SET.j2; if (im >= 0) SET.modo = im; if (o.jug !== undefined) { SET.jug = o.jug; SET.j2 = o.j2; } G.camp = o.camp >= 0 ? o.camp : -1; startMatch(o.team); SET.modo = sm; SET.jug = sj; SET.j2 = s2; if (o.pts) G.pts = o.pts; if (o.ola) G.ola = Math.max(0, o.ola - 1); G.zona = o.zona; G.score = o.score; G.round = o.round; for (const j of activos()) { const p = j.player; Object.assign(p, [].concat(o.p)[j.n]); p.cur = p.prim || p.sec; giveAmmo(p); } say(aviso, 3);
 }
 let negroT = 0, negros = 0; function vigila(ahora) {          // pantalla negra durante la partida: algo fallo al dibujar
   if (!HD.ok || recarga || G.state === 'menu' || G.paused || ahora - negroT < 2000) return; negroT = ahora; const q = new Uint8Array(4); let m = 0;
@@ -1292,7 +1315,8 @@ function initGL() {
 }
 function resize() {
   const ul = HD.ult, k = QUALS[SET.qual][1] * (HD.ok ? HD.sc : 1) * Math.min(Math.max(ul ? 1.25 : .1, window.devicePixelRatio || 1), Math.sqrt((ul ? [2560 * 1440, 1920 * 1080][LIG] : [1920 * 1080, 1600 * 900, 1280 * 720, 1920 * 1080][LIG]) / Math.max(1, innerWidth * innerHeight)));
-  const w = Math.max(320, Math.round(innerWidth * k)), h = Math.max(180, Math.round(innerHeight * k));
+  let w = Math.max(320, Math.round(innerWidth * k)), h = Math.max(180, Math.round(innerHeight * k));
+  if (HD.ok) { const s = Math.min(window.devicePixelRatio || 1, Math.sqrt((LIG ? 1920 * 1080 : 2560 * 1440) / Math.max(1, innerWidth * innerHeight))), W1 = Math.max(w, Math.round(innerWidth * s)), H1 = Math.max(h, Math.round(innerHeight * s)); HD.esc = Math.min(1, w / W1); w = W1; h = H1; }      // el lienzo va siempre a la resolucion de la pantalla; por dentro se dibuja a la que aguante el aparato
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
 }
 addEventListener('resize', resize);
@@ -1397,7 +1421,7 @@ function vista(nv, x0, an) {
 
 // ------------------------------------------------------------------ dibujo de alta calidad (WebGL2): mapa, armas y soldados de la version de PC
 const HD = (() => {
-  const H = { ok: false, cargando: false, luego: null, sc: 1, err: '' };
+  const H = { ok: false, cargando: false, luego: null, sc: 1, esc: 1, err: '' };
   const g = gl; let D, bin, malla = {}, T = {}, PR = {}, fb = {}, hu, GM, PECHO, MANO, mapa = [], est = new Map(), part = [], hoyos = [], vistos = new WeakSet(), tAnt = 0, ms = 16, nms = 0;
   const V0 = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
@@ -1549,6 +1573,7 @@ void main() {
   vec3 amb = mix(uGnd, uSkyA, N.y * .5 + .5) * ao;
   amb += uSunC * .055 * ao * (1. - techo) * max(dot(G, normalize(vec3(-uSun.x, .25, -uSun.z))), 0.) + uSunC * uGnd * .10 * ao * (1. - techo) * max(-N.y * .7 + .3, 0.);   // luz que rebota en muros y suelo
   // brillo fisico (GGX) y reflejo del entorno para todos los materiales
+  { vec3 q1 = dFdx(N), q2 = dFdy(N); ru = sqrt(clamp(ru * ru + min(.45, .6 * (dot(q1, q1) + dot(q2, q2))), 0., 1.)); }      // a lo lejos los brillos se reparten en vez de saltar de punto en punto
   vec3 HV = normalize(V + uSun); float nv = clamp(dot(N, V), .02, 1.), nh = clamp(dot(N, HV), 0., 1.), vh = clamp(dot(V, HV), 0., 1.), r_ = uMode == 2 ? ru : max(ru, .04), a2 = r_ * r_; a2 *= a2; float q3 = nh * nh * (a2 - 1.) + 1., D_ = a2 / (3.1416 * q3 * q3 + 1e-6), k3 = ru * ru * .5 + .04, G_ = .25 / ((nl * (1. - k3) + k3) * (nv * (1. - k3) + k3));
   vec3 F0 = mix(vec3(f0), al, met), F = F0 + (1. - F0) * pow(1. - vh, 5.), Fa = F0 + (max(vec3(1. - ru), F0) - F0) * pow(1. - nv, 5.), R = reflect(-V, N);
   float oc = som_ * mix(1., som_, .6); vec3 env = cielo(R, ru); env *= mix(1., mix(.16, 1., smoothstep(.14, .55, R.y)), reb);
@@ -1561,7 +1586,7 @@ void main() {
   vec3 lf = uFl.xyz - vW; float l2 = dot(lf, lf); c += al * vec3(1., .72, .36) * uFl.w * (.35 + .65 * max(dot(N, lf / sqrt(l2 + .001)), 0.)) / (.6 + l2);
   if (uLi.w > 0.) { vec3 lv = uLi.xyz - vW; float ld = length(lv); lv /= ld; float sp = (smoothstep(.80, .985, dot(-lv, uLd)) + .05 * smoothstep(.3, .8, dot(-lv, uLd))) * uLi.w * ld * ld / ((1. + ld * ld * .03) * (ld * ld + 9.)); vec3 hv = normalize(lv + V); float nh2 = max(dot(N, hv), 0.), bb = 2. / (r_ * r_ * r_ * r_ + .002) ; c += vec3(1., .94, .80) * sp * max(dot(N, lv), .04) * (al * (1. - met) + F0 * min(pow(nh2, min(bb, 900.)) * bb * .12, 12.)); }
   float f = 1. - exp(-max(d - 6., 0.) * uFog.a * (1. + .5 * exp(-max(vW.y, 0.) * .35))); c = mix(c, uFog.rgb + uSunC * .12 * pow(max(dot(-V, uSun), 0.), 6.), f);
-  o = vec4(clamp(c, 0., 60.), al4); if (!(c.r + c.g + c.b >= 0.)) o.rgb = uFog.rgb;
+  if (uMode == 2 || uMode == 3) c = min(c, vec3(mix(60., 2.6, smoothstep(6., 20., d)))); o = vec4(clamp(c, 0., 60.), al4); if (!(c.r + c.g + c.b >= 0.)) o.rgb = uFog.rgb;
 }`;
   const FS_ = `#version 300 es
 precision mediump float; in vec2 vU; in vec4 vC; uniform sampler2D uT; uniform int uMode; void main() { if (uMode == 1 && texture(uT, vU).a * vC.a < .4) discard; }`;
@@ -1642,6 +1667,17 @@ void main() { vec4 C = textureLod(uT, q, 0.); float m = C.a, n = Y(0, 1), s = Y(
     float sb = clamp(abs((2. * (n + s + e + w) + ne + nw + se + sw) / 12. - m) / ra, 0., 1.); sb = sb * sb * (3. - 2. * sb); of = max(of, sb * sb * .75); c = textureLod(uT, q + (H ? vec2(0., of * st) : vec2(of * st, 0.)), 0.).rgb; }
   else if (uNi > .5) { vec3 v = textureLod(uT, q + vec2(uR.x, 0.), 0.).rgb + textureLod(uT, q - vec2(uR.x, 0.), 0.).rgb + textureLod(uT, q + vec2(0., uR.y), 0.).rgb + textureLod(uT, q - vec2(0., uR.y), 0.).rgb; c = clamp(c + (c - v * .25) * .45, 0., 1.); }
   c += (fract(sin(dot(gl_FragCoord.xy + uTi, vec2(12.9898, 78.233))) * 43758.5453) - .5) * (1.5 + 3. * (1. - m)) / 255.; o = vec4(c, 1.); }`;
+  // de la resolucion interna a la de la tele: sigue la direccion de cada borde para que no salgan escalones ni quede borroso
+  const FE = `#version 300 es
+precision highp float; in vec2 q; out vec4 o; uniform sampler2D uT; uniform vec2 uR; uniform float uTi, uNi; vec3 A; float W; vec2 di, le; vec3 mi, ma;
+void toma(ivec2 b, vec2 f, vec2 p, bool c) { vec3 t = texelFetch(uT, clamp(b + ivec2(p), ivec2(0), textureSize(uT, 0) - 1), 0).rgb; vec2 v = p - f; v = vec2(dot(v, di), dot(v, vec2(-di.y, di.x))) * le; float d = min(dot(v, v), 4.), a = .4 * d - 1., g = .25 * d - 1.; a *= a; g *= g; float w = (1.5625 * a - .5625) * g; A += t * w; W += w; if (c) { mi = min(mi, t); ma = max(ma, t); } }
+float L(ivec2 b) { vec3 c = texelFetch(uT, clamp(b, ivec2(0), textureSize(uT, 0) - 1), 0).rgb; return dot(c, vec3(.3, .59, .11)); }
+void main() { vec2 u = q / uR - .5, f = fract(u); ivec2 b = ivec2(floor(u)); A = vec3(0.); W = 0.; mi = vec3(9.); ma = vec3(-9.);
+  float n0 = L(b + ivec2(0, -1)), n1 = L(b + ivec2(1, -1)), w0 = L(b + ivec2(-1, 0)), a0 = L(b), a1 = L(b + ivec2(1, 0)), e0 = L(b + ivec2(2, 0)), w1 = L(b + ivec2(-1, 1)), c0 = L(b + ivec2(0, 1)), c1 = L(b + ivec2(1, 1)), e1 = L(b + ivec2(2, 1)), s0 = L(b + ivec2(0, 2)), s1 = L(b + ivec2(1, 2));
+  vec2 g = mix(mix(vec2(a1 - w0, c0 - n0), vec2(e0 - a0, c1 - n1), f.x), mix(vec2(c1 - w1, s0 - a0), vec2(e1 - c0, s1 - a1), f.x), f.y); float m = length(g), k = smoothstep(.03, .28, m); di = m > .004 ? g / m : vec2(1., 0.); le = vec2(1. + .10 * k, mix(1., .62, k));
+  for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) toma(b, f, vec2(i, j), true); for (int i = 0; i < 2; i++) { toma(b, f, vec2(i, -1), false); toma(b, f, vec2(i, 2), false); toma(b, f, vec2(-1, i), false); toma(b, f, vec2(2, i), false); }
+  vec3 c = clamp(A / W, mi, ma), v = (texture(uT, q + vec2(uR.x, 0.)).rgb + texture(uT, q - vec2(uR.x, 0.)).rgb + texture(uT, q + vec2(0., uR.y)).rgb + texture(uT, q - vec2(0., uR.y)).rgb) * .25; vec3 h = (c - v) * .55 * uNi; c = clamp(c + clamp(h, -.09, .09), 0., 1.);
+  c += (fract(sin(dot(gl_FragCoord.xy + uTi, vec2(12.9898, 78.233))) * 43758.5453) - .5) * (1.5 + 3. * (1. - dot(c, vec3(.34)))) / 255.; o = vec4(c, 1.); }`;
   function prog2(v, f) {
     const p = g.createProgram(); for (const [t, s] of [[g.VERTEX_SHADER, v], [g.FRAGMENT_SHADER, f]]) { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(o)); g.attachShader(p, o); }
     g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(p));
@@ -1664,7 +1700,7 @@ void main() { vec4 C = textureLod(uT, q, 0.); float m = C.a, n = Y(0, 1), s = Y(
     const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, true); g.texImage2D(g.TEXTURE_2D, 0, plana ? g.RGBA8 : g.SRGB8_ALPHA8, g.RGBA, g.UNSIGNED_BYTE, img); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false);
     g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); if (an) g.texParameterf(g.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 8); return t;
   }
-  const imagen = u => new Promise((si, no) => { const i = new Image(); i.onload = () => si(i); i.onerror = () => no(new Error(u)); i.src = u + '?v=bea82f584f'; });
+  const imagen = u => new Promise((si, no) => { const i = new Image(); i.onload = () => si(i); i.onerror = () => no(new Error(u)); i.src = u + '?v=099948ba64'; });
   function ruido() {
     const n = 256, a = new Uint8Array(n * n * 4);
     for (let c = 0; c < 2; c++) {
@@ -1708,7 +1744,7 @@ void main() { vec4 C = textureLod(uT, q, 0.); float m = C.a, n = Y(0, 1), s = Y(
     const d = v => v[0] * cx + v[1] * cy + v[2] * cz;
     return new Float32Array([s[0] / r, u[0] / r, f[0] / z, 0, s[1] / r, u[1] / r, f[1] / z, 0, s[2] / r, u[2] / r, f[2] / z, 0, -d(s) / r, -d(u) / r, -d(f) / z, 1]);
   }
-  const baja = async (f, k) => { const r = await fetch('datos/' + f + '?v=bea82f584f'); if (!r.ok) throw new Error('falta ' + f); return r[k](); };
+  const baja = async (f, k) => { const r = await fetch('datos/' + f + '?v=099948ba64'); if (!r.ok) throw new Error('falta ' + f); return r[k](); };
   let an, M_ = null;                                        // D: armas y soldados; M_: mapa actual
   H.mapa = async id => {
     const [j, b] = await Promise.all([baja('mapa_' + id + '.json', 'json'), baja('mapa_' + id + '.bin', 'arrayBuffer')]);
@@ -1746,7 +1782,7 @@ const MT = { hoja: 20, brick: 1, pavers: 2, stone: 2, metal: 3, wood: 4, planks:
     if (!(window.WebGL2RenderingContext && g instanceof WebGL2RenderingContext)) throw new Error('sin WebGL2');
     [D, bin] = await Promise.all([baja('comun.json', 'json'), baja('comun.bin', 'arrayBuffer')]); avisa('Cargando texturas...');
     const nom = ['tela_A', 'tela_D', 'ojos_A', 'piel_0', 'piel_1', 'piel_2', 'piel_3'], im = await Promise.all(nom.map(k => imagen('datos/' + k + '.jpg'))); avisa('Preparando graficos...');
-    PR = { m: prog2(V0, H.ult ? U_(F1) : F1), s: prog2(V0, FS_), c: prog2(VQ, FC), p: prog2(VP, FP), b: prog2(VQ, FB), t: prog2(VQ, FT), a: prog2(VQ, H.ult ? U_(FA) : FA), d: prog2(VQ, FD), x: prog2(VQ, FM), r: prog2(VQ, FR), f: prog2(VQ, FF) };
+    PR = { m: prog2(V0, H.ult ? U_(F1) : F1), s: prog2(V0, FS_), c: prog2(VQ, FC), p: prog2(VP, FP), b: prog2(VQ, FB), t: prog2(VQ, FT), a: prog2(VQ, H.ult ? U_(FA) : FA), d: prog2(VQ, FD), x: prog2(VQ, FM), r: prog2(VQ, FR), f: prog2(VQ, FF), e: prog2(VQ, FE) };
     an = g.getExtension('EXT_texture_filter_anisotropic'); floatOK = !!g.getExtension('EXT_color_buffer_float') || !!g.getExtension('EXT_color_buffer_half_float'); g.getExtension('OES_texture_float_linear');
     nom.forEach((k, i) => T[k] = textura(im[i], an));
     T.blanco = g.createTexture(); g.bindTexture(g.TEXTURE_2D, T.blanco); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, 1, 1, 0, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255])); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.NEAREST);
@@ -1774,7 +1810,7 @@ const MT = { hoja: 20, brick: 1, pavers: 2, stone: 2, metal: 3, wood: 4, planks:
     fb.ms = { f, r: [c, z] };
     const tex = (w, h) => { const t = g.createTexture(), f = g.createFramebuffer(); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, F, w, h, 0, g.RGBA, tp, null); for (const p of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, p, g.LINEAR); for (const p of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, p, g.CLAMP_TO_EDGE);
       g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); return { t, f, w, h }; };
-    { const t = g.createTexture(), f = g.createFramebuffer(); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, w, h, 0, g.RGBA, g.UNSIGNED_BYTE, null); for (const p of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, p, g.LINEAR); for (const p of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, p, g.CLAMP_TO_EDGE); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); fb.l = { t, f, w, h }; }
+    for (const n of 'lk') { const t = g.createTexture(), f = g.createFramebuffer(); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, w, h, 0, g.RGBA, g.UNSIGNED_BYTE, null); for (const p of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, p, g.LINEAR); for (const p of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, p, g.CLAMP_TO_EDGE); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); fb[n] = { t, f, w, h }; }
     fb.a = tex(w, h); fb.b = tex(w >> 2, h >> 2); fb.c = tex(w >> 2, h >> 2); g.bindTexture(g.TEXTURE_2D, fb.c.t); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_NEAREST); g.generateMipmap(g.TEXTURE_2D);
     if (H.ult) fb.p = tex(w, h); if (LIG < 2) { fb.e = tex(w >> 1, h >> 1); fb.g = tex(w >> 1, h >> 1); fb.r1 = tex(w >> 2, h >> 2); fb.r2 = tex(w >> 2, h >> 2); const t = g.createTexture(), f = g.createFramebuffer(); g.bindTexture(g.TEXTURE_2D, t); g.texStorage2D(g.TEXTURE_2D, 1, g.DEPTH_COMPONENT24, w, h); for (const p of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, p, g.NEAREST); for (const p of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, p, g.CLAMP_TO_EDGE);
       g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.TEXTURE_2D, t, 0); g.drawBuffers([g.NONE]); g.readBuffer(g.NONE); fb.d = { t, f, w, h }; }
@@ -1906,8 +1942,8 @@ const MT = { hoja: 20, brick: 1, pavers: 2, stone: 2, metal: 3, wood: 4, planks:
   H.limpia = () => { crat.clear(); chorros = []; part = []; hoyos = []; est.clear(); };
   H.dibuja = (o) => {
     const { p, scoped, s, u, f, e, view, proj, nv, x0, an, dos } = o, ah = nv ? tAnt : performance.now(), dr = ah - tAnt; tAnt = ah; const dt = G.paused || nv ? 0 : Math.min(.05, dr / 1000);
-    if (dr < 1500 && !nv) { ms += (Math.min(dr, 300) - ms) * .04; if (++nms > (ms > 40 ? 25 : 90)) { nms = 0; const mi = H.ult ? .75 : .65; if (H.ult && H.sc <= mi + .01 && ms > 29 && G.state !== 'menu') { if (++lento === 8) say('Ultra va lento en este aparato: elige Alta en el menu de pausa', 6); } else if (lento < 8) lento = 0; if (ms > (H.ult ? 25 : 21.5) && H.sc > mi + .01) { if (prueba_) { espera = Math.min(40, espera * 2); prueba_ = 0; } H.sc = Math.max(mi, H.sc - .1); bien = 0; } else if (ms < 17.6 && H.sc < 1) { if (ms < 14 || ++bien >= espera) { bien = 0; prueba_ = 1; H.sc = Math.min(1, H.sc + .05); } } else bien = 0; } }
-    const enJuego = G.state !== 'menu' && p, w = an, h = cv.height; destinos(w, h); let { S0, L0, cs } = VI[nv]; if (!S0) S0 = VI[nv].S0 = mapaSombra(TS(2));
+    if (dr < 1500 && !nv) { ms += (Math.min(dr, 300) - ms) * .04; if (++nms > (ms > 40 ? 25 : 90)) { nms = 0; const mi = H.ult ? .75 : .7; if (H.ult && H.sc <= mi + .01 && ms > 29 && G.state !== 'menu') { if (++lento === 8) say('Ultra va lento en este aparato: elige Alta en el menu de pausa', 6); } else if (lento < 8) lento = 0; if (ms > (H.ult ? 25 : 21.5) && H.sc > mi + .01) { if (prueba_) { espera = Math.min(40, espera * 2); prueba_ = 0; } H.sc = Math.max(mi, H.sc - .1); bien = 0; } else if (ms < 17.6 && H.sc < 1) { if (ms < 14 || ++bien >= espera) { bien = 0; prueba_ = 1; H.sc = Math.min(1, H.sc + .05); } } else bien = 0; } }
+    const enJuego = G.state !== 'menu' && p, cw = an, ch = cv.height, w = Math.max(160, Math.round(an * H.esc)), h = Math.max(120, Math.round(ch * H.esc)); destinos(w, h); let { S0, L0, cs } = VI[nv]; if (!S0) S0 = VI[nv].S0 = mapaSombra(TS(2));
     // efectos nuevos: humo, polvo, marcas de bala, sangre, explosion
     let luz = [0, 0, 0, 0];
     if (chorros.length && dt) tickArena(dt);
@@ -2020,7 +2056,8 @@ if (!L0 || Math.hypot(e[0] - cs[0], e[2] - cs[1]) > 14) { cs = VI[nv].cs = [e[0]
     if (LIG < 2) { const z = sol[0] * f[0] + sol[1] * f[1] + sol[2] * f[2]; if (z > .25) { const X = (sol[0] * s[0] + sol[1] * s[1] + sol[2] * s[2]) / z * proj[0] * .5 + .5, Y = (sol[0] * u[0] + sol[1] * u[1] + sol[2] * u[2]) / z * proj[5] * .5 + .5; rk = Math.min(1, (z - .25) * 3) * clamp(1.5 - Math.max(Math.abs(X - .5), Math.abs(Y - .5)), 0, 1);
       if (rk > 0) { const R = usa(PR.r); pon(8, g.TEXTURE_2D, fb.d.t); g.uniform2f(R.uC, X, Y); const pr = (de, a, k, q) => { g.bindFramebuffer(g.FRAMEBUFFER, a.f); g.viewport(0, 0, a.w, a.h); pon(0, g.TEXTURE_2D, de.t); g.uniform1f(R.uK, k); g.uniform1f(R.uAs, q); g.drawArrays(g.TRIANGLES, 0, 3); }; pr(fb.a, fb.r1, 1, w / h); pr(fb.r1, fb.r2, 0, -1); pr(fb.r2, fb.r1, 0, 1); pon(8, g.TEXTURE_2D, null); } } }
     const Ft = usa(PR.t); g.uniform1f(Ft.uRk, rk * .09); g.uniform1f(Ft.uEx, { noche: 1.25, lluvia: .98, tarde: .74, niebla: .84 }[CLI()] || .80); pon(9, g.TEXTURE_2D, rk > 0 ? fb.r1.t : T.negro); g.bindFramebuffer(g.FRAMEBUFFER, fb.l.f); g.viewport(0, 0, w, h); pon(0, g.TEXTURE_2D, fb.a.t); pon(6, g.TEXTURE_2D, fb.c.t); g.drawArrays(g.TRIANGLES, 0, 3);
-    const Uf = usa(PR.f); g.uniform1f(Uf.uNi, LIG < 2 ? 1 : 0); g.uniform1f(Uf.uTi, (ah / 40 | 0) % 97); g.uniform2f(Uf.uR, 1 / w, 1 / h); g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(x0, 0, w, h); pon(0, g.TEXTURE_2D, fb.l.t); g.drawArrays(g.TRIANGLES, 0, 3); g.enable(g.DEPTH_TEST);
+    const Uf = usa(PR.f); g.uniform1f(Uf.uNi, LIG < 2 ? 1 : 0); g.uniform1f(Uf.uTi, (ah / 40 | 0) % 97); g.uniform2f(Uf.uR, 1 / w, 1 / h); const igual = w === cw && h === ch; if (!igual) g.uniform1f(Uf.uNi, 0); g.bindFramebuffer(g.FRAMEBUFFER, igual ? null : fb.k.f); g.viewport(igual ? x0 : 0, 0, w, h); pon(0, g.TEXTURE_2D, fb.l.t); g.drawArrays(g.TRIANGLES, 0, 3);
+    if (!igual) { const Ue = usa(PR.e); g.uniform1f(Ue.uNi, LIG < 2 ? 1 : .4); g.uniform1f(Ue.uTi, (ah / 40 | 0) % 97); g.uniform2f(Ue.uR, 1 / w, 1 / h); g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(x0, 0, cw, ch); pon(0, g.TEXTURE_2D, fb.k.t); g.drawArrays(g.TRIANGLES, 0, 3); } g.enable(g.DEPTH_TEST);
   };
   // ------------------------------------------------ arma en primera persona: piezas que se mueven, mano izquierda y accesorios
   const liso = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, vaiven = (a, b, c, d, x) => liso(a, b, x) * (1 - liso(c, d, x)), mueve = (x, y, z) => new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1]), giraZ = a => { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); };
@@ -2445,7 +2482,7 @@ const CLI = () => G.clima || 'dia', VISTA = () => TECHADO[MAPA] ? 1 : { noche: .
 function ponClima() { const k = G.mi ? G.mi.c : (CLIMAS[SET.clima || 0] || CLIMAS[0])[0]; G.clima = k === 'auto' ? RUEDA[(Math.max(1, G.zona || 1) - 1) % RUEDA.length] : k; if (HD.ok) HD.luz(); }
 
 // ------------------------------------------------------------------ salir del juego sin perderse: al portal o al navegador
-function sal(a) { guardaPro(); const q = window.parent !== window ? window.parent.PORTAL : null; try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} if (a === 'nav') { (q ? window.parent : window).location.href = new URL('../salir.html', location.href).href; return; } if (q) { q.volver(); return; } location.href = '../index.html'; }      // la direccion sale del propio juego: asi no depende de un portal viejo guardado por el navegador
+function sal(a) { guardaPro(); guardaP(); const q = window.parent !== window ? window.parent.PORTAL : null; try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} if (a === 'nav') { (q ? window.parent : window).location.href = new URL('../salir.html', location.href).href; return; } if (q) { q.volver(); return; } location.href = '../index.html'; }      // la direccion sale del propio juego: asi no depende de un portal viejo guardado por el navegador
 let vistaT = 0; function miraSalida(pads, dt) {               // mantener el boton Vista un segundo
   if (window.parent !== window) return; if (pads.some(p => p.hold && p.hold[8])) { vistaT += dt; if (vistaT > .9) { vistaT = -99; sal('nav'); } } else vistaT = 0;
 }
@@ -2654,7 +2691,7 @@ function frame(now) {
         if (G.fin || G.score.A >= PARA() || G.score.D >= PARA()) {
           const riv = rivales() && !G.fin, win = G.fin ? G.fin.win : riv || G.score[p.team] >= PARA(), gana = G.score.A >= PARA() ? 'A' : 'D', res = G.fin ? G.fin.t1 + ': ' + G.fin.t2 : G.score[p.team] + ' - ' + G.score[p.team === 'A' ? 'D' : 'A'], bajas = activos().map(j => (nJ > 1 ? 'Jugador ' + (j.n + 1) + ': ' : 'Tus bajas: ') + j.player.kills + (nJ > 1 ? ' bajas' : '')).join('.   ');
           if (win && !riv) { PRO_.zonas++; xp(80); logra('zona', 1); if (G.modo === 'oleadas' && !G.mi) logra('ola', 1); } guardaPro();
-          if (G.mi) { finCampana(win, G.fin ? G.fin.t2 : (win ? 'Objetivo logrado' : G.razon || 'La zona sigue en manos enemigas'), bajas); return void (resize(), render(), huds(dt)); }
+          borraP(); if (G.mi) { finCampana(win, G.fin ? G.fin.t2 : (win ? 'Objetivo logrado' : G.razon || 'La zona sigue en manos enemigas'), bajas); return void (resize(), render(), huds(dt)); }
           if (win) { $('zona_t').textContent = riv ? 'GANA EL JUGADOR ' + (JUG[0].player.team === gana ? 1 : 2) : 'ZONA CONQUISTADA'; $('zona_s').textContent = NOMBRE() + (riv ? ': ' : ' es tuya: ') + res + '.   ' + bajas + '.   Siguiente zona: ' + (HD.ok ? sigMapa()[1].split(' (')[0] : NOMBRE()); G.zonaT = 8; ZE = HD.ok ? sigMapa()[0] : null; showMenu('m_zona'); return void (resize(), render(), huds(dt)); }
           $('over_t').textContent = win ? 'VICTORIA' : 'DERROTA'; $('over_t').style.color = win ? '#7dff7a' : '#ff5a4d';
           $('over_s').textContent = 'Resultado: ' + res + '      ' + bajas + (nJ > 1 ? '' : '      Muertes: ' + p.deaths);
@@ -2663,6 +2700,7 @@ function frame(now) {
       }
     }
   }
+  if ((contT += dt) > 5) { contT = 0; guardaP(); }
   if (recarga) return; resize(); render(); vigila(now); huds(dt); ambiente(dt);
 }
 // Tras una caida de la grafica el navegador niega el dibujo 3D un rato: se espera, se prueba cada pocos segundos y se vuelve solo

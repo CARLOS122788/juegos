@@ -81,14 +81,14 @@ function jugar() {
   if (!j.en) { avisa('Este juego tiene su propia página: ábrela con el botón blanco (ratón, toque o Tab y Enter).'); return; }
   try { localStorage.setItem('portal-ultimo', j.id); } catch (e) {}
   try { const r = document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {}
-  marco.src = j.en + (j.en.includes('?') ? '&' : '?') + 'v=1798496037'; marco.style.display = $('salir').style.display = 'block'; $('portal').style.visibility = 'hidden'; jugando = true;
+  marco.src = j.en + (j.en.includes('?') ? '&' : '?') + 'v=1798499862'; marco.style.display = $('salir').style.display = 'block'; $('portal').style.visibility = 'hidden'; jugando = true;
   avisa('Abriendo ' + j.n + '. Mantén el botón Vista para salir al navegador.');
 }
 function volver() { if (!jugando) return; jugando = false; marco.src = 'about:blank'; marco.style.display = $('salir').style.display = 'none'; $('portal').style.visibility = ''; window.focus(); elige(cual); }
 // salir.html no usa el mando: asi el navegador de la consola recupera su puntero y sus botones
 function navegador() { try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} marco.src = 'about:blank'; location.href = new URL('salir.html', document.baseURI).href; }    // completa: si lo llama un juego, la direccion corta se buscaria en su carpeta
 window.PORTAL = { volver, navegador };
-marco.onload = () => { if (jugando) try { marco.contentWindow.focus(); } catch (e) {} };
+marco.onload = () => { if (jugando) try { if (marco.contentWindow.location.href === 'about:blank') { volver(); return; } marco.contentWindow.focus(); } catch (e) {} };
 $('jugar').onclick = jugar;
 $('salir').onclick = volver;
 addEventListener('keydown', e => {
