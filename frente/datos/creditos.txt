@@ -1,0 +1,11 @@
+Modelos 3D de base: Quaternius (https://quaternius.com), licencia CC0 1.0 (dominio publico).
+ - Universal Base Characters (cuerpo y esqueleto)
+ - Universal Animation Library (animaciones)
+ - Ultimate Gun Pack (armas)
+Uniformes, chalecos, cascos, mochilas y demas equipo: creados para Frente Tactico.
+Los modelos se regeneran con los scripts de la carpeta "herramientas".
+
+Texturas fotograficas (carpeta texturas/): Poly Haven (polyhaven.com), licencia CC0 (dominio publico).
+Originales: concrete_wall_008, painted_plaster_wall, red_brick_03, cobblestone_floor_08, asphalt_02,
+gravel_floor_02, snow_02, weathered_brown_planks, rusty_metal_02, corrugated_iron, sand_01,
+forrest_ground_01, medieval_blocks_03, large_sandstone_blocks_01.
