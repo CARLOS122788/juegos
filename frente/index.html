@@ -2187,6 +2187,13 @@ const PASOS = [['b', 0, 'el boton de ABAJO (A / Cruz): saltar y aceptar'], ['b',
   ['b', 12, 'la cruceta hacia ARRIBA'], ['b', 13, 'la cruceta hacia ABAJO'], ['b', 14, 'la cruceta a la IZQUIERDA'], ['b', 15, 'la cruceta a la DERECHA'], ['b', 10, 'la palanca IZQUIERDA hacia dentro (clic)'], ['b', 11, 'la palanca DERECHA hacia dentro (clic)'],
   ['a', 0, 'la palanca IZQUIERDA hacia la DERECHA'], ['a', 1, 'la palanca IZQUIERDA hacia ABAJO'], ['a', 2, 'la palanca DERECHA hacia la DERECHA'], ['a', 3, 'la palanca DERECHA hacia ABAJO']];
 let CONF = null;
+// los dos sticks apretados 3 segundos: botones de fabrica, aunque esten movidos (mira los botones reales del mando)
+let fabT = 0; function deFabrica(dt) {
+  let l = []; try { l = [...navigator.getGamepads()].filter(g => g && g.connected && MANDOS[g.id] && g.mapping === 'standard' && g.buttons[10] && g.buttons[11] && g.buttons[10].pressed && g.buttons[11].pressed); } catch (e) {}
+  if (CONF || !l.length) { fabT = 0; return; } fabT += dt; if (fabT < 3) return; fabT = 0; for (const g of l) delete MANDOS[g.id];
+  try { localStorage.setItem('ft_mandos', JSON.stringify(MANDOS)); } catch (e) {} for (const j of JUG) j.prev = Array(17).fill(true); snd('toma', 1); if (curMenu && curMenu.id === 'm_mando') pintaMando('Listo: botones de fabrica.');
+  const d = document.body.appendChild(document.createElement('div')); d.textContent = 'BOTONES DE FABRICA RESTAURADOS'; d.style.cssText = 'position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:200;background:#123d1c;color:#fff;font:bold 4vh sans-serif;padding:3vh 5vh;border-radius:1vh'; setTimeout(() => d.remove(), 3000);
+}
 function pintaMando(t) { const l = crudos(); $('mando_t').textContent = t || (l.length ? 'Conectado: ' + l.map(g => 'mando ' + MARCAS[marca(g.id)] + (MANDOS[g.id] ? ' (configurado por ti)' : g.mapping === 'standard' ? ' (listo para jugar)' : crudoDe(g) ? ' (reconocido; si un boton no coincide, usa Configurar)' : ' (sin reconocer: configuralo)')).join('  y  ') : 'No hay ningun mando. Conectalo por cable o Bluetooth y pulsa uno de sus botones.'); }
 function empiezaMando() { CONF = { i: -1, g: null, esp: 0, t: 0, m: { b: Array(17).fill(null), a: [null, null, null, null] } }; $('mando_ops').style.display = 'none'; }
 function finMando(ok) { const c = CONF; CONF = null; $('mando_ops').style.display = 'flex'; if (ok && c.m.b[0]) { MANDOS[c.g] = c.m; try { localStorage.setItem('ft_mandos', JSON.stringify(MANDOS)); } catch (e) {} for (const j of JUG) j.prev = Array(17).fill(true); pintaMando('Guardado. Este mando ya queda listo para siempre en este aparato.'); } else pintaMando(ok ? 'No se guardo: falta el boton de aceptar.' : 'Cancelado, todo sigue como estaba.'); refreshMenu(); }
@@ -2269,7 +2276,7 @@ function frame(now) {
   $('padst').textContent = padErr || (padSeen ? (SET.jug ? 'Mandos detectados: ' + conta() + (conta() < 2 ? '  (enciende el segundo y pulsa un boton)' : '') : 'Mando detectado' + (marcaYa !== 'xbox' ? ': ' + MARCAS[marcaYa] : '')) : 'Pulsa un boton del mando para activarlo (o usa teclado y raton)');
   $('padst').style.color = padErr ? '#ff5a4d' : padSeen ? '#8fe388' : '#ffd34d';
   if (curMenu && curMenu.id === 'm_zona' && !HD.cargando && G.zonaT > 0) { G.zonaT -= dt; if (G.zonaT <= 0) act('zona'); }
-  vigilaMandos(dt); if (curMenu && curMenu.id === 'm_mando' && !CONF) pruebaMando();
+  deFabrica(dt); vigilaMandos(dt); if (curMenu && curMenu.id === 'm_mando' && !CONF) pruebaMando();
   if (CONF) tickMando(dt); else if (curMenu) menuInput(mezcla(pads), dt);
   else if (G.state !== 'menu') for (const j of activos()) { foco(j); if (curMenu) break; const t = !j.n; if (j.tienda) tiendaInput(j, pads[j.n], dt, t); else playerTick(pads[j.n], dt, t); }
   foco(JUG[0]);
