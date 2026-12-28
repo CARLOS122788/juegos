@@ -62,7 +62,8 @@
 'use strict';
 const consolaXbox = /Xbox/i.test(navigator.userAgent);
 // Las TV tienen un procesador modesto: usan un fondo ya armado en lugar de capas animadas
-const LIGERO = /Tizen|SMART-TV|Web0S/i.test(navigator.userAgent) || /[?&]ligero=1/.test(location.search);
+let ahorro = false; try { ahorro = sessionStorage.getItem('chispa_ahorro') === '1'; } catch { }
+let LIGERO = ahorro || /Tizen|SMART-TV|Web0S/i.test(navigator.userAgent) || /[?&]ligero=1/.test(location.search);
 const partidaWeb = {
   temporal:false, memoria:new Map(),
   getItem(k) {
@@ -4463,7 +4464,7 @@ const Horizon = (() => {
   // Solo conservamos los planos del tramo actual. Las coordenadas de cámara
   // siguen siendo las del nivel, incluso al pasar de una región a otra.
   function prepare(game,theme,high,id,region=game.region,antes=false) {
-    const level=game.level,w=level.world,key=[W,AS,level.idx,game.area_idx,id,theme,high].join('/');
+    const level=game.level,w=level.world,key=[LIGERO,W,AS,level.idx,game.area_idx,id,theme,high].join('/');
     if(!antes && game.landscape?.key===key)return game.landscape;
     if(fondos.nivel!==level) { fondos.nivel=level; fondos.mapa.clear(); }
     const listo=fondos.mapa.get(key);
@@ -4513,15 +4514,28 @@ const Horizon = (() => {
     c.vault=c.sky=c.hills=c.rock=c.arches=c.monument=c.bank=null;   // ya no se usan: libera memoria
   }
   // Durante la pantalla de entrada se genera una zona por cuadro, para que no haya tirones al llegar a ella.
+  // Pinta el nivel una vez donde no se ve: asi el primer cuadro de la partida ya tiene todas las piezas listas
+  let caliente=null, ensayo=null;
+  function calienta(game) {
+    if(caliente===game.level)return; caliente=game.level;
+    if(!ensayo)ensayo=document.createElement('canvas'); ensayo.width=Math.round(W*DS);ensayo.height=Math.round(H*DS);
+    const antes=game.g,g=ensayo.getContext('2d',{alpha:false}); game.g=g; g.setTransform(DS,0,0,DS,0,0);
+    try { game.drawWorld(); } catch(e) { console.warn('ensayo: '+e.message); } finally { game.g=antes; }
+  }
   function adelantar(game) {
     const a=game.area;
-    if(game.area_idx!==0 || !a?.trip)return;
+    if(game.area_idx!==0 || !a)return;
+    const w=game.level.world;
+    if(w===7) { const falta=WONDER_ORDER.find(k=>!monumentos.has(k+'/'+AS)); if(falta) { monumento(falta); return; } }
+    if(!a.trip) { if(game.level.extra)return calienta(game); const n=fondos.nivel===game.level?fondos.mapa.size:0; prepare(game,a.theme,game.level.kind==='alturas',a.kind,null,true); if(fondos.mapa.size>n)return; return calienta(game); }
     for(const reg of a.trip.regions) {
       const antes=fondos.nivel===game.level?fondos.mapa.size:0;
       prepare(game,reg.theme||a.theme,reg.id==='nubes',reg.id,reg,true);
       if(fondos.mapa.size>antes)return;
     }
+    calienta(game);
   }
+  const monumentos=new Map(), monumento=k=>{ const q=k+'/'+AS; if(!monumentos.has(q))monumentos.set(q,landmark(k)); return monumentos.get(q); };      // cada uno se dibuja una sola vez
   function floating(g,cam,f,c,high) {
     const {w,rock}=c;
     const period=Math.max(1030,W*1.35);
@@ -4529,7 +4543,7 @@ const Horizon = (() => {
       const y=(high?203:w===2?216:241)+4*Math.sin(f*.016+n);
       const radius=Math.min(W*.182,high?124:145), z=radius/160;
       const key=w===7?WONDER_ORDER[mod(n+c.seed,7)]:THEME_WONDERS[WORLDS[w].t][0];
-      if(c.monument?.key!==key)c.monument={key,img:landmark(key)};
+      if(c.monument?.key!==key)c.monument={key,img:monumento(key)};
       const img=c.monument.img, width=Math.min(radius*(key==='muralla'?2.08:1.69),(y-69)*iw(img)/ih(img));
       const h=width*ih(img)/iw(img);
       g.drawImage(img,x-width/2,y-h-9*z,width,h);
@@ -8397,7 +8411,7 @@ function onResize() {
 }
 
 // Si la consola no alcanza los 60 cuadros, baja la resolución poco a poco en lugar de ir lento
-const medida = { t: 0, n: 0, espera: 60 };
+const medida = { t: 0, n: 0, espera: 60, mal: 0, malos: 0 };
 // En una TV los menús y el mapa se redibujan solo cuando algo cambia (y de vez en cuando, para que tengan vida):
 // el lienzo conserva lo último que se pintó. Pintar uno de cada dos cuadros es el último recurso: se nota.
 const pintado = { firma: '', t: 0, salta: false, nivel: 0, lentos: 0 };
@@ -8422,10 +8436,17 @@ function detalleTV(nivel) {
   canvas.width = Math.round(W * DS); canvas.height = Math.round(H * DS);
   try { localStorage.setItem('chispa_tv_detalle4', Math.min(1, nivel)); } catch { }
 }
+// Ni con menos resolucion alcanza: fondos ya armados, como en las teles. Dura hasta cerrar el navegador
+function ahorra() {
+  LIGERO = true; try { sessionStorage.setItem('chispa_ahorro', '1'); } catch { }
+  medida.mal = 0; medida.espera = 120; pintado.lentos = 0; detalleTV(0); game.cover = null; game.landscape = null;
+  for (let i = 0; i < 8; i++) Horizon.adelantar(game);
+}
 function calidad(dt) {
   if (game.state !== 'play') { medida.t = medida.n = 0; medida.espera = 60; return; }
   if (medida.espera > 0) { medida.espera--; return; }
   if (dt > 90) return;                       // un tirón suelto no cuenta
+  if (dt > 30) medida.malos = (medida.malos || 0) + 1;
   medida.t += dt;
   if (++medida.n < (LIGERO ? 50 : 90)) return;
   const media = medida.t / medida.n;
@@ -8439,8 +8460,10 @@ function calidad(dt) {
     if (pintado.nivel < 2 && pintado.lentos >= (pintado.nivel ? 4 : 2)) { pintado.lentos = 0; detalleTV(pintado.nivel + 1); medida.espera = 90; }
     return;
   }
-  if (media < 19.5 || DS <= 1) return;
-  DS = Math.max(1, DS - 0.25);
+  const tirones = medida.malos || 0; medida.malos = 0;
+  if (media < 19.5 && tirones < 8) { medida.mal = 0; return; }
+  if (DS <= 1) { if (++medida.mal >= 2 || media > 26) ahorra(); return; }
+  DS = media > 26 ? 1 : Math.max(1, DS - 0.25);
   canvas.width = Math.round(W * DS); canvas.height = Math.round(H * DS);
   medida.espera = 60;
 }
