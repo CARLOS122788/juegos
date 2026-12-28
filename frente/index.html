@@ -1309,7 +1309,7 @@ vec3 lin(vec3 c) { return c * c * (c * .3 + .7); }
 float som(sampler2DShadow s, mat4 L, vec3 p, float t) {
   vec4 q = L * vec4(p, 1.); vec3 c = q.xyz * .5 + .5; if (c.x < .002 || c.y < .002 || c.x > .998 || c.y > .998 || c.z > 1.) return 1.;
 #ifdef ULTRA
-  float r = 0., g0 = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2832; for (int i = 0; i < 16; i++) { float a = float(i) * 2.39996 + g0; r += texture(s, vec3(c.xy + vec2(cos(a), sin(a)) * sqrt((float(i) + .5) / 16.) * t * 2.3, c.z)); } return r / 16.; }
+  float r = 0., g0 = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2832; for (int i = 0; i < NS; i++) { float a = float(i) * 2.39996 + g0; r += texture(s, vec3(c.xy + vec2(cos(a), sin(a)) * sqrt((float(i) + .5) / float(NS)) * t * 2.3, c.z)); } return r / float(NS); }
 #else
   float r = 0.; for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) r += texture(s, vec3(c.xy + vec2(i, j) * t * 1.15, c.z)); return r / 9.; }
 #endif
@@ -1319,12 +1319,12 @@ uniform sampler2D uAn; uniform highp sampler2D uAz; uniform mat4 uVA; uniform ve
 #define CHA .29
 vec4 refleja(vec3 P, vec3 R, float ro) {
   float t = .12, pa = .16, t0 = 0.; P += R * ro * .12;
-  for (int i = 0; i < 30; i++) {
+  for (int i = 0; i < NR; i++) {
     vec4 c = uVA * vec4(P + R * t, 1.); if (c.w < .1) break; vec2 u = c.xy / c.w * .5 + .5; if (u.x < 0. || u.x > 1. || u.y < 0. || u.y > 1.) break;
     float z = uPA.w / (uPA.z + (textureLod(uAz, u, 0.).r * 2. - 1.)), dz = c.w - z;
-    if (dz > 0. && dz < .30 + pa * 1.6) { float a = t0, b = t; for (int k = 0; k < 5; k++) { float m = (a + b) * .5; c = uVA * vec4(P + R * m, 1.); u = c.xy / c.w * .5 + .5; z = uPA.w / (uPA.z + (textureLod(uAz, u, 0.).r * 2. - 1.)); if (c.w > z) b = m; else a = m; }
+    if (dz > 0. && dz < .30 + pa * 1.6) { float a = t0, b = t; for (int k = 0; k < NB; k++) { float m = (a + b) * .5; c = uVA * vec4(P + R * m, 1.); u = c.xy / c.w * .5 + .5; z = uPA.w / (uPA.z + (textureLod(uAz, u, 0.).r * 2. - 1.)); if (c.w > z) b = m; else a = m; }
       vec2 e = smoothstep(vec2(0.), vec2(.12), u) * smoothstep(vec2(0.), vec2(.12), 1. - u); return vec4(min(textureLod(uAn, u, 0.).rgb, vec3(8.)), e.x * e.y * smoothstep(34., 16., t)); }
-    t0 = t; t += pa; pa *= 1.17; if (t > 34.) break; }
+    t0 = t; t += pa; pa *= CR; if (t > 34.) break; }
   return vec4(0.); }
 #else
 #define CHA .24
@@ -1465,7 +1465,6 @@ void main() { vec3 p = P(q); if (p.z > 60.) { o = vec4(1.); return; } vec2 t = u
   vec3 a = P(q + vec2(t.x, 0.)) - p, b = p - P(q - vec2(t.x, 0.)), c = P(q + vec2(0., t.y)) - p, d = p - P(q - vec2(0., t.y)); vec3 n = normalize(cross(abs(a.z) < abs(b.z) ? a : b, abs(c.z) < abs(d.z) ? c : d)); if (n.z > 0.) n = -n;
   vec2 g = mod(floor(gl_FragCoord.xy), 4.); float f = fract((g.x * 4. + g.y) * .618034 + g.x * .17), s = 0.; 
 #ifdef ULTRA
-#define NA 20
   float ra = .80;
 #else
 #define NA 10
@@ -1582,13 +1581,17 @@ const MT = { hoja: 20, brick: 1, pavers: 2, stone: 2, metal: 3, wood: 4, planks:
     if (k === 'niebla') return { sun: e.sun, sun_col: [s[0] * .42, s[1] * .42, s[2] * .44], sky: [.58, .60, .62], gnd: [.40, .40, .40], fog: [.80, .82, .84, te ? .012 : .030] };
     if (k === 'tarde') return { sun: [e.sun[0] * 1.3, .30, e.sun[2] * 1.3], sun_col: [1.42, .74, .34], sky: [.50, .44, .54], gnd: [.42, .32, .28], fog: [.88, .60, .44, f[3] * 1.25] }; return e; }
   // calidad Ultra: otros programas, sombras mas finas, mas muestras; se puede cambiar en plena partida
-  const U_ = s => s.replace('#version 300 es\n', '#version 300 es\n#define ULTRA\n'), MU = () => Math.min(H.ult ? 4 : [4, 2, 0][LIG], g.getParameter(g.MAX_SAMPLES)), TS = i => H.ult ? [4096, 2048, 4096][i] : [[4096, 2048, 1024], [2048, 1024, 1024], [2048, 2048, 1024]][i][LIG];
+  const U_ = s => s.replace('#version 300 es\n', '#version 300 es\n#define ULTRA\n' + (LIG ? '#define NS 9\n#define NR 16\n#define CR 1.28\n#define NB 4\n#define NA 14\n' : '#define NS 16\n#define NR 30\n#define CR 1.17\n#define NB 5\n#define NA 20\n')), MU = () => Math.min(H.ult && !LIG ? 4 : [4, 2, 0][LIG], g.getParameter(g.MAX_SAMPLES)), TS = i => H.ult && !LIG ? [4096, 2048, 4096][i] : H.ult ? 2048 : [[4096, 2048, 1024], [2048, 1024, 1024], [2048, 2048, 1024]][i][LIG];
   H.quiereUltra = () => SET.qual === 3 && LIG < 2; H.ult = false;
-  H.ultra = () => { const q = H.quiereUltra(); if (!H.ok || q === H.ult) return; H.ult = q; H.sc = 1; bien = 0; lento = 0; espera = 3; nms = 0; g.deleteProgram(PR.m.p); g.deleteProgram(PR.a.p); PR.m = prog2(V0, q ? U_(F1) : F1); PR.a = prog2(VQ, q ? U_(FA) : FA);
+  H.ultra = () => { const q = H.quiereUltra(); if (!H.ok || q === H.ult) return; H.ult = q; H.sc = q && LIG ? .85 : 1; H.marca(q); bien = 0; lento = 0; espera = 3; nms = 0; g.deleteProgram(PR.m.p); g.deleteProgram(PR.a.p); PR.m = prog2(V0, q ? U_(F1) : F1); PR.a = prog2(VQ, q ? U_(FA) : FA);
     const bo = S => { if (S) { g.deleteFramebuffer(S.f); g.deleteTexture(S.t); } }; bo(VI[0].S0); bo(VI[1].S0); bo(S1); VI[0].S0 = mapaSombra(TS(0)); VI[1].S0 = null; S1 = mapaSombra(TS(1)); for (const v of VI) v.ok = false; muestras = MU(); fb.w = 0; filtra(); g.bindFramebuffer(g.FRAMEBUFFER, null); };
   const filtra = () => { if (an) for (const k in T) { if (!T[k] || k === 'ao' || k === 'blanco' || k === 'negro' || k === 'civil') continue; g.bindTexture(g.TEXTURE_2D, T[k]); g.texParameterf(g.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, H.ult ? 16 : 8); } };
   let prueba_ = 0, espera = 3, bien = 0, lento = 0;
-  H.carga = async (avisa, id) => { H.ult = H.quiereUltra();
+  // marca mientras Ultra esta en marcha: si la pagina muere de golpe, la marca queda y la proxima vez se empieza en Alta
+  H.marca = q => { try { q ? localStorage.setItem('ft_ultra', 1) : localStorage.removeItem('ft_ultra'); } catch (e) {} };
+  addEventListener('pagehide', () => { if (!recarga) H.marca(false); }); addEventListener('pageshow', () => H.marca(H.ult));
+  H.carga = async (avisa, id) => { try { if (SET.qual === 3 && localStorage.getItem('ft_ultra')) { SET.qual = 2; saveSet(); } } catch (e) {} H.marca(false);
+    H.ult = H.quiereUltra(); if (H.ult) { H.marca(true); if (LIG) H.sc = .85; }
     if (!(window.WebGL2RenderingContext && g instanceof WebGL2RenderingContext)) throw new Error('sin WebGL2');
     [D, bin] = await Promise.all([baja('comun.json', 'json'), baja('comun.bin', 'arrayBuffer')]); avisa('Cargando texturas...');
     const nom = ['tela_A', 'tela_D', 'ojos_A', 'piel_0', 'piel_1', 'piel_2', 'piel_3'], im = await Promise.all(nom.map(k => imagen('datos/' + k + '.jpg'))); avisa('Preparando graficos...');
@@ -2154,12 +2157,24 @@ function frame(now) {
   }
   if (recarga) return; resize(); render(); vigila(now); huds(dt); ambiente();
 }
+// Tras una caida de la grafica el navegador niega el dibujo 3D un rato: se espera, se prueba cada pocos segundos y se vuelve solo
+function esperaGrafica(por) {
+  const d = document.createElement('div'); d.className = 'menu'; d.style.cssText = 'display:flex;z-index:99;text-align:center'; document.body.appendChild(d); const t0 = Date.now(); let ant = [true, true], listo = false;
+  if (SET.qual === 3) { SET.qual = 2; saveSet(); }
+  const hay = () => { const c = document.createElement('canvas'), g = c.getContext('webgl2') || c.getContext('webgl'); if (!g) return false; const x = g.getExtension('WEBGL_lose_context'); const ok = !g.isContextLost(); if (x) x.loseContext(); return ok; };
+  const vuelve = () => { if (!listo) { listo = true; location.reload(); } };
+  const pinta = () => { const s = Math.round((Date.now() - t0) / 1000); d.innerHTML = s < 150 ? '<h2>Recuperando los graficos...</h2><p>La consola reinicio su grafica. No cierres nada: el juego vuelve solo en cuanto este lista (puede tardar unos 2 minutos).</p><p>' + s + ' s</p><p><b>A</b> Probar ahora &nbsp; &nbsp; <b>B</b> Salir</p>'
+    : '<h2>Hay que cerrar el navegador</h2><p>La grafica no volvio sola. Pulsa el boton Xbox, ponte sobre Microsoft Edge, pulsa el boton Menu (las tres rayas) y elige <b>Salir</b>. Despues abre el juego otra vez.</p><p>Si sigue igual, reinicia la consola.</p><p><b>A</b> Probar otra vez &nbsp; &nbsp; <b>B</b> Salir</p><p style="opacity:.6">' + por.replace(/</g, '') + '</p>'; };
+  pinta(); setInterval(pinta, 1000); setInterval(() => { if (!listo && hay()) vuelve(); }, 8000);
+  setInterval(() => { let l = []; try { l = [...navigator.getGamepads()].filter(Boolean); } catch (e) {} const b = [0, 1].map(i => l.some(p => p.buttons[i] && p.buttons[i].pressed)); if (b[0] && !ant[0]) vuelve(); if (b[1] && !ant[1] && !listo) { listo = true; sal('portal'); } ant = b; }, 60);
+  addEventListener('keydown', e => { if (e.key === 'Enter') vuelve(); });
+}
 async function boot() {
   const av = document.createElement('div'); av.style.cssText = 'position:fixed;left:0;right:0;top:46%;text-align:center;font-size:3.4vh;color:#f2efe8'; av.textContent = 'Cargando el mapa y los soldados...'; document.body.appendChild(av);
   hazRejilla(); vecinos(0, GW, 0, GH); hazPuestos([-21, 21]); G.cola = []; G.zona = 1; try { await HD.carga(x => { av.textContent = x; }, (MAPAS.find(m => m[0] === SET.mapa) || MAPAS[1])[0]); SET.mapa = MAPA; } catch (e) { HD.ok = false; HD.err = String(e && e.message || e); console.warn('Graficos sencillos: ' + HD.err); }
   av.remove(); if (gl) { gl.bindVertexArray && gl.bindVertexArray(null); gl.activeTexture(gl.TEXTURE0); }
   try { if (!gl) throw new Error('sin WebGL'); initGL(); }
-  catch (e) { glOK = false; document.body.insertAdjacentHTML('beforeend', '<div class="menu" style="display:flex"><h2>No se puede dibujar</h2><p>Este navegador no ofrece WebGL: ' + String(e.message).slice(0, 200) + '</p></div>'); return; }
+  catch (e) { glOK = false; esperaGrafica(String(e.message).slice(0, 200)); return; }
   if (LIG > BASE) $('ops').insertAdjacentHTML('beforeend', '<button data-act="repara">Reintentar mejores graficos</button>');
   resize(); showMenu('m_main'); reanuda(); requestAnimationFrame(frame);
 }
