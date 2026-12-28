@@ -21,7 +21,7 @@ h1{font-size:5.2vw;font-size:clamp(34px,5.2vw,76px);line-height:1.03;font-weight
 section p{margin:0 0 22px;max-width:31em;font-size:1.35vw;font-size:clamp(16px,1.35vw,22px);text-shadow:0 1px 8px #000a}
 #jugar{display:inline-flex;align-items:center;min-height:56px;padding:0 34px;border-radius:30px;background:#fff;color:#16100d;font-weight:700;font-size:21px;border:0;cursor:pointer;font-family:inherit}
 #fuera{display:none;align-items:center;min-height:56px;padding:0 34px;border-radius:30px;background:#fff;color:#16100d;font-weight:700;font-size:21px;text-decoration:none}
-#jugar b{display:inline-block;width:30px;height:30px;line-height:30px;border-radius:50%;background:#2f8f3a;color:#fff;text-align:center;font-size:17px;margin-right:12px}
+#acc{display:flex;flex-wrap:wrap;gap:16px}#web{display:inline-flex;align-items:center;min-height:56px;padding:0 28px;border-radius:30px;background:#0009;color:#fff;font-weight:500;font-size:19px;text-decoration:none}#web b{background:#b3362c!important}#jugar b,#web b{display:inline-block;width:30px;height:30px;line-height:30px;border-radius:50%;background:#2f8f3a;color:#fff;text-align:center;font-size:17px;margin-right:12px}
 nav{display:flex;padding-top:8px;padding-bottom:14px;overflow-x:auto;flex:none}
 nav button{flex:none;width:17vw;width:clamp(150px,17vw,290px);height:10.4vw;height:clamp(92px,10.4vw,176px);margin:8px 20px 8px 0;border:0;border-radius:14px;background-size:cover;background-position:50% 25%;color:#fff;font:700 17px Rubik,Arial,sans-serif;text-align:left;padding:0;position:relative;cursor:pointer;overflow:hidden;opacity:.72;transition:transform .15s,opacity .15s}
 nav button span{position:absolute;left:0;right:0;bottom:0;padding:22px 12px 9px;background:linear-gradient(0deg,#000d,transparent)}
@@ -40,9 +40,9 @@ footer{flex:none;padding-bottom:2.4vh;padding-bottom:max(2.4vh,14px);font-size:1
 <main id="portal">
   <div id="foto"></div>
   <header><span>Mis juegos</span><span id="mando">Pulsa un botón del mando</span></header>
-  <section><h1 id="nombre">Frente Táctico</h1><p id="texto"></p><button id="jugar"><b>A</b>Jugar</button><a id="fuera" target="_blank" rel="noopener">Abrir su página</a></section>
+  <section><h1 id="nombre">Frente Táctico</h1><p id="texto"></p><div id="acc"><button id="jugar"><b>A</b>Jugar</button><a id="web" href="salir.html"><b>B</b>Salir al navegador</a></div><a id="fuera" target="_blank" rel="noopener">Abrir su página</a></section>
   <nav id="fila" aria-label="Juegos"></nav>
-  <footer><span class="m">Palanca o cruceta para elegir, A para jugar. </span>Para volver aquí desde un juego, mantén el botón Vista (los dos cuadros) un segundo.</footer>
+  <footer><span class="m">Palanca o cruceta para elegir, A para jugar. </span>Para salir al navegador, B aquí o mantén el botón Vista (los dos cuadros) un segundo desde cualquier juego.</footer>
 </main>
 <iframe id="juego" title="Juego" allow="gamepad; autoplay; fullscreen"></iframe>
 <button id="salir">Volver a mis juegos</button>
@@ -54,7 +54,7 @@ footer{flex:none;padding-bottom:2.4vh;padding-bottom:max(2.4vh,14px);font-size:1
 const LOCAL = window.PORTAL_LOCAL || {};
 const JUEGOS = [
   { id: 'frente', n: 'Frente Táctico', c: '#3a180c', img: 'img/frente.jpg', en: 'frente/index.html',
-    t: 'Batallas de 30 soldados en 8 zonas. Uno o dos jugadores en pantalla dividida. Sube a los techos, rompe cajas y barriles, y gana 5 rondas para conquistar la siguiente zona.' },
+    t: 'Seis modos de juego en 9 zonas, con día, noche, lluvia y niebla. Uno o dos jugadores en pantalla dividida. Toma las armas de los caídos, conduce el jeep y llama al helicóptero.' },
   { id: 'chispa', n: 'Chispa y el Valle Brillante', c: '#073b4c', img: 'img/chispa.jpg', en: LOCAL.chispa, fuera: 'https://is.gd/chispa',
     t: 'Corre, cabalga y vuela por ocho mundos con Chispa y sus amigos.' }
 ];
@@ -82,9 +82,12 @@ function jugar() {
   try { localStorage.setItem('portal-ultimo', j.id); } catch (e) {}
   try { const r = document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {}
   marco.src = j.en; marco.style.display = $('salir').style.display = 'block'; $('portal').style.visibility = 'hidden'; jugando = true;
-  avisa('Abriendo ' + j.n + '. Mantén el botón Vista para volver.');
+  avisa('Abriendo ' + j.n + '. Mantén el botón Vista para salir al navegador.');
 }
 function volver() { if (!jugando) return; jugando = false; marco.src = 'about:blank'; marco.style.display = $('salir').style.display = 'none'; $('portal').style.visibility = ''; window.focus(); elige(cual); }
+// salir.html no usa el mando: asi el navegador de la consola recupera su puntero y sus botones
+function navegador() { try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} marco.src = 'about:blank'; location.href = 'salir.html'; }
+window.PORTAL = { volver, navegador };
 marco.onload = () => { if (jugando) try { marco.contentWindow.focus(); } catch (e) {} };
 $('jugar').onclick = jugar;
 $('salir').onclick = volver;
@@ -94,20 +97,25 @@ addEventListener('keydown', e => {
   else if (e.key === 'Enter' && !e.target.closest('a,button')) jugar(); else return;
   if (e.key !== 'Enter') e.preventDefault();
 });
+let MANDOS = {}; const leeMandos = () => { try { MANDOS = JSON.parse(localStorage.getItem('ft_mandos') || '{}') || {}; } catch (e) {} }; leeMandos(); setInterval(leeMandos, 2000);
 let antes = {}, vista = 0, suelta = 0;
 (function mira(t) {
   requestAnimationFrame(mira);
   let l = []; try { l = [...navigator.getGamepads()].filter(g => g && g.connected); } catch (e) {}
-  const v = i => l.some(g => g.buttons[i] && g.buttons[i].pressed), x = l.reduce((m, g) => Math.abs(g.axes[0]) > Math.abs(m) ? g.axes[0] : m, 0);
-  if (jugando) { $('salir').style.display = l.length ? 'none' : 'block'; if (v(8)) { if (!vista) vista = t; if (t - vista > 900) { vista = 0; volver(); } } else vista = 0; antes = {}; return; }
+  // los mandos que no son de Xbox usan los botones que se configuraron en Frente Tactico
+  const v = i => l.some(g => { const f = MANDOS[g.id] && MANDOS[g.id].b[i]; if (!f) return !MANDOS[g.id] && g.buttons[i] && g.buttons[i].pressed; if (f.b !== undefined) return g.buttons[f.b] && g.buttons[f.b].pressed; const e = g.axes[f.a]; return f.h !== undefined ? Math.abs(e - f.h) < .3 : (e - f.r) / (f.t - f.r) > .5; });
+  const x = l.reduce((m, g) => Math.abs(g.axes[0]) > Math.abs(m) && Math.abs(g.axes[0]) <= 1 ? g.axes[0] : m, 0);
+  if (jugando) { $('salir').style.display = l.length ? 'none' : 'block'; if (v(8)) { if (!vista) vista = t; if (t - vista > 900) { vista = 0; navegador(); } } else vista = 0; antes = {}; return; }
   if (l.length) $('mando').textContent = l[0].mapping === 'standard' ? 'Mando conectado' : 'Mando conectado (botones sin identificar)';
-  const h = { d: v(15) || x > .6, i: v(14) || x < -.6, a: v(0) };
+  const h = { d: v(15) || x > .6, i: v(14) || x < -.6, a: v(0), b: v(1), w: v(8) };
   if (h.d && !antes.d) elige(cual + 1);
   if (h.i && !antes.i) elige(cual - 1);
   if (!h.a && antes.a) jugar();            // al soltar, para que la A no entre también en el juego
+  if (!h.b && antes.b) navegador();
+  if (h.w) { if (!vista) vista = t; if (t - vista > 900) { vista = 0; navegador(); } } else vista = 0;
   antes = h;
 })(0);
-addEventListener('click', () => {      // cualquier OK del control de la tele pone la pantalla completa
+addEventListener('click', e => { if (e.target.closest('a')) return;      // cualquier OK del control de la tele pone la pantalla completa
   if (!document.fullscreenElement) try { const r = document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {}
 });
 elige(cual);
