@@ -81,7 +81,7 @@ function jugar() {
   if (!j.en) { avisa('Este juego tiene su propia página: ábrela con el botón blanco (ratón, toque o Tab y Enter).'); return; }
   try { localStorage.setItem('portal-ultimo', j.id); } catch (e) {}
   try { const r = document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {}
-  marco.src = j.en + (j.en.includes('?') ? '&' : '?') + 'v=1798475214'; marco.style.display = $('salir').style.display = 'block'; $('portal').style.visibility = 'hidden'; jugando = true;
+  marco.src = j.en + (j.en.includes('?') ? '&' : '?') + 'v=1798489540'; marco.style.display = $('salir').style.display = 'block'; $('portal').style.visibility = 'hidden'; jugando = true;
   avisa('Abriendo ' + j.n + '. Mantén el botón Vista para salir al navegador.');
 }
 function volver() { if (!jugando) return; jugando = false; marco.src = 'about:blank'; marco.style.display = $('salir').style.display = 'none'; $('portal').style.visibility = ''; window.focus(); elige(cual); }

@@ -48,8 +48,8 @@
   table { border-collapse: collapse; font-size: 2.2vh; margin-top: 1vh; }
   td { padding: .3vh 1.6vh; } td:first-child { text-align: right; color: #ffd34d; }
   #cols { display: flex; gap: 1vh; align-items: flex-start; }
-  #cols div { display: flex; flex-direction: column; gap: .8vh; width: 23.6vh; } #cols h3 { margin: 0 0 .4vh; font-size: 2.6vh; color: #ffd34d; }
-  .menu #cols button { min-width: 0; width: 100%; padding: 1vh .6vh; font-size: 1.95vh; line-height: 1.25; } .menu #cols button.no { opacity: .45; } .menu #cols button.ya { background: #2c5a38; }
+  #cols div { display: flex; flex-direction: column; gap: .8vh; width: 20.6vh; } #cols h3 { margin: 0 0 .4vh; font-size: 2.3vh; color: #ffd34d; }
+  .menu #cols button { min-width: 0; width: 100%; padding: 1vh .6vh; font-size: 1.85vh; line-height: 1.25; } .menu #cols button.no { opacity: .45; } .menu #cols button.ya { background: #2c5a38; }
   #m_main button { padding: .9vh 3vh; font-size: 2.7vh; } #m_main h1 { font-size: 5.6vh; } #m_main { gap: 1.2vh; } #ops { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .9vh; } #ops button { min-width: 0; width: 30vw; padding: .9vh .6vh; font-size: 2.2vh; } #m_main table { font-size: 1.8vh; margin-top: 0; } #m_main p { font-size: 1.9vh; }
   #ciego { left: 0; top: 0; right: 0; bottom: 0; background: #fff; opacity: 0; }
   #nad { right: 3vw; bottom: 14vh; font-size: 2.4vh; text-align: right; text-shadow: 0 0 .6vh #000; }
@@ -120,7 +120,8 @@
 <div class="menu" id="m_mando">
   <h2>MANDOS</h2>
   <p>Los de Xbox, PlayStation y Nintendo Switch se reconocen solos. Con otro distinto, o para cambiar los botones de sitio, usa Configurar.</p>
-  <p id="mando_t" style="font-size:3.2vh;color:#ffd34d;min-height:9vh;margin:3vh 0"></p>
+  <p id="mando_t" style="font-size:3.2vh;color:#ffd34d;min-height:9vh;margin:3vh 0 1vh"></p>
+  <p id="mando_v" style="min-height:11vh;margin:0 0 2vh;white-space:pre-line"></p>
   <div id="mando_ops" style="display:flex;flex-direction:column;align-items:center;gap:1.4vh">
   <button data-act="man_conf">Configurar mis botones</button>
   <button data-act="man_quita">Volver a los botones de fabrica</button>
@@ -144,6 +145,7 @@
 
 <div class="menu" id="m_pause">
   <h2>PAUSA</h2>
+  <p id="pausa_m" style="color:#ffd34d;font-size:3vh"></p>
   <button data-act="resume">Continuar</button>
   <button data-act="sens"></button>
   <button data-act="qual"></button>
@@ -398,23 +400,32 @@ const W = {
   r7:      { n: 'R7 Rafaga', tipo: 'pistol', dmg: 19, rate: .09, mag: 18, res: 72, spread: .026, auto: true, price: 400, rel: 1.9, kick: .015, v: 6.2 },
   auto9:   { n: 'P9 Auto', tipo: 'pistol', dmg: 17, rate: .07, mag: 20, res: 80, spread: .034, auto: true, price: 650, rel: 2.0, kick: .017, v: 6.2 },
   m50:     { n: 'Magnum M50', tipo: 'pistol', dmg: 58, rate: .34, mag: 7, res: 35, spread: .01, auto: false, price: 700, rel: 2.0, kick: .055, v: 6.0, gran: 1 },
+  r357:    { n: 'Revolver R6', tipo: 'pistol', dmg: 72, rate: .42, mag: 6, res: 30, spread: .009, auto: false, price: 900, rel: 2.4, kick: .06, v: 6.0, son: 'magnum' },
+  avispa:  { n: 'Avispa 9', tipo: 'smg', dmg: 16, rate: .052, mag: 32, res: 160, spread: .034, auto: true, price: 800, rel: 1.7, kick: .010, v: 6.4 },
   lince:   { n: 'Lince PDW', tipo: 'smg', dmg: 18, rate: .065, mag: 25, res: 100, spread: .03, auto: true, price: 900, rel: 1.9, kick: .011, v: 6.3 },
   vespa:   { n: 'Vespa SMG', tipo: 'smg', dmg: 21, rate: .075, mag: 30, res: 120, spread: .024, auto: true, price: 1250, rel: 2.0, kick: .012, v: 6.1 },
   vibora:  { n: 'Vibora 9', tipo: 'smg', dmg: 24, rate: .07, mag: 32, res: 96, spread: .02, auto: true, price: 1500, rel: 2.2, kick: .013, v: 6.0 },
+  mamba:   { n: 'Mamba 45', tipo: 'smg', dmg: 30, rate: .1, mag: 25, res: 125, spread: .017, auto: true, price: 1600, rel: 2.1, kick: .014, v: 6.0 },
+  tejon:   { n: 'Tejon de tambor', tipo: 'smg', dmg: 23, rate: .078, mag: 50, res: 200, spread: .025, auto: true, price: 1900, rel: 2.8, kick: .012, v: 5.8 },
   bisonte: { n: 'Bisonte Corta', tipo: 'shotgun', dmg: 15, rate: .5, mag: 2, res: 24, spread: .1, auto: false, price: 750, rel: 2.1, kick: .08, pellets: 9, v: 6.0, gran: 1 },
   toro:    { n: 'Toro 12', tipo: 'shotgun', dmg: 16, rate: .8, mag: 7, res: 28, spread: .07, auto: false, price: 1100, rel: 2.6, kick: .07, pellets: 8, v: 5.7, gran: 1 },
+  tornado: { n: 'Tornado automatica', tipo: 'shotgun', dmg: 14, rate: .28, mag: 12, res: 48, spread: .085, auto: true, price: 2600, rel: 3.0, kick: .05, pellets: 8, v: 5.4 },
   lanza:   { n: 'Lanzagranadas LG6', tipo: 'shotgun', dmg: 0, rate: .9, mag: 3, res: 6, spread: .004, auto: false, price: 3400, rel: 3.2, kick: .07, v: 5.2, gran: 1, lanza: true },
   fenix:   { n: 'Fenix AR', tipo: 'rifle', dmg: 29, rate: .09, mag: 25, res: 100, spread: .013, auto: true, price: 2100, rel: 2.2, kick: .016, v: 5.6 },
   kraken:  { n: 'Kraken AR', tipo: 'rifle', dmg: 34, rate: .1, mag: 30, res: 90, spread: .011, auto: true, price: 2700, rel: 2.3, kick: .015, v: 5.5 },
   centauro:{ n: 'Centauro BP', tipo: 'rifle', dmg: 31, rate: .085, mag: 30, res: 90, spread: .009, auto: true, price: 3100, rel: 2.7, kick: .012, v: 5.6 },
+  tigre:   { n: 'Tigre 762', tipo: 'rifle', dmg: 48, rate: .14, mag: 20, res: 100, spread: .008, auto: true, price: 3300, rel: 2.5, kick: .026, v: 5.3 },
+  jabali:  { n: 'Jabali LMG', tipo: 'rifle', dmg: 31, rate: .092, mag: 75, res: 225, spread: .016, auto: true, price: 3600, rel: 3.6, kick: .015, v: 5.1, son: 'lmg' },
   coloso:  { n: 'Coloso LMG', tipo: 'rifle', dmg: 33, rate: .085, mag: 60, res: 120, spread: .018, auto: true, price: 4200, rel: 4.0, kick: .018, v: 4.8 },
+  rino:    { n: 'Rino pesada', tipo: 'rifle', dmg: 36, rate: .068, mag: 100, res: 200, spread: .024, auto: true, price: 5200, rel: 4.8, kick: .017, v: 4.5, son: 'lmg' },
+  ciclon:  { n: 'Ciclon rotativa', tipo: 'rifle', dmg: 26, rate: .045, mag: 200, res: 400, spread: .034, auto: true, price: 7500, rel: 5.5, kick: .009, v: 4.0, son: 'lmg' },
   ballesta:{ n: 'Ballesta', tipo: 'rifle', dmg: 104, rate: .3, mag: 1, res: 14, spread: .006, auto: false, price: 1700, rel: 1.4, kick: .014, v: 6.0, mudo: true },
   aguila:  { n: 'Aguila DMR', tipo: 'sniper', dmg: 72, rate: .32, mag: 10, res: 30, spread: .05, auto: false, price: 3600, rel: 2.8, kick: .045, scope: true, v: 5.3, gran: 1 },
   halcon:  { n: 'Halcon .338', tipo: 'sniper', dmg: 115, rate: 1.25, mag: 5, res: 20, spread: .07, auto: false, price: 4750, rel: 3.0, kick: .09, scope: true, v: 5.1, gran: 1 },
   escudo:  { n: 'Escudo', tipo: 'shield', dmg: 30, rate: .7, auto: false, price: 900, v: 4.3, melee: true, spread: 0 },
 };
 const NAD = { frag: { n: 'Granada', price: 300, max: 4 }, humo: { n: 'Humo', price: 300, max: 2 }, flash: { n: 'Cegadora', price: 200, max: 3 }, fuego: { n: 'Incendiaria', price: 500, max: 2 }, mina: { n: 'Mina', price: 600, max: 3 } };
-const TIENDA = [['Pistolas', ['p9', 'r7', 'auto9', 'm50']], ['Subfusiles', ['lince', 'vespa', 'vibora']], ['Escopetas', ['bisonte', 'toro', 'lanza']], ['Fusiles', ['fenix', 'kraken', 'centauro', 'coloso']], ['Precision', ['ballesta', 'aguila', 'halcon']], ['Granadas', ['frag', 'humo', 'flash', 'fuego', 'mina']], ['Chalecos', ['armor', 'armor2', 'armor3', 'casco', 'escudo']]];
+const TIENDA = [['Pistolas', ['p9', 'r7', 'auto9', 'm50', 'r357']], ['Metralletas', ['avispa', 'lince', 'vespa', 'vibora', 'mamba', 'tejon']], ['Ametralladoras', ['jabali', 'coloso', 'rino', 'ciclon']], ['Escopetas', ['bisonte', 'toro', 'tornado', 'lanza']], ['Fusiles', ['fenix', 'kraken', 'centauro', 'tigre']], ['Precision', ['ballesta', 'aguila', 'halcon']], ['Granadas', ['frag', 'humo', 'flash', 'fuego', 'mina']], ['Chalecos', ['armor', 'armor2', 'armor3', 'casco', 'escudo']]];
 const MEJ = { armor: { n: 'Chaleco antibalas', price: 650, ar: 100, niv: 1 }, armor2: { n: 'Chaleco reforzado', price: 1800, ar: 200, niv: 2 }, armor3: { n: 'Chaleco blindado', price: 3500, ar: 300, niv: 3 }, casco: { n: 'Casco', price: 800 } };
 const FRENA = [1, .62, .5, .38];                              // parte del dano que pasa segun el chaleco
 
@@ -441,6 +452,7 @@ function mkActor(team, name, isPlayer) {
 function llena(a) { const m = a.ammo[a.cur], w = W[a.cur]; if (m && w.mag && m.mag <= 0) { m.mag = w.mag; m.res = Math.max(0, m.res - w.mag); } }      // un arma vacia sale recargada al volver a ella
 function giveAmmo(a) { for (const k of [a.sec, a.prim]) if (k) a.ammo[k] = { mag: W[k].mag, res: W[k].res }; }
 function startMatch(side, sigue) {
+  G.paused = false; for (const j of JUG) j.uso = false; $('pausa_m').textContent = '';
   foco(JUG[0]); const v = sigue ? JUG.map(j => j.player) : null; if (!v) G.zona = 1; G.cola = []; nJ = SET.jug ? 2 : 1; document.body.classList.toggle('dos', nJ > 1);
   if (!sigue) G.modo = (MODOS[SET.modo || 0] || MODOS[0])[0]; const OLA = G.modo === 'oleadas', solos = G.modo === 'ffa' || G.modo === 'carrera'; G.pts = { A: 0, D: 0 }; G.fin = null; CINTA.length = 0; G.actors = []; G.score = { A: 0, D: 0 }; G.round = 0; G.feed = []; if (HD.ok) HD.limpia();
   const other = side === 'A' ? 'D' : 'A';
@@ -477,7 +489,7 @@ function newRound() {
 function botBuy(a) {
   if (!a.prim) {
     const r = Math.random();
-    const q = a.money >= 5200 && r < .18 ? ['halcon', 'aguila', 'coloso'] : a.money >= 2500 ? ['fenix', 'fenix', 'kraken', 'centauro'] : a.money >= 1500 && r < .3 ? ['toro', 'bisonte'] : a.money >= 1250 ? ['vespa', 'lince', 'vibora'] : a.money >= 1000 ? ['lince', 'bisonte'] : [];
+    const q = a.money >= 5200 && r < .18 ? ['halcon', 'aguila', 'coloso', 'jabali', 'rino'] : a.money >= 2500 ? ['fenix', 'fenix', 'kraken', 'centauro', 'tigre', 'tejon'] : a.money >= 1500 && r < .3 ? ['toro', 'bisonte', 'tornado'] : a.money >= 1250 ? ['vespa', 'lince', 'vibora', 'mamba', 'avispa'] : a.money >= 1000 ? ['lince', 'bisonte', 'avispa'] : [];
     const s = q.filter(k => W[k].price <= a.money), pick = s.length ? s[Math.floor(Math.random() * s.length)] : null;
     if (pick) { a.prim = pick; a.money -= W[pick].price; }
   }
@@ -531,7 +543,7 @@ function fire(a, otra) {
   if (a.cool > 0 || a.reload > 0) return false;
   if (w.melee) return tajo(a, w);
   if (am.mag <= 0) { startReload(a); return false; }
-  am.mag--; a.cool = w.rate; a.shootT = .08;
+  am.mag--; a.cool = w.rate + Math.min(0, a.cool); a.shootT = .08;
   const ex = a.x, ey = eyeY(a), ez = a.z;
   const dist = oye(ex, ez);
   snd(tipoTiro(a.cur, w), a.isPlayer ? .9 : clamp(1.05 - dist / 75, 0, 1) * .85, a.isPlayer ? undefined : ex, ez);
@@ -618,7 +630,7 @@ function startReload(a) {
   a.reload = w.rel; snd('carga1', a.isPlayer ? .8 : clamp(.6 - oye(a.x, a.z) / 18, 0, .6), a.isPlayer ? undefined : a.x, a.z); if (!a.isPlayer && a.target && !a.jefe) { if (Math.random() < .55) buscaCubierta(a, a.target); if (Math.random() < .25) radio(a, 'carga'); }
 }
 function tickReload(a, dt) {
-  a.tiro = Math.max(0, a.tiro - dt); a.cool = Math.max(0, a.cool - dt); a.shootT = Math.max(0, a.shootT - dt);
+  a.tiro = Math.max(0, a.tiro - dt); a.cool = Math.max(-.03, a.cool - dt); a.shootT = Math.max(0, a.shootT - dt);
   if (a.reload > 0) {
     a.reload -= dt;
     if (a.reload <= 0) { const am = a.ammo[a.cur], t = Math.min(W[a.cur].mag - am.mag, am.res); am.mag += t; am.res -= t; if (a.isPlayer) snd('carga2', .9); }
@@ -805,18 +817,21 @@ const cv = $('c');
 cv.addEventListener('click', () => { if (G.state !== 'menu' && !G.paused && !document.pointerLockElement) { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} } });
 let teclas = false; const NADA = {}; for (const k of ['keydown', 'mousedown']) addEventListener(k, e => { if (e.isTrusted !== false && !/xbox/i.test(navigator.userAgent)) teclas = true; });
 function reparte() {                                          // que mando lleva cada jugador; se conserva aunque el otro se desconecte
-  let l = []; try { l = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(g => g && g.connected && (g.buttons.length >= 10 || MANDOS[g.id])); miraMarca(l); } catch (e) { padErr = 'Este visor no deja usar el mando.'; }
-  if (nJ < 2 && G.state !== 'menu') { JUG[0].gi = l.length ? l[0].index : -1; return [l[0] || null]; }
+  let l = []; try { l = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(g => g && g.connected && (g.buttons.length >= 8 || MANDOS[g.id])); miraMarca(l); miraActivos(l); } catch (e) { padErr = 'Este visor no deja usar el mando.'; }
+  if (nJ < 2 && G.state !== 'menu') {                         // un jugador: manda el ultimo mando que se toco
+    const g = l.reduce((m, g) => !m || (ACTI[g.index] || 0) > (ACTI[m.index] || 0) ? g : m, null); if (g && g.index !== JUG[0].gi) JUG[0].prev = []; JUG[0].gi = g ? g.index : -1; return [norma(g)];
+  }
   for (const j of JUG) if (!l.some(g => g.index === j.gi)) j.gi = -1;
+  for (const j of JUG) if (j.gi >= 0 && !ACTI[j.gi]) { const g = l.find(g => ACTI[g.index] && !JUG.some(o => o.gi === g.index)); if (g) j.gi = g.index; }      // un aparato que nunca se toca no le quita el sitio a un mando de verdad
   if (l.length === 1 && teclas) { JUG[0].gi = -1; JUG[1].gi = l[0].index; }      // en PC con un solo mando: jugador 1 teclado, jugador 2 mando
-  else for (const j of JUG) if (j.gi < 0) { const g = l.find(g => !JUG.some(o => o.gi === g.index)); if (g) j.gi = g.index; }
+  else for (const j of JUG) if (j.gi < 0) { const g = l.find(g => !JUG.some(o => o.gi === g.index) && (!j.uso || ACTI[g.index])); if (g) j.gi = g.index; }
   return JUG.map(j => norma(l.find(g => g.index === j.gi) || null));
 }
 function readPad(gp) {
   const padPrev = JA.prev;
-  const b = i => gp && gp.buttons[i] ? gp.buttons[i].value : 0;
+  const b = i => gp && gp.buttons[i] ? Math.max(gp.buttons[i].value, +gp.buttons[i].pressed) : 0, C = gp ? reposo(gp) : null;
   const now = []; for (let i = 0; i < 17; i++) now[i] = b(i) > .5;
-  const ax = i => { const v = gp ? (gp.axes[i] || 0) : 0; return Math.abs(v) < .18 ? 0 : (v - Math.sign(v) * .18) / .82; };
+  const ax = i => { const v = gp ? clamp((gp.axes[i] || 0) - C[i], -1, 1) : 0; return Math.abs(v) < .18 ? 0 : (v - Math.sign(v) * .18) / .82; };
   const edge = i => now[i] && !padPrev[i];
   const out = { lx: ax(0), ly: ax(1), rx: ax(2), ry: ax(3), rt: b(7), lt: b(6), e: {}, on: !!gp };
   for (let i = 0; i < 17; i++) out.e[i] = edge(i);
@@ -1059,7 +1074,7 @@ const TIROS = {                                               // chasquido, cuer
   pistola: { c: [.55, 2600, .035], b: [.75, 1500, .09], g: [.55, 190, .09], e: .35 }, smg: { c: [.5, 3000, .028], b: [.62, 1700, .075], g: [.4, 210, .07], e: .28 }, rifle: { c: [.8, 3400, .04], b: [.85, 1250, .12], g: [.75, 150, .12], e: .5 }, lmg: { c: [.8, 2900, .045], b: [.95, 1000, .14], g: [.9, 125, .14], e: .5 },
   escopeta: { c: [.6, 2100, .05], b: [1.2, 800, .22], g: [1.1, 105, .2], e: .8 }, sniper: { c: [1.1, 3800, .05], b: [1.15, 900, .26], g: [1.2, 95, .24], e: 1.1 }, magnum: { c: [.8, 2300, .05], b: [1, 1000, .17], g: [1, 120, .17], e: .7 }, tubo: { c: [.2, 900, .04], b: [.7, 420, .16], g: [1, 90, .2], e: .4 }, mudo: { c: [.12, 3000, .02], b: [.22, 900, .07], g: [.12, 160, .05], e: .05 }
 };
-const tipoTiro = (k, w) => w.torreta ? 'lmg' : w.mudo ? 'mudo' : w.lanza ? 'tubo' : k === 'm50' ? 'magnum' : k === 'coloso' ? 'lmg' : { pistol: 'pistola', smg: 'smg', shotgun: 'escopeta', sniper: 'sniper' }[w.tipo] || 'rifle';
+const tipoTiro = (k, w) => w.torreta ? 'lmg' : w.son ? w.son : w.mudo ? 'mudo' : w.lanza ? 'tubo' : k === 'm50' ? 'magnum' : k === 'coloso' ? 'lmg' : { pistol: 'pistola', smg: 'smg', shotgun: 'escopeta', sniper: 'sniper' }[w.tipo] || 'rifle';
 function rafaga(t, tipo, f0, f1, q, v, a, d, sal) { const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noiseBuf; f.type = tipo; f.Q.value = q; f.frequency.setValueAtTime(f0, t); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0008, t + a + d); s.connect(f); f.connect(g); g.connect(sal); s.start(t, Math.random() * 1.6, a + d + .02); activas++; s.onended = () => { activas--; g.disconnect(); }; }
 function tono(t, tipo, f0, f1, v, d, sal) { const o = AC.createOscillator(), g = AC.createGain(); o.type = tipo; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g); g.connect(sal); o.start(t); o.stop(t + d + .02); activas++; o.onended = () => { activas--; g.disconnect(); }; }
 function oido(x, z) {                                         // de que lado y a que distancia suena
@@ -1538,7 +1553,7 @@ void main() { vec3 c = ap(q); if (uNi > .5) { vec3 v = ap(q + vec2(uR.x, 0.)) + 
     const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, true); g.texImage2D(g.TEXTURE_2D, 0, plana ? g.RGBA8 : g.SRGB8_ALPHA8, g.RGBA, g.UNSIGNED_BYTE, img); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false);
     g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); if (an) g.texParameterf(g.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 8); return t;
   }
-  const imagen = u => new Promise((si, no) => { const i = new Image(); i.onload = () => si(i); i.onerror = () => no(new Error(u)); i.src = u + '?v=10b1e7499c'; });
+  const imagen = u => new Promise((si, no) => { const i = new Image(); i.onload = () => si(i); i.onerror = () => no(new Error(u)); i.src = u + '?v=eb5d336a3d'; });
   function ruido() {
     const n = 256, a = new Uint8Array(n * n * 4);
     for (let c = 0; c < 2; c++) {
@@ -1582,7 +1597,7 @@ void main() { vec3 c = ap(q); if (uNi > .5) { vec3 v = ap(q + vec2(uR.x, 0.)) + 
     const d = v => v[0] * cx + v[1] * cy + v[2] * cz;
     return new Float32Array([s[0] / r, u[0] / r, f[0] / z, 0, s[1] / r, u[1] / r, f[1] / z, 0, s[2] / r, u[2] / r, f[2] / z, 0, -d(s) / r, -d(u) / r, -d(f) / z, 1]);
   }
-  const baja = async (f, k) => { const r = await fetch('datos/' + f + '?v=10b1e7499c'); if (!r.ok) throw new Error('falta ' + f); return r[k](); };
+  const baja = async (f, k) => { const r = await fetch('datos/' + f + '?v=eb5d336a3d'); if (!r.ok) throw new Error('falta ' + f); return r[k](); };
   let an, M_ = null;                                        // D: armas y soldados; M_: mapa actual
   H.mapa = async id => {
     const [j, b] = await Promise.all([baja('mapa_' + id + '.json', 'json'), baja('mapa_' + id + '.bin', 'arrayBuffer')]);
@@ -1927,7 +1942,7 @@ function tickArmas(dt) {
 const MODOS = [['bomba', 'Bomba', 'gana 5 rondas y pasas a la siguiente zona'], ['oleadas', 'Oleadas', 'aguanta 10 oleadas con tu equipo'], ['rehenes', 'Rehenes', 'ASALTO rescata a 3 rehenes; GUARDIA lo impide'],
   ['tdm', 'Combate por equipos', 'reapareces al caer; gana el primer equipo en llegar a la meta'], ['ffa', 'Todos contra todos', 'cada uno por su cuenta: 25 bajas'], ['carrera', 'Carrera de armas', 'cada baja te da el arma siguiente; la ultima es el cuchillo']];
 const nModo = () => (MODOS.find(m => m[0] === G.modo) || MODOS[0])[1], RENACE = () => ['tdm', 'ffa', 'carrera'].includes(G.modo), PORRONDAS = () => G.modo === 'bomba' || G.modo === 'rehenes';
-const ESCALERA = ['p9', 'r7', 'm50', 'lince', 'vespa', 'vibora', 'bisonte', 'toro', 'fenix', 'kraken', 'centauro', 'coloso', 'aguila', 'halcon', 'ballesta', 'cuchillo'], OLAS = 10;
+const ESCALERA = ['p9', 'r357', 'avispa', 'vespa', 'mamba', 'tejon', 'bisonte', 'tornado', 'fenix', 'kraken', 'tigre', 'centauro', 'jabali', 'rino', 'ciclon', 'aguila', 'halcon', 'cuchillo'], OLAS = 10;
 const metaTDM = () => 30 + G.actors.length;
 const enem = (a, b) => a.bando !== b.bando && a.bando !== null && b.bando !== null;
 function ponBando(a, i) { a.bando = G.modo === 'ffa' || G.modo === 'carrera' ? 'f' + i : a.team; a.pts = 0; a.niv = 0; a.racha = 0; }
@@ -2128,12 +2143,29 @@ let MANDOS = {}; try { MANDOS = JSON.parse(localStorage.getItem('ft_mandos') || 
 const marca = id => /054c|playstation|dualshock|dualsense|^wireless controller/i.test(id) ? 'ps' : /057e|nintendo|joy-?con|switch|^pro controller/i.test(id) ? 'nin' : /045e|xbox|xinput/i.test(id) ? 'xbox' : 'otro';
 const MARCAS = { ps: 'PlayStation', nin: 'Nintendo', xbox: 'Xbox', otro: 'generico' };
 const PSB = [1, 2, 0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(b => ({ b })), HAT = [-1, .143, .714, -.428].map(h => ({ a: 9, h })), PSCRUDO = { b: [...PSB.slice(0, 12), ...HAT, { b: 12 }], a: [{ a: 0, s: 1 }, { a: 1, s: 1 }, { a: 2, s: 1 }, { a: 5, s: 1 }] };
+// mandos que el navegador no ordena: casi todos los genericos usan una de estas dos disposiciones
+const B_ = l => l.map(b => ({ b })), EJES = [0, 1, 2, 5].map(a => ({ a, s: 1 })), GEN15 = { b: [...B_([0, 1, 3, 4, 6, 7, 8, 9, 10, 11, 13, 14]), ...HAT, { b: 12 }], a: EJES }, GEN12 = { b: [...B_([2, 1, 3, 0, 4, 5, 6, 7, 8, 9, 10, 11]), ...HAT, { b: 12 }], a: EJES };
+const crudoDe = g => g.mapping === 'standard' || g.axes.length < 10 ? null : marca(g.id) === 'ps' ? PSCRUDO : g.buttons.length >= 15 ? GEN15 : g.buttons.length >= 12 ? GEN12 : null;
+// que mando se esta usando de verdad, y donde descansan sus palancas (las gastadas o baratas no vuelven justo al centro)
+const ACTI = {}, ANTB = {}, CEN = {}; let nAct = 0;
+function miraActivos(l) { for (const g of l) { const k = g.index, a = g.buttons.map(b => b.pressed), v = ANTB[k]; if (a.some((p, i) => p && !(v && v.id === g.id && v.a[i]))) ACTI[k] = ++nAct; else if (v && v.id !== g.id) delete ACTI[k]; if (v && v.id !== g.id) delete CEN[k]; ANTB[k] = { id: g.id, a }; } for (const k in ANTB) if (!l.some(g => g.index === +k)) { delete ANTB[k]; delete ACTI[k]; delete CEN[k]; } }
+function reposo(g) { const t = performance.now(), q = CEN[g.index] = CEN[g.index] || { c: [0, 0, 0, 0], v: [0, 0, 0, 0], t: [t, t, t, t] }; for (let i = 0; i < 4; i++) { const v = g.axes[i] || 0; if (Math.abs(v - q.v[i]) > .012) { q.v[i] = v; q.t[i] = t; } else if (Math.abs(v) < .22 && t - q.t[i] > 3000) q.c[i] = q.v[i]; } return q.c; }
+let faltaT = 0; function vigilaMandos(dt) {                   // si un mando se apaga en plena partida, el juego espera en vez de dejarte vendido
+  if (G.state === 'menu') { faltaT = 0; for (const j of JUG) j.uso = false; return; } let f = null; for (const j of activos()) { if (j.gi >= 0 && ACTI[j.gi]) j.uso = true; if (j.uso && j.gi < 0) f = j; }
+  if (f && !curMenu && !G.paused) { faltaT += dt; if (faltaT > .7) { faltaT = 0; G.paused = true; showMenu('m_pause'); $('pausa_m').textContent = 'Se desconecto el mando' + (nJ > 1 ? ' del jugador ' + (f.n + 1) : '') + '. Enciendelo otra vez y pulsa un boton (o sigue con teclado).'; f.uso = false; } } else if (!f) { faltaT = 0; if (!G.paused) $('pausa_m').textContent = ''; }
+}
+const NB = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Vista', 'Menu', 'Palanca izquierda', 'Palanca derecha', 'Cruceta arriba', 'Cruceta abajo', 'Cruceta izquierda', 'Cruceta derecha', 'Boton central'];
+const pulsados = {}; let probT = 0; function pruebaMando() {  // comprobador: ensena lo que el juego recibe de cada mando
+  const l = crudos(), t = performance.now(); if (t - probT < 60) return; probT = t; $('mando_v').textContent = l.map((g, n) => { const q = norma(g), k = marca(g.id), P = pulsados[g.index] = pulsados[g.index] || {}; q.buttons.forEach((b, i) => { if (b && (b.pressed || b.value > .5) && i < 17) P[i] = t; });
+    const ya = Object.keys(P).filter(i => t - P[i] < 1500).map(i => (NOMB[k] && NOMB[k][NB[i]]) || NB[i]), e = i => { const v = q.axes[i] || 0; return Math.abs(v) < .18 ? 0 : v; }, D = (x, y) => [y < -.4 ? 'arriba' : y > .4 ? 'abajo' : '', x < -.4 ? 'izquierda' : x > .4 ? 'derecha' : ''].filter(Boolean).join(' ') || 'quieta';
+    return 'Mando ' + (n + 1) + ' (' + g.id.split('(')[0].trim().slice(0, 34) + '):  ' + (ya.length ? ya.join(' + ') : 'pulsa un boton para probarlo') + '\nPalancas:  izquierda ' + D(e(0), e(1)) + '   -   derecha ' + D(e(2), e(3)); }).join('\n'); const n = l.map(g => g.id).join(); if (n !== pruebaMando.n) { pruebaMando.n = n; pintaMando(); }
+}
 function lee(g, f) {                                          // valor de 0 a 1 de un origen: boton, eje o cruceta en un eje
   if (!f) return 0; if (f.b !== undefined) return g.buttons[f.b] ? g.buttons[f.b].value || +g.buttons[f.b].pressed : 0; const v = g.axes[f.a]; if (v === undefined) return 0;
   if (f.h !== undefined) { const d = Math.abs(v - f.h); return Math.abs(v) < 1.05 && (d < .3 || d > 1.7) ? 1 : 0; } return clamp((v - f.r) / (f.t - f.r), 0, 1);
 }
 function norma(g) {                                           // deja cualquier mando con el orden de botones de uno de Xbox
-  if (!g) return null; const m = MANDOS[g.id] || (g.mapping !== 'standard' && marca(g.id) === 'ps' && g.axes.length > 9 ? PSCRUDO : null); if (!m) return g;
+  if (!g) return null; const m = MANDOS[g.id] || crudoDe(g); if (!m) return g;
   return { index: g.index, id: g.id, vibrationActuator: g.vibrationActuator, buttons: m.b.map(f => { const v = lee(g, f); return { value: v, pressed: v > .5 }; }), axes: m.a.map(f => f ? (g.axes[f.a] || 0) * f.s : 0) };
 }
 const crudos = () => { try { return [...navigator.getGamepads()].filter(g => g && g.connected && g.buttons.length); } catch (e) { return []; } };
@@ -2146,7 +2178,7 @@ const PASOS = [['b', 0, 'el boton de ABAJO (A / Cruz): saltar y aceptar'], ['b',
   ['b', 12, 'la cruceta hacia ARRIBA'], ['b', 13, 'la cruceta hacia ABAJO'], ['b', 14, 'la cruceta a la IZQUIERDA'], ['b', 15, 'la cruceta a la DERECHA'], ['b', 10, 'la palanca IZQUIERDA hacia dentro (clic)'], ['b', 11, 'la palanca DERECHA hacia dentro (clic)'],
   ['a', 0, 'la palanca IZQUIERDA hacia la DERECHA'], ['a', 1, 'la palanca IZQUIERDA hacia ABAJO'], ['a', 2, 'la palanca DERECHA hacia la DERECHA'], ['a', 3, 'la palanca DERECHA hacia ABAJO']];
 let CONF = null;
-function pintaMando(t) { const l = crudos(); $('mando_t').textContent = t || (l.length ? 'Conectado: ' + l.map(g => 'mando ' + MARCAS[marca(g.id)] + (MANDOS[g.id] ? ' (configurado por ti)' : g.mapping === 'standard' ? ' (listo para jugar)' : ' (sin reconocer: configuralo)')).join('  y  ') : 'No hay ningun mando. Conectalo por cable o Bluetooth y pulsa uno de sus botones.'); }
+function pintaMando(t) { const l = crudos(); $('mando_t').textContent = t || (l.length ? 'Conectado: ' + l.map(g => 'mando ' + MARCAS[marca(g.id)] + (MANDOS[g.id] ? ' (configurado por ti)' : g.mapping === 'standard' ? ' (listo para jugar)' : crudoDe(g) ? ' (reconocido; si un boton no coincide, usa Configurar)' : ' (sin reconocer: configuralo)')).join('  y  ') : 'No hay ningun mando. Conectalo por cable o Bluetooth y pulsa uno de sus botones.'); }
 function empiezaMando() { CONF = { i: -1, g: null, esp: 0, t: 0, m: { b: Array(17).fill(null), a: [null, null, null, null] } }; $('mando_ops').style.display = 'none'; }
 function finMando(ok) { const c = CONF; CONF = null; $('mando_ops').style.display = 'flex'; if (ok && c.m.b[0]) { MANDOS[c.g] = c.m; try { localStorage.setItem('ft_mandos', JSON.stringify(MANDOS)); } catch (e) {} for (const j of JUG) j.prev = Array(17).fill(true); pintaMando('Guardado. Este mando ya queda listo para siempre en este aparato.'); } else pintaMando(ok ? 'No se guardo: falta el boton de aceptar.' : 'Cancelado, todo sigue como estaba.'); refreshMenu(); }
 function tickMando(dt) {                                      // un paso por boton; 9 segundos sin tocar nada lo salta
@@ -2220,7 +2252,7 @@ function hud(dt) {
 
 // ------------------------------------------------------------------ bucle principal
 let last = performance.now(), beepT = 0;
-const conta = () => { try { return [...navigator.getGamepads()].filter(g => g && g.connected && (g.buttons.length >= 10 || MANDOS[g.id])).length; } catch (e) { return 0; } };
+const conta = () => { try { return [...navigator.getGamepads()].filter(g => g && g.connected && (g.buttons.length >= 8 || MANDOS[g.id])).length; } catch (e) { return 0; } };
 function frame(now) {
   requestAnimationFrame(frame);
   let dt = clamp((now - last) / 1000, 0, .05); last = now;
@@ -2228,6 +2260,7 @@ function frame(now) {
   $('padst').textContent = padErr || (padSeen ? (SET.jug ? 'Mandos detectados: ' + conta() + (conta() < 2 ? '  (enciende el segundo y pulsa un boton)' : '') : 'Mando detectado' + (marcaYa !== 'xbox' ? ': ' + MARCAS[marcaYa] : '')) : 'Pulsa un boton del mando para activarlo (o usa teclado y raton)');
   $('padst').style.color = padErr ? '#ff5a4d' : padSeen ? '#8fe388' : '#ffd34d';
   if (curMenu && curMenu.id === 'm_zona' && !HD.cargando && G.zonaT > 0) { G.zonaT -= dt; if (G.zonaT <= 0) act('zona'); }
+  vigilaMandos(dt); if (curMenu && curMenu.id === 'm_mando' && !CONF) pruebaMando();
   if (CONF) tickMando(dt); else if (curMenu) menuInput(mezcla(pads), dt);
   else if (G.state !== 'menu') for (const j of activos()) { foco(j); if (curMenu) break; const t = !j.n; if (j.tienda) tiendaInput(j, pads[j.n], dt, t); else playerTick(pads[j.n], dt, t); }
   foco(JUG[0]);
