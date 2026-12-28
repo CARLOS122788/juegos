@@ -5,86 +5,147 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mis juegos</title>
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#1c0f09">
 <style>
-:root{color-scheme:dark}
+:root{color-scheme:dark;--g:max(5vw,18px)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
-body{background:#2b130b;color:#fff;font:400 17px/1.5 Rubik,"Segoe UI",Arial,sans-serif;overflow:hidden}
-main{position:relative;height:100%;display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;transition:background-color .3s}
-#foto{position:absolute;right:0;top:0;width:66%;height:100%;background-size:cover;background-position:50% 30%}
-#foto::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(90deg,var(--c) 0,transparent 48%),linear-gradient(0deg,var(--c) 6%,transparent 46%)}
-header,section,nav,footer{position:relative;padding-left:5vw;padding-left:max(5vw,18px);padding-right:5vw;padding-right:max(5vw,18px)}
-header{display:flex;justify-content:space-between;align-items:center;padding-top:3vh;padding-top:max(3vh,16px);font-weight:700;font-size:20px}
-#mando{font-weight:500;font-size:15px;background:#0008;padding:6px 14px;border-radius:20px}
-section{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding-top:20px;padding-bottom:20px}
-h1{font-size:5.2vw;font-size:clamp(34px,5.2vw,76px);line-height:1.03;font-weight:800;margin:0 0 12px;max-width:11em;text-shadow:0 2px 18px #0007}
-section p{margin:0 0 22px;max-width:31em;font-size:1.35vw;font-size:clamp(16px,1.35vw,22px);text-shadow:0 1px 8px #000a}
-#jugar{display:inline-flex;align-items:center;min-height:56px;padding:0 34px;border-radius:30px;background:#fff;color:#16100d;font-weight:700;font-size:21px;border:0;cursor:pointer;font-family:inherit}
-#fuera{display:none;align-items:center;min-height:56px;padding:0 34px;border-radius:30px;background:#fff;color:#16100d;font-weight:700;font-size:21px;text-decoration:none}
-#acc{display:flex;flex-wrap:wrap;gap:16px}#web{display:inline-flex;align-items:center;min-height:56px;padding:0 28px;border-radius:30px;background:#0009;color:#fff;font-weight:500;font-size:19px;text-decoration:none}#web b{background:#b3362c!important}#jugar b,#web b{display:inline-block;width:30px;height:30px;line-height:30px;border-radius:50%;background:#2f8f3a;color:#fff;text-align:center;font-size:17px;margin-right:12px}
-nav{display:flex;padding-top:8px;padding-bottom:14px;overflow-x:auto;flex:none}
-nav button{flex:none;width:17vw;width:clamp(150px,17vw,290px);height:10.4vw;height:clamp(92px,10.4vw,176px);margin:8px 20px 8px 0;border:0;border-radius:14px;background-size:cover;background-position:50% 25%;color:#fff;font:700 17px Rubik,Arial,sans-serif;text-align:left;padding:0;position:relative;cursor:pointer;overflow:hidden;opacity:.72;transition:transform .15s,opacity .15s}
-nav button span{position:absolute;left:0;right:0;bottom:0;padding:22px 12px 9px;background:linear-gradient(0deg,#000d,transparent)}
-nav button[aria-current=true]{opacity:1;transform:scale(1.05);box-shadow:0 0 0 4px #fff}
+body{background:#120a07;color:#fff;font:400 clamp(16px,1.25vw,24px)/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,Arial,sans-serif;overflow:hidden}
+button,a{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+main::-webkit-scrollbar,nav::-webkit-scrollbar{display:none}
+main{position:relative;scrollbar-width:none;height:100%;display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;background:var(--c)}
+#fotos,#fotos::after{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden}
+#fotos::after{content:"";background:linear-gradient(90deg,var(--c) 0,var(--c8) 24%,transparent 58%),linear-gradient(0deg,var(--c) 0,transparent 30%),linear-gradient(180deg,#0007,transparent 18%)}
+#fotos img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:70% 40%;opacity:0;transition:opacity .9s}
+#fotos img.si{opacity:1;animation:z 14s linear both}
+@keyframes z{from{transform:scale(1)}to{transform:scale(1.06)}}
+header,section,.pie{position:relative;padding-left:var(--g);padding-right:var(--g)}
+header{display:flex;align-items:center;gap:26px;padding-top:max(3.4vh,16px);font-size:clamp(15px,1.15vw,22px)}
+header b{font-size:1.25em;font-weight:700;margin-right:auto}
+#mando{display:inline-flex;align-items:center;gap:10px}
+#mando::before{content:"";width:10px;height:10px;border-radius:50%;background:#ffffff70}
+#mando.si::before{background:#5fd35f}
+#hora{font-weight:600;font-variant-numeric:tabular-nums}
+section{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding-top:12px;padding-bottom:12px}
+h1{margin:0 0 1.4vh;line-height:0}
+#logo{width:clamp(210px,25vw,520px);max-height:27vh;object-fit:contain;object-position:0 50%}
+#logo.an{width:clamp(260px,34vw,700px)}
+#sub{margin:0 0 .5em;font-weight:600;font-size:1.05em}
+#texto{margin:0 0 2.6vh;max-width:32em;color:#fffffff0;text-shadow:0 1px 10px #0009}
+#acc{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.b{display:inline-flex;align-items:center;gap:14px;min-height:clamp(52px,3.6vw,72px);padding:0 1.7em 0 1em;border:0;border-radius:8px;font-weight:700;font-size:1.12em;text-decoration:none;cursor:pointer;background:#000000a6}
+#jugar,#fuera{background:#fff;color:#15100d}
+.b i{display:grid;place-items:center;width:1.75em;height:1.75em;border-radius:50%;background:#2c8a38;color:#fff;font-style:normal;font-size:.9em}
+#web i{background:#b5362b}#fuera{display:none}
+#sigue{margin:1.8vh 0 0;font-size:.95em;display:none}
+.pie{flex:none;display:grid;grid-template-columns:1fr auto;gap:0 30px;align-items:end;padding-bottom:max(2.6vh,14px)}
+nav{scrollbar-width:none;display:flex;gap:18px;padding:12px 6px 16px;margin-left:-6px;overflow-x:auto}
+nav button{flex:none;width:clamp(148px,15.5vw,310px);aspect-ratio:16/9;padding:0;border:0;border-radius:8px;background:#000 center/cover;cursor:pointer;position:relative;overflow:hidden;box-shadow:0 0 0 1px #ffffff30;transition:transform .16s,box-shadow .16s}
+nav button::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:#000;opacity:.42;transition:opacity .16s}
+nav button[aria-current=true]{transform:scale(1.04);box-shadow:0 0 0 4px #fff,0 14px 34px #000a}
+nav button[aria-current=true]::after{opacity:0}
+nav span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#pics{display:grid;justify-items:end;gap:8px;padding-bottom:18px;font-weight:600;text-shadow:0 1px 8px #000c}
+#puntos{display:flex;gap:2px}
+#puntos button{width:44px;height:30px;padding:0;border:0;background:none;cursor:pointer;position:relative}
+#puntos button::before{content:"";position:absolute;left:4px;right:4px;top:13px;height:4px;border-radius:2px;background:#ffffff66}
+#puntos button[aria-current=true]::before{background:#fff}
+#ayuda{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 26px;margin:0;font-size:clamp(14px,.98vw,19px);color:#ffffffe0}
+#ayuda b{font-weight:700;color:#fff}
 :focus-visible{outline:4px solid #ffd84a;outline-offset:3px}
-footer{flex:none;padding-bottom:2.4vh;padding-bottom:max(2.4vh,14px);font-size:15px;color:#ffffffd9}
 #juego{position:fixed;left:0;top:0;width:100%;height:100%;border:0;background:#000;display:none}
-#salir{position:fixed;left:50%;top:0;transform:translateX(-50%);display:none;min-height:44px;padding:0 18px;border:0;border-radius:0 0 14px 14px;background:#000a;color:#fff;font:500 15px Rubik,Arial,sans-serif;cursor:pointer;opacity:.35}
+#carga{position:fixed;left:0;top:0;width:100%;height:100%;background:var(--c);display:grid;place-content:center;justify-items:center;gap:4vh;opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s;overflow:hidden;text-align:center}
+#carga.si{opacity:1;visibility:visible}
+#cf{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;opacity:.28}
+#cl{position:relative;width:min(38vw,640px);min-width:240px;max-height:46vh;object-fit:contain}
+#carga div{position:relative;justify-self:center;width:min(30vw,440px);min-width:200px;height:4px;border-radius:2px;background:#ffffff38;overflow:hidden}
+#carga div::after{content:"";position:absolute;left:0;top:0;width:35%;height:100%;background:#fff;border-radius:2px;animation:c 1.3s ease-in-out infinite}
+@keyframes c{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
+#carga p{position:relative;margin:0}
+#salir{position:fixed;left:50%;top:0;transform:translateX(-50%);display:none;min-height:44px;padding:0 18px;border:0;border-radius:0 0 8px 8px;background:#000a;font-weight:600;font-size:15px;cursor:pointer;opacity:.35}
 #salir:hover,#salir:focus{opacity:1}
-#aviso{position:fixed;left:50%;bottom:8%;transform:translateX(-50%);background:#000c;padding:14px 26px;border-radius:14px;font-weight:500;display:none;text-align:center;max-width:90%}
-@media(max-width:640px){#foto{width:100%;height:66%}#foto::after{background:linear-gradient(0deg,var(--c) 0,transparent 75%)}section{justify-content:flex-end}footer .m{display:none}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#aviso{position:fixed;left:50%;bottom:8%;transform:translateX(-50%);background:#000d;padding:14px 26px;border-radius:8px;font-weight:600;display:none;text-align:center;max-width:90%}
+@media(max-width:700px){#fotos{height:62%}#fotos img{object-position:72% 40%}#fotos::after{background:linear-gradient(0deg,var(--c) 0,var(--c8) 24%,transparent 66%),linear-gradient(180deg,#0008,transparent 22%)}section{justify-content:flex-end;padding-top:30vh}#pics{display:none}.pie{grid-template-columns:1fr}#mando{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <main id="portal">
-  <div id="foto"></div>
-  <header><span>Mis juegos</span><span id="mando">Pulsa un botón del mando</span></header>
-  <section><h1 id="nombre">Frente Táctico</h1><p id="texto"></p><div id="acc"><button id="jugar"><b>A</b>Jugar</button><a id="web" href="salir.html"><b>B</b>Salir al navegador</a></div><a id="fuera" target="_blank" rel="noopener">Abrir su página</a></section>
-  <nav id="fila" aria-label="Juegos"></nav>
-  <footer><span class="m">Palanca o cruceta para elegir, A para jugar. </span>Para salir al navegador, B aquí o mantén el botón Vista (los dos cuadros) un segundo desde cualquier juego.</footer>
+  <div id="fotos"><img id="capa0" alt=""><img id="capa1" alt=""></div>
+  <header><b>Mis juegos</b><span id="mando">Pulsa un botón del mando</span><span id="hora"></span></header>
+  <section>
+    <h1><img id="logo" alt=""></h1>
+    <p id="sub"></p><p id="texto"></p>
+    <div id="acc"><button id="jugar" class="b"><i>A</i><span id="tj">Jugar</span></button><a id="fuera" class="b" target="_blank" rel="noopener">Abrir su página</a><a id="web" class="b" href="salir.html"><i>B</i>Salir al navegador</a></div>
+    <p id="sigue"></p>
+  </section>
+  <div class="pie">
+    <nav id="fila" aria-label="Juegos"></nav>
+    <div id="pics"><span id="lema"></span><div id="puntos"></div></div>
+    <p id="ayuda"><span><b>Palanca o cruceta</b> elegir juego</span><span><b>LB y RB</b> ver fotos</span><span><b>Mantener Vista</b> salir al navegador desde un juego</span></p>
+  </div>
 </main>
 <iframe id="juego" title="Juego" allow="gamepad; autoplay; fullscreen"></iframe>
+<div id="carga"><img id="cf" alt=""><img id="cl" alt=""><div></div><p id="ct">Cargando</p></div>
 <button id="salir">Volver a mis juegos</button>
 <div id="aviso" role="status"></div>
 <script>window.PORTAL_LOCAL={chispa:'chispa/index.html'+(/Tizen|SMART-TV|Web0S/i.test(navigator.userAgent)?'?ds=1':'')};</script>
 <script>
 {
-// Para añadir un juego: una entrada más aquí, su carátula en img/ y su carpeta al lado.
+// Para añadir un juego: una entrada más aquí, sus imágenes en img/ y su carpeta al lado.
 const LOCAL = window.PORTAL_LOCAL || {};
 const JUEGOS = [
-  { id: 'frente', n: 'Frente Táctico', c: '#3a180c', img: 'img/frente.jpg', en: 'frente/index.html',
-    t: 'Seis modos de juego en 9 zonas, con día, noche, lluvia y niebla. Uno o dos jugadores en pantalla dividida. Toma las armas de los caídos, conduce el jeep y llama al helicóptero.' },
-  { id: 'chispa', n: 'Chispa y el Valle Brillante', c: '#073b4c', img: 'img/chispa.jpg', en: LOCAL.chispa, fuera: 'https://is.gd/chispa',
-    t: 'Corre, cabalga y vuela por ocho mundos con Chispa y sus amigos.' }
+  { id: 'frente', n: 'Frente Táctico', c: '#24120b', logo: 'img/lf.webp', img: 'img/tf.webp', en: 'frente/index.html',
+    s: 'Disparos por equipos, 1 o 2 jugadores', t: 'Nueve misiones de campaña y seis modos de combate en 9 zonas, de día, de noche, con lluvia o con niebla. Dirige a tu escuadra y toma las armas de los caídos.',
+    f: [['f1', 'Pueblo al atardecer'], ['f2', 'Base Polar'], ['f3', 'Mercado'], ['f4', 'Pueblo de noche']] },
+  { id: 'chispa', n: 'Chispa y el Valle Brillante', c: '#06303f', logo: 'img/lc.webp', an: 1, img: 'img/tc.webp', en: LOCAL.chispa, fuera: 'https://is.gd/chispa',
+    s: 'Plataformas y aventura, 1 o 2 jugadores', t: 'Corre, cabalga y vuela por ocho mundos con Chispa y sus amigos: praderas, playas, selvas, ruinas y volcanes con las maravillas del mundo al fondo.',
+    f: [['c1', 'Chispa y sus amigos'], ['c2', 'Prado Brisa'], ['c3', 'Ruinas del Ocaso'], ['c4', 'Playa Coral'], ['c5', 'Volcán Ceniza']] }
 ];
 const $ = i => document.getElementById(i), marco = $('juego');
-let cual = 0, jugando = false, tAviso = 0;
+let cual = 0, jugando = false, tAviso = 0, tCarga = 0, nf = 0, capa = 0, tFoto = 0, pide = 0, AC = null;
 try { const g = JUEGOS.findIndex(j => j.id === localStorage.getItem('portal-ultimo')); if (g >= 0) cual = g; } catch (e) {}
+// sonido corto al moverse, hecho aquí mismo
+function tic(f, v) { try { AC = AC || new AudioContext(); if (AC.state === 'suspended') AC.resume(); const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime; o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.35, t + .07); g.gain.setValueAtTime(v || .05, t); g.gain.exponentialRampToValueAtTime(.0001, t + .13); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + .14); } catch (e) {} }
 JUEGOS.forEach((j, i) => {
   const b = document.createElement('button'), s = document.createElement('span');
   s.textContent = j.n; b.appendChild(s); b.style.backgroundImage = 'url(' + j.img + ')';
-  b.onclick = () => { if (i === cual) jugar(); else elige(i); };
+  b.onclick = () => { if (i === cual) jugar(); else elige(i, 1); };
   $('fila').appendChild(b);
 });
-function elige(i) {
-  cual = (i + JUEGOS.length) % JUEGOS.length; const j = JUEGOS[cual];
-  $('nombre').textContent = j.n; $('texto').textContent = j.t; 
-  $('foto').style.backgroundImage = 'url(' + j.img + ')'; $('portal').style.backgroundColor = j.c; $('portal').style.setProperty('--c', j.c);
+function foto(i, mano) {                                       // cambia la foto con un fundido, sólo cuando ya está cargada
+  const F = JUEGOS[cual].f; nf = (i + F.length) % F.length; const [k, x] = F[nf], n = ++pide, o = $('capa' + (1 - capa)); if (mano) tic(520, .03);
+  o.onload = () => { if (n !== pide || jugando) return; $('capa' + capa).className = ''; o.className = 'si'; capa = 1 - capa; }; o.src = 'img/' + k + '.webp';
+  $('lema').textContent = x; [...$('puntos').children].forEach((b, q) => b.setAttribute('aria-current', q === nf)); clearTimeout(tFoto); tFoto = setTimeout(() => { if (!jugando && !document.hidden) foto(nf + 1); }, mano ? 14000 : 9000);
+}
+function guardada() {                                          // partida a medias de Frente Táctico
+  try { const o = JSON.parse(localStorage.getItem('ft_cont')); if (!o || !o.p || Date.now() - o.dia > 6048e5) return ''; const Z = { puerto: 'Puerto', mercado: 'Mercado', polar: 'Base Polar', estacion: 'Estación', patio: 'Patio', almacen: 'Almacén', arena: 'Arena', oficinas: 'Oficinas', pueblo: 'Pueblo' }; return (o.camp >= 0 ? 'misión ' + (o.camp + 1) + ' de la campaña' : 'marcador ' + ((o.score || {}).A || 0) + ' a ' + ((o.score || {}).D || 0)) + (Z[o.mapa] ? ' en ' + Z[o.mapa] : ''); } catch (e) { return ''; }
+}
+function elige(i, mano) {
+  cual = (i + JUEGOS.length) % JUEGOS.length; const j = JUEGOS[cual], q = j.id === 'frente' ? guardada() : ''; if (mano) tic(660);
+  $('logo').src = j.logo; $('logo').alt = j.n; $('logo').className = j.an ? 'an' : ''; $('sub').textContent = j.s; $('texto').textContent = j.t;
+  $('portal').style.setProperty('--c', j.c); $('portal').style.setProperty('--c8', j.c + 'c4');
   [...$('fila').children].forEach((b, k) => b.setAttribute('aria-current', k === cual));
   $('jugar').style.display = j.en ? '' : 'none'; $('fuera').style.display = j.en ? 'none' : 'inline-flex'; if (!j.en) $('fuera').href = j.fuera;
+  $('sigue').style.display = q ? 'block' : 'none'; $('sigue').textContent = q ? 'Tienes una partida guardada: ' + q + '.' : '';
+  $('puntos').innerHTML = ''; j.f.forEach((f, k) => { const b = document.createElement('button'); b.setAttribute('aria-label', f[1]); b.onclick = () => foto(k, 1); $('puntos').appendChild(b); }); foto(0);
   $('fila').children[cual].scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
+const reloj = () => { $('hora').textContent = new Date().toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit' }); }; reloj(); setInterval(reloj, 10000);
 function avisa(x) { $('aviso').textContent = x; $('aviso').style.display = 'block'; clearTimeout(tAviso); tAviso = setTimeout(() => { $('aviso').style.display = 'none'; }, 3500); }
 function jugar() {
   const j = JUEGOS[cual];
   if (!j.en) { avisa('Este juego tiene su propia página: ábrela con el botón blanco (ratón, toque o Tab y Enter).'); return; }
   try { localStorage.setItem('portal-ultimo', j.id); } catch (e) {}
   try { const r = document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {}
-  marco.src = j.en + (j.en.includes('?') ? '&' : '?') + 'v=1798499862'; marco.style.display = $('salir').style.display = 'block'; $('portal').style.visibility = 'hidden'; jugando = true;
-  avisa('Abriendo ' + j.n + '. Mantén el botón Vista para salir al navegador.');
+  tic(880, .12); $('carga').style.setProperty('--c', j.c); $('cl').src = j.logo; $('cf').src = $('capa' + capa).src; $('carga').className = 'si';
+  marco.src = j.en + (j.en.includes('?') ? '&' : '?') + 'v=1798500903'; marco.style.display = $('salir').style.display = 'block'; jugando = true; const t0 = Date.now();
+  clearInterval(tCarga); tCarga = setInterval(() => {                      // la portada se queda hasta que el menu del juego esta listo
+    let ok = Date.now() - t0 > 45000; try { const d = marco.contentWindow.document; if (d.readyState === 'complete' && Date.now() - t0 > 1500) ok = ok || j.id !== 'frente' || [...d.querySelectorAll('.menu')].some(m => m.style.display === 'flex'); const q = d.body && d.body.lastElementChild; if (j.id === 'frente' && q && /^Cargando|^Preparando/.test(q.textContent) && q.textContent.length < 60) $('ct').textContent = q.textContent; } catch (e) {}
+    if (ok) { clearInterval(tCarga); $('carga').className = ''; $('portal').style.display = 'none'; $('capa0').removeAttribute('src'); $('capa1').removeAttribute('src'); }      // y se suelta la memoria de las fotos
+  }, 200);
 }
-function volver() { if (!jugando) return; jugando = false; marco.src = 'about:blank'; marco.style.display = $('salir').style.display = 'none'; $('portal').style.visibility = ''; window.focus(); elige(cual); }
+function volver() { if (!jugando) return; jugando = false; marco.src = 'about:blank'; marco.style.display = $('salir').style.display = 'none'; clearInterval(tCarga); $('carga').className = ''; $('ct').textContent = 'Cargando'; $('portal').style.display = ''; window.focus(); elige(cual); }
 // salir.html no usa el mando: asi el navegador de la consola recupera su puntero y sus botones
 function navegador() { try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} marco.src = 'about:blank'; location.href = new URL('salir.html', document.baseURI).href; }    // completa: si lo llama un juego, la direccion corta se buscaria en su carpeta
 window.PORTAL = { volver, navegador };
@@ -93,7 +154,7 @@ $('jugar').onclick = jugar;
 $('salir').onclick = volver;
 addEventListener('keydown', e => {
   if (jugando) return;
-  if (e.key === 'ArrowRight') elige(cual + 1); else if (e.key === 'ArrowLeft') elige(cual - 1);
+  if (e.key === 'ArrowRight') elige(cual + 1, 1); else if (e.key === 'ArrowLeft') elige(cual - 1, 1);
   else if (e.key === 'Enter' && !e.target.closest('a,button')) jugar(); else return;
   if (e.key !== 'Enter') e.preventDefault();
 });
@@ -109,10 +170,12 @@ let antes = {}, vista = 0, suelta = 0;
   if (jugando) { $('salir').style.display = l.length ? 'none' : 'block'; if (v(8)) { if (!vista) vista = t; if (t - vista > 900) { vista = 0; navegador(); } } else vista = 0; antes = {}; return; }
   const dos = l.filter(g => g.mapping === 'standard' && g.buttons[10] && g.buttons[11] && g.buttons[10].pressed && g.buttons[11].pressed);      // los dos sticks 3 segundos: botones de fabrica
   if (!dos.length) fab = 0; else if (!fab) fab = t || 1; else if (fab > 0 && t - fab > 3000) { fab = -1; for (const g of dos) delete MANDOS[g.id]; try { localStorage.setItem('ft_mandos', JSON.stringify(MANDOS)); } catch (e) {} avisa('Botones de fábrica restaurados.'); }
-  if (l.length) $('mando').textContent = l[0].mapping === 'standard' ? 'Mando conectado' : 'Mando conectado (botones sin identificar)';
-  const h = { d: v(15) || x > .6, i: v(14) || x < -.6, a: v(0), b: v(1), w: v(8) };
-  if (h.d && !antes.d) elige(cual + 1);
-  if (h.i && !antes.i) elige(cual - 1);
+  if (l.length) { $('mando').textContent = l[0].mapping === 'standard' ? 'Mando conectado' : 'Mando conectado (botones sin identificar)'; $('mando').className = 'si'; }
+  const h = { d: v(15) || x > .6, i: v(14) || x < -.6, a: v(0), b: v(1), w: v(8), r: v(5), l: v(4) };
+  if (h.d && !antes.d) elige(cual + 1, 1);
+  if (h.i && !antes.i) elige(cual - 1, 1);
+  if (h.r && !antes.r) foto(nf + 1, 1);
+  if (h.l && !antes.l) foto(nf - 1, 1);
   if (!h.a && antes.a) jugar();            // al soltar, para que la A no entre también en el juego
   if (!h.b && antes.b) navegador();
   if (h.w) { if (!vista) vista = t; if (t - vista > 900) { vista = 0; navegador(); } } else vista = 0;
