@@ -5925,13 +5925,14 @@ class Input {
 // ============================================================================
 // Juego
 // ============================================================================
-const MENU_MAIN = ['Jugar', '2 jugadores', 'Vestidor', 'Cómo jugar', 'Pantalla completa'];
+const MENU_MAIN = ['Jugar', '2 jugadores', 'Vestidor', 'Cómo jugar', 'Pantalla completa', 'Salir al navegador'];
+function salNavegador() { try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} const q = window.parent !== window ? window.parent.PORTAL : null; if (q) q.navegador(); else location.href = '../salir.html'; }
 const MEDAL_PRIZES = [
   ...HERO_STYLES.filter(style => style.medals > 0).map(style => ({ ...style, type: 'Color' })),
   ...SADDLE_STYLES.filter(style => style.medals > 0).map(style => ({ ...style, type: 'Silla' })),
 ];
-const MENU_PAUSE = ['Continuar', 'Reiniciar nivel', 'Volver al mapa', 'Menú principal'];
-const MENU_OVER = ['Volver al mapa', 'Menú principal'];
+const MENU_PAUSE = ['Continuar', 'Reiniciar nivel', 'Volver al mapa', 'Menú principal', 'Salir al navegador'];
+const MENU_OVER = ['Volver al mapa', 'Menú principal', 'Salir al navegador'];
 const START_LIVES = 5;
 const ADS_EVERY = 3;   // un anuncio cada 3 niveles completados (solo en Android, si no se compró quitarlos)
 // Tienda de Android (publicidad y compra). En la PC no existe.
@@ -5968,7 +5969,7 @@ class Game {
   menuMain() {
     if (window.Android?.privacidad) return ['Jugar', 'Vestidor', 'Cómo jugar', 'Privacidad', 'Salir'];
     if (tienda.ok() && !tienda.sinAnuncios()) return ['Jugar', 'Vestidor', 'Cómo jugar', 'Quitar publicidad', 'Salir'];
-    return document.fullscreenElement ? [...MENU_MAIN.slice(0,4),'Salir de pantalla'] : MENU_MAIN;
+    return document.fullscreenElement ? [...MENU_MAIN.slice(0,4),'Salir de pantalla','Salir al navegador'] : MENU_MAIN;
   }
   buyNoAds() { if (tienda.ok() && !tienda.sinAnuncios()) Android.comprarSinAnuncios(); }
   // Después de completar un nivel: anuncio cada ADS_EVERY niveles (nunca durante el juego)
@@ -7367,11 +7368,14 @@ class Game {
       else if (opt === 'Cómo jugar') this.state = 'help';
       else if (opt === 'Privacidad') Android.privacidad();
       else if (opt === 'Quitar publicidad') this.buyNoAds();
+      else if (opt === 'Salir al navegador') salNavegador();
       else pantallaWeb();
     } else if (st === 'pause') {
+      if (i === 4) { salNavegador(); return; }
       this.snd.pauseMusic(false);
       if (i === 0) this.resume(); else if (i === 1) { this.keeps = [0, 0]; this.goIntro(); } else if (i === 2) this.toMap(); else this.toTitle();
     } else if (st === 'gameover') {
+      if (i === 2) { salNavegador(); return; }
       this.lives = START_LIVES; this.keeps = [0, 0];
       if (i === 1) this.toTitle(); else this.toMap();
     }

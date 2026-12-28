@@ -42,6 +42,8 @@
                  border-radius: 1vh; padding: 1.2vh 3vh; min-width: 46vw; cursor: pointer; }
   .menu button.sel { border-color: #ffd34d; background: #3c4656; }
   .menu button.a { background: #8a3d1c; } .menu button.d { background: #23498a; }
+  .menu button.s { background: #7a2130; } .menu button.s.sel { background: #a83247; border-color: #ffd34d; }
+  .menu #jue { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .9vh; } #jue button { min-width: 0; width: 30vw; min-height: 9.5vh; font-size: 2.6vh; line-height: 1.2; }
   .menu button.a.sel { background: #b0522a; } .menu button.d.sel { background: #2f63b0; }
   table { border-collapse: collapse; font-size: 2.2vh; margin-top: 1vh; }
   td { padding: .3vh 1.6vh; } td:first-child { text-align: right; color: #ffd34d; }
@@ -81,8 +83,11 @@
   <h1>FRENTE TACTICO</h1>
   <p>Edicion web para jugar con mando &middot; 6 modos de juego &middot; gana y pasas a la siguiente zona</p>
   <div id="padst"></div>
+  <div id="jue">
   <button class="a" data-act="playA">Jugar como ASALTO (plantar la bomba)</button>
   <button class="d" data-act="playD">Jugar como GUARDIA (defender A y B)</button>
+  <button class="s" data-act="nav">SALIR AL NAVEGADOR</button>
+  </div>
   <div id="ops">
   <button data-act="modo"></button>
   <button data-act="clima"></button>
@@ -98,7 +103,6 @@
   <button data-act="pro"></button>
   <button data-act="mando">Mandos: configurar</button>
   <button data-act="full">Pantalla completa</button>
-  <button data-act="nav">Salir al navegador</button>
   </div>
   <table>
     <tr><td>Palanca izquierda</td><td>moverse</td><td>Palanca derecha</td><td>apuntar</td></tr>
@@ -146,7 +150,7 @@
   <button data-act="full">Pantalla completa</button>
   <button data-act="quit">Menu principal</button>
   <button data-act="portal">Volver a mis juegos</button>
-  <button data-act="nav">Salir al navegador</button>
+  <button class="s" data-act="nav">SALIR AL NAVEGADOR</button>
 </div>
 
 <div class="menu" id="m_zona">
@@ -160,6 +164,7 @@
   <p id="over_s"></p>
   <button data-act="again">Repetir la zona</button>
   <button data-act="quit">Menu principal</button>
+  <button class="s" data-act="nav">SALIR AL NAVEGADOR</button>
 </div>
 
 <script>if(/Tizen|SMART-TV|Web0S/i.test(navigator.userAgent))document.write('<style>*{cursor:none!important}</style>');</script>
