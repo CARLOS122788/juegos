@@ -43,13 +43,13 @@
   .menu button.sel { border-color: #ffd34d; background: #3c4656; }
   .menu button.a { background: #8a3d1c; } .menu button.d { background: #23498a; }
   .menu button.s { background: #7a2130; } .menu button.s.sel { background: #a83247; border-color: #ffd34d; }
-  .menu #jue { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .9vh; } #jue button { min-width: 0; width: 30vw; min-height: 9.5vh; font-size: 2.6vh; line-height: 1.2; }
+  .menu #jue { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: .9vh; } #jue button { min-width: 0; width: 22.3vw; min-height: 9.5vh; font-size: 2.6vh; line-height: 1.2; }
   .menu button.a.sel { background: #b0522a; } .menu button.d.sel { background: #2f63b0; }
   table { border-collapse: collapse; font-size: 2.2vh; margin-top: 1vh; }
   td { padding: .3vh 1.6vh; } td:first-child { text-align: right; color: #ffd34d; }
   #cols { display: flex; gap: 1vh; align-items: flex-start; }
-  #cols div { display: flex; flex-direction: column; gap: .8vh; width: 20.6vh; } #cols h3 { margin: 0 0 .4vh; font-size: 2.3vh; color: #ffd34d; }
-  .menu #cols button { min-width: 0; width: 100%; padding: 1vh .6vh; font-size: 1.85vh; line-height: 1.25; } .menu #cols button.no { opacity: .45; } .menu #cols button.ya { background: #2c5a38; }
+  #cols div { display: flex; flex-direction: column; gap: .8vh; width: 18.7vh; } #cols h3 { margin: 0 0 .4vh; font-size: 2.3vh; color: #ffd34d; }
+  .menu #cols button { min-width: 0; width: 100%; padding: .9vh .4vh; font-size: 1.72vh; line-height: 1.25; } .menu #cols button.no { opacity: .45; } .menu #cols button.ya { background: #2c5a38; }
   #m_main button { padding: .9vh 3vh; font-size: 2.7vh; } #m_main h1 { font-size: 5.6vh; } #m_main { gap: 1.2vh; } #ops { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .9vh; } #ops button { min-width: 0; width: 30vw; padding: .9vh .6vh; font-size: 2.2vh; } #m_main table { font-size: 1.8vh; margin-top: 0; } #m_main p { font-size: 1.9vh; }
   #ciego { left: 0; top: 0; right: 0; bottom: 0; background: #fff; opacity: 0; }
   #nad { right: 3vw; bottom: 14vh; font-size: 2.4vh; text-align: right; text-shadow: 0 0 .6vh #000; }
@@ -84,6 +84,7 @@
   <p>Edicion web para jugar con mando &middot; 6 modos de juego &middot; gana y pasas a la siguiente zona</p>
   <div id="padst"></div>
   <div id="jue">
+  <button class="s" data-act="camp">CAMPA&Ntilde;A</button>
   <button class="a" data-act="playA">Jugar como ASALTO (plantar la bomba)</button>
   <button class="d" data-act="playD">Jugar como GUARDIA (defender A y B)</button>
   <button class="s" data-act="nav">SALIR AL NAVEGADOR</button>
@@ -110,11 +111,12 @@
     <tr><td>A</td><td>saltar y trepar a cajas</td><td>B</td><td>agacharse</td></tr>
     <tr><td>X</td><td>recargar; mantener: plantar o desactivar</td><td>Y</td><td>cambiar de arma</td></tr>
     <tr><td>RB</td><td>lanzar granada o poner mina</td><td>LB</td><td>elegir granada</td></tr>
-    <tr><td>Cruceta arriba</td><td>tienda (20 s antes de cada ronda)</td><td>Cruceta abajo</td><td>helicoptero (5 bajas seguidas)</td></tr>
+    <tr><td>Cruceta arriba</td><td>tienda (20 s antes de cada ronda)</td><td>Cruceta abajo</td><td>orden: ataquen; helicoptero con 5 bajas seguidas</td></tr>
+    <tr><td>Cruceta izquierda</td><td>orden: siganme</td><td>Cruceta derecha</td><td>orden: defiendan aqui (otra vez: libres)</td></tr>
     <tr><td>Mantener X</td><td>tomar el arma de un caido, de cualquier bando</td><td>X</td><td>puertas, jeep y rehenes</td></tr>
     <tr><td>Menu (&#9776;)</td><td>pausa</td><td>Mantener Vista (&#10697;)</td><td>salir al navegador (B aqui: volver a mis juegos)</td></tr>
   </table>
-  <p>Teclado: WASD, raton, clic, R recargar, E usar y tomar, Q arma, G granada, H elegir granada, B tienda, V helicoptero, Espacio saltar, C agacharse, Esc pausa.</p>
+  <p>Teclado: WASD, raton, clic, R recargar, E usar y tomar, Q arma, G granada, H elegir granada, B tienda, V helicoptero, Z siganme, X defiendan, N ataquen, Espacio saltar, C agacharse, Esc pausa.</p>
 </div>
 
 <div class="menu" id="m_mando">
@@ -160,6 +162,15 @@
   <p id="zona_s" style="font-size:3vh"></p>
   <button data-act="zona">Ir a la siguiente zona</button>
   <button data-act="otra"></button>
+  <button data-act="quit">Menu principal</button>
+</div>
+<div class="menu" id="m_camp">
+  <p id="camp_r" style="font-size:3.4vh;font-weight:bold;white-space:pre-line;margin:0 0 2vh;text-align:center"></p>
+  <h2 id="camp_t"></h2>
+  <p id="camp_s" style="font-size:3vh;max-width:120vh;text-align:center"></p>
+  <p id="camp_l" style="font-size:4vh;color:#ffd34d;margin:1vh 0 3vh"></p>
+  <button data-act="c_ini"></button>
+  <button data-act="c_otra"></button>
   <button data-act="quit">Menu principal</button>
 </div>
 <div class="menu" id="m_over">
@@ -427,7 +438,7 @@ const W = {
   escudo:  { n: 'Escudo', tipo: 'shield', dmg: 30, rate: .7, auto: false, price: 900, v: 4.3, melee: true, spread: 0 },
 };
 const NAD = { frag: { n: 'Granada', price: 300, max: 4 }, humo: { n: 'Humo', price: 300, max: 2 }, flash: { n: 'Cegadora', price: 200, max: 3 }, fuego: { n: 'Incendiaria', price: 500, max: 2 }, mina: { n: 'Mina', price: 600, max: 3 } };
-const TIENDA = [['Pistolas', ['p9', 'r7', 'auto9', 'm50', 'r357']], ['Metralletas', ['avispa', 'lince', 'vespa', 'vibora', 'mamba', 'tejon']], ['Ametralladoras', ['jabali', 'coloso', 'rino', 'ciclon']], ['Escopetas', ['bisonte', 'toro', 'tornado', 'lanza']], ['Fusiles', ['fenix', 'kraken', 'centauro', 'tigre']], ['Precision', ['ballesta', 'aguila', 'halcon']], ['Granadas', ['frag', 'humo', 'flash', 'fuego', 'mina']], ['Chalecos', ['armor', 'armor2', 'armor3', 'casco', 'escudo']]];
+const TIENDA = [['Pistolas', ['p9', 'r7', 'auto9', 'm50', 'r357']], ['Metralletas', ['avispa', 'lince', 'vespa', 'vibora', 'mamba', 'tejon']], ['Ametralladoras', ['jabali', 'coloso', 'rino', 'ciclon']], ['Escopetas', ['bisonte', 'toro', 'tornado', 'lanza']], ['Fusiles', ['fenix', 'kraken', 'centauro', 'tigre']], ['Precision', ['ballesta', 'aguila', 'halcon']], ['Granadas', ['frag', 'humo', 'flash', 'fuego', 'mina']], ['Accesorios', ['sil', 'mira', 'ampl', 'laser', 'empu']], ['Chalecos', ['armor', 'armor2', 'armor3', 'casco', 'escudo']]];
 const MEJ = { armor: { n: 'Chaleco antibalas', price: 650, ar: 100, niv: 1 }, armor2: { n: 'Chaleco reforzado', price: 1800, ar: 200, niv: 2 }, armor3: { n: 'Chaleco blindado', price: 3500, ar: 300, niv: 3 }, casco: { n: 'Casco', price: 800 } };
 const FRENA = [1, .62, .5, .38];                              // parte del dano que pasa segun el chaleco
 
@@ -443,27 +454,27 @@ const JUG = [nuevoJug(0), nuevoJug(1)]; let nJ = 1, JA = JUG[0], P = JA.P, cam =
 const foco = j => { JA = j; P = j.P; cam = j.cam; }, activos = () => nJ > 1 ? JUG : [JUG[0]], rivales = () => nJ > 1 && JUG[0].player.bando !== JUG[1].player.bando;
 for (const k of ['player', 'kick', 'flash', 'hurt', 'ciego', 'hitm', 'tajo', 'spec', 'center', 'centerT']) Object.defineProperty(G, k, { get: () => JA[k], set: v => { JA[k] = v; }, enumerable: true, configurable: true });
 const oye = (x, z) => G.state === 'menu' || nJ < 2 ? Math.hypot(x - cam.x, z - cam.z) : Math.min(...JUG.map(j => Math.hypot(x - j.cam.x, z - j.cam.z)));      // distancia al jugador mas cercano
-const PARA = () => PORRONDAS() ? 5 : 1, WIN_ROUNDS = 5, FREEZE_T = 20, VIDA = 200, DINERO = 30000, TOPE = 99999, TIEMPOS = [3, 4, 6, 10], EQUIPOS = [[6, 9], [8, 12], [12, 18], [15, 24]];      // rondas para ganar la zona, segundos, vida, dinero, minutos, [aliados contigo, enemigos]
+const PARA = () => PORRONDAS() && !G.mi ? 5 : 1, WIN_ROUNDS = 5, FREEZE_T = 20, VIDA = 200, DINERO = 30000, TOPE = 99999, TIEMPOS = [3, 4, 6, 10], EQUIPOS = [[6, 9], [8, 12], [12, 18], [15, 24]];      // rondas para ganar la zona, segundos, vida, dinero, minutos, [aliados contigo, enemigos]
 
 function mkActor(team, name, isPlayer) {
   return { team, bando: team, name, isPlayer, x: 0, y: 0, z: 0, vy: 0, yaw: 0, pitch: 0, hp: VIDA, armor: 0, chal: 0, casco: false, esc: null, mant: null, alive: true, crouch: false,
-           money: DINERO, prim: null, sec: 'p9', escudo: false, nad: {}, nadSel: null, ciego: 0, tiro: 0, via: null, camY: 0, cur: 'p9', ammo: {}, cool: 0, reload: 0, kills: 0, deaths: 0, dead_t: 0,
+           money: DINERO, prim: null, sec: 'p9', escudo: false, nad: {}, nadSel: null, acc: {}, ciego: 0, tiro: 0, via: null, camY: 0, cur: 'p9', ammo: {}, cool: 0, reload: 0, kills: 0, deaths: 0, dead_t: 0,
            path: [], goal: null, goalT: 0, target: null, react: 0, think: Math.random() * .2, burst: 0, strafe: 0, strafeT: 0,
            alert: 0, alertYaw: 0, prog: 0, stuck: 0, lx: 0, lz: 0, walk: 0, shootT: 0, hold: null };
 }
-function llena(a) { const m = a.ammo[a.cur], w = W[a.cur]; if (m && w.mag && m.mag <= 0) { m.mag = w.mag; m.res = Math.max(0, m.res - w.mag); } }      // un arma vacia sale recargada al volver a ella
-function giveAmmo(a) { for (const k of [a.sec, a.prim]) if (k) a.ammo[k] = { mag: W[k].mag, res: W[k].res }; }
+function llena(a) { const m = a.ammo[a.cur], w = wq(a); if (m && w.mag && m.mag <= 0) { m.mag = w.mag; m.res = Math.max(0, m.res - w.mag); } }      // un arma vacia sale recargada al volver a ella
+function giveAmmo(a) { for (const k of [a.sec, a.prim]) if (k) a.ammo[k] = { mag: wk(a, k).mag, res: W[k].res }; }
 function startMatch(side, sigue) {
   G.paused = false; for (const j of JUG) j.uso = false; $('pausa_m').textContent = '';
   foco(JUG[0]); const v = sigue ? JUG.map(j => j.player) : null; if (!v) G.zona = 1; G.cola = []; nJ = SET.jug ? 2 : 1; document.body.classList.toggle('dos', nJ > 1);
-  if (!sigue) G.modo = (MODOS[SET.modo || 0] || MODOS[0])[0]; const OLA = G.modo === 'oleadas', solos = G.modo === 'ffa' || G.modo === 'carrera'; G.pts = { A: 0, D: 0 }; G.fin = null; CINTA.length = 0; G.actors = []; G.score = { A: 0, D: 0 }; G.round = 0; G.feed = []; if (HD.ok) HD.limpia();
+  if (!ponMision() && !sigue) G.modo = (MODOS[SET.modo || 0] || MODOS[0])[0]; const OLA = G.modo === 'oleadas', solos = G.modo === 'ffa' || G.modo === 'carrera'; G.pts = { A: 0, D: 0 }; G.fin = null; CINTA.length = 0; G.actors = []; G.score = { A: 0, D: 0 }; G.round = 0; G.feed = []; if (HD.ok) HD.limpia();
   const other = side === 'A' ? 'D' : 'A';
   const names = NAMES.slice().sort(() => Math.random() - .5);
   const nom = i => names[i % names.length] + (i >= names.length ? ' II' : '');
-  let [na, ne] = EQUIPOS[SET.equipo] || EQUIPOS[2]; if (nJ > 1 && !SET.j2) na = ne = Math.ceil((na + ne) / 2); if (OLA) { na = Math.max(5, Math.round(na * .6)); ne = 0; } if (solos) na = ne = [6, 8, 10, 12][SET.equipo] || 8; if (G.modo === 'tdm') na = ne = Math.ceil((na + ne) / 2);
+  let [na, ne] = EQUIPOS[SET.equipo] || EQUIPOS[2]; if (nJ > 1 && !SET.j2) na = ne = Math.ceil((na + ne) / 2); if (OLA) { na = Math.max(5, Math.round(na * .6)); ne = 0; } if (solos) na = ne = [6, 8, 10, 12][SET.equipo] || 8; if (G.modo === 'tdm') na = ne = Math.ceil((na + ne) / 2); if (G.mi) { na = 9; ne = OLA ? 0 : G.mi.n + (nJ > 1 ? 3 : 0); }
   for (const j of activos()) {
-    const p = mkActor(j.n && !SET.j2 && !OLA ? other : side, nJ > 1 ? 'Jugador ' + (j.n + 1) : 'Tu', true); p.j = j; j.player = p; j.tienda = false; j.spec = 0; G.actors.push(p); const w = v && v[j.n];
-    if (w) { for (const k of ['prim', 'sec', 'escudo', 'nad', 'nadSel', 'armor', 'chal', 'casco', 'kills', 'deaths']) p[k] = w[k]; p.money = Math.max(DINERO, w.money); }
+    const p = mkActor(j.n && !SET.j2 && !OLA && !G.mi ? other : side, nJ > 1 ? 'Jugador ' + (j.n + 1) : 'Tu', true); p.j = j; j.player = p; j.tienda = false; j.spec = 0; G.actors.push(p); const w = v && v[j.n];
+    if (w) { for (const k of ['prim', 'sec', 'escudo', 'nad', 'nadSel', 'armor', 'chal', 'casco', 'acc', 'kills', 'deaths']) p[k] = w[k]; p.money = Math.max(DINERO, w.money); }
   }
   const van = t => G.actors.filter(a => a.team === t).length, faltan = na - van(side), faltan2 = ne - van(other);
   for (let i = 0; i < faltan; i++) G.actors.push(mkActor(side, nom(i), false));
@@ -480,13 +491,13 @@ function newRound() {
     if (!a.alive) { a.prim = null; a.armor = 0; a.chal = 0; a.casco = false; a.sec = 'p9'; a.escudo = false; a.nad = {}; a.nadSel = null; }
     a.hp = VIDA; a.alive = true; a.crouch = false; a.cool = 0; a.reload = 0; a.path = []; a.goal = null; a.target = null;
     a.prog = 0; a.alert = 0; a.dead_t = 0; a.hold = null; a.rota = 0; a.holdSite = null;
-    if (!a.isPlayer) botBuy(a);
+    if (!a.isPlayer) { botBuy(a); claseRonda(a); } a.revi = 0;
     a.cur = a.prim || a.sec; giveAmmo(a); a.veh = null; a.cubre = null; a.racha = 0; if (a.isPlayer) { a.heliOk = false; a.j.rep = null; }
   }
   const att = G.actors.filter(a => a.team === 'A');
   const c = att[Math.floor(Math.random() * att.length)];
   G.bomb = { state: 'carried', x: 0, z: 0, carrier: c, timer: 0, site: 'A' };
-  preparaModo(); say(PORRONDAS() ? 'RONDA ' + G.round : nModo().toUpperCase() + '\n' + MODOS.find(m => m[0] === G.modo)[2], 3.5);
+  preparaModo(); say(G.mi ? 'MISIÓN ' + (G.camp + 1) + '\n' + G.mi.te : PORRONDAS() ? 'RONDA ' + G.round : nModo().toUpperCase() + '\n' + MODOS.find(m => m[0] === G.modo)[2], G.mi ? 7 : 3.5);
 }
 function botBuy(a) {
   if (!a.prim) {
@@ -525,6 +536,7 @@ function trepa(p) {                                           // sube a cajas y 
 function damage(v, dmg, head, by, wname) {
   if (!v.alive || G.state !== 'live' || v.civil || G.time < (v.inv || 0)) return; if (v.veh && wname !== JEEP) dmg *= .55;
   if (v.cur === 'escudo' && by && by !== v && Math.abs(angDiff(Math.atan2(by.x - v.x, by.z - v.z), v.yaw)) < .95) { dmg *= .12; if (v.isPlayer) snd('click', .8); }
+  if (v.clase === 'escudo' && v.cur !== 'escudo' && by && by !== v && !/Granada|Mina|Barril|Lanza|Jeep/.test(wname) && Math.abs(angDiff(Math.atan2(by.x - v.x, by.z - v.z), v.yaw)) < .85) { dmg *= .2; snd('click', clamp(.7 - oye(v.x, v.z) / 40, 0, .7), v.x, v.z); }
   let d = dmg * (head ? v.casco ? 1.5 : 3 : 1);
   if (v.armor > 0) { d *= FRENA[v.chal || 1]; v.armor = Math.max(0, v.armor - dmg * .5); }
   if (v.isPlayer) { d *= .5; v.j.hurt = 1; snd('hurt', 1); }       // el jugador aguanta el doble
@@ -541,7 +553,7 @@ function damage(v, dmg, head, by, wname) {
   }
 }
 function fire(a, otra) {
-  const w = otra || W[a.cur], am = otra ? { mag: 99 } : a.ammo[a.cur];
+  const w = otra || wq(a), am = otra ? { mag: 99 } : a.ammo[a.cur];
   if (a.cool > 0 || a.reload > 0) return false;
   if (w.melee) return tajo(a, w);
   if (am.mag <= 0) { startReload(a); return false; }
@@ -555,7 +567,7 @@ function fire(a, otra) {
   const n = w.pellets || 1;
   for (let i = 0; i < n; i++) {
     let sp = w.spread;
-    if (a.isPlayer) { const q = a.j.P; if (w.torreta) sp = w.spread; else if (w.scope) sp = q.aim > .8 ? .0015 : .07; else sp *= (q.aim > .5 ? .55 : 1) * (1 + q.moveK * .8); }
+    if (a.isPlayer) { const q = a.j.P; if (w.torreta) sp = w.spread; else if (w.scope) sp = q.aim > .8 ? .0015 : .07; else sp *= (q.aim > .5 ? w.zoom ? .36 : .55 : w.laser ? .9 : 1) * (1 + q.moveK * .8); }
     const yaw = a.yaw + rnd(-sp, sp), pit = a.pitch + rnd(-sp, sp);
     const dx = Math.sin(yaw) * Math.cos(pit), dy = Math.sin(pit), dz = Math.cos(yaw) * Math.cos(pit);
     let best = rayBoxes(ex, ey, ez, dx, dy, dz, 160), obj = golpe, victim = null, head = false;
@@ -568,9 +580,9 @@ function fire(a, otra) {
     const hx = ex + dx * best, hy = ey + dy * best, hz = ez + dz * best;
     G.fx.push({ k: 'tr', x0: ex + dx * .8, y0: ey - .12 + dy * .8, z0: ez + dz * .8, x1: hx, y1: hy, z1: hz, t: .07 });
     if (victim) { damage(victim, w.dmg * (best > 40 ? .8 : 1), head, a, w.n); if (a.isPlayer) a.j.hitm = 1; G.fx.push({ k: 'bl', x0: hx, y0: hy, z0: hz, t: .1 }); }
-    else { G.fx.push({ k: obj ? 'as' : 'sp', x0: hx, y0: hy, z0: hz, t: .18 }); if (i < 2) snd('impacto', clamp(.6 - oye(hx, hz) / 30, 0, .6), hx, hz); if (obj) { danaRot(obj, w.dmg, a); if (a.isPlayer) a.j.hitm = .5; } }
+    else { G.fx.push({ k: obj ? 'as' : 'sp', ma: obj && obj.t, x0: hx, y0: hy, z0: hz, t: .18 }); if (i < 2) snd('impacto', clamp(.6 - oye(hx, hz) / 30, 0, .6), hx, hz); if (obj) { danaRot(obj, w.dmg, a); if (a.isPlayer) a.j.hitm = .5; } }
   }
-  if (a.isPlayer) { a.j.kick += w.kick; a.j.flash = .05; a.j.P.rumble = .12; }
+  if (a.isPlayer) { a.j.kick += w.kick; a.j.flash = w.mudo ? 0 : .05; a.j.P.rumble = .12; }
   if (am.mag <= 0) startReload(a);
   return true;
 }
@@ -627,21 +639,22 @@ function tickNades(dt) {
   for (const m of G.minas) { m.t -= dt; if (m.t <= 0 && G.actors.some(o => o.alive && enem(o, m.by) && Math.hypot(o.x - m.x, o.z - m.z) < 1.5 && Math.abs(o.y - m.y) < 1)) { m.fin = true; estalla(m.x, m.y + .1, m.z, m.by, 125, 5.5, NAD.mina.n); } } G.minas = G.minas.filter(m => !m.fin);
 }
 function startReload(a) {
-  const am = a.ammo[a.cur], w = W[a.cur]; if (am && !a.isPlayer && am.res <= 0) am.res = w.res;
+  const am = a.ammo[a.cur], w = wq(a); if (am && !a.isPlayer && am.res <= 0) am.res = w.res;
   if (!am || a.reload > 0 || am.mag >= w.mag || am.res <= 0) return;
-  a.reload = w.rel; snd('carga1', a.isPlayer ? .8 : clamp(.6 - oye(a.x, a.z) / 18, 0, .6), a.isPlayer ? undefined : a.x, a.z); if (!a.isPlayer && a.target && !a.jefe) { if (Math.random() < .55) buscaCubierta(a, a.target); if (Math.random() < .25) radio(a, 'carga'); }
+  a.reload = w.rel; a.vacia = am.mag <= 0; if (!a.isPlayer) snd('carga1', clamp(.6 - oye(a.x, a.z) / 18, 0, .6), a.x, a.z); if (!a.isPlayer && a.target && !a.jefe) { if (Math.random() < .55) buscaCubierta(a, a.target); if (Math.random() < .25) radio(a, 'carga'); }
 }
 function tickReload(a, dt) {
   a.tiro = Math.max(0, a.tiro - dt); a.cool = Math.max(-.03, a.cool - dt); a.shootT = Math.max(0, a.shootT - dt);
   if (a.reload > 0) {
-    a.reload -= dt;
-    if (a.reload <= 0) { const am = a.ammo[a.cur], t = Math.min(W[a.cur].mag - am.mag, am.res); am.mag += t; am.res -= t; if (a.isPlayer) snd('carga2', .9); }
+    const r0 = 1 - a.reload / wq(a).rel; a.reload -= dt; if (a.isPlayer) { const r1 = 1 - a.reload / wq(a).rel; for (const [q, s, v] of SONREL(a)) if (r0 < q && r1 >= q) snd(s, v); }
+    if (a.reload <= 0) { const am = a.ammo[a.cur], t = Math.min(wq(a).mag - am.mag, am.res); am.mag += t; am.res -= t; }
   }
 }
 
 // ------------------------------------------------------------------ bots
 function botGoal(a) {
   if (a.cubre) { if (G.time < a.cubre.t) return a.cubre.p; a.cubre = null; a.goal = null; }
+  const med = metaMedico(a) || metaOrden(a); if (med) return med;
   if (G.modo !== 'bomba') return metaModo(a);
   const b = G.bomb;
   if (a.team === 'A' && b.state === 'carried') {              // cada grupo entra por una ruta distinta
@@ -657,21 +670,21 @@ function botGoal(a) {
     return a.hold;
   }
   if (b.state === 'planted') return [b.x, b.z, b.y];
-  if (!a.hold) { const k = G.actors.filter(o => o.team === 'D').indexOf(a) % 2 ? 'A' : 'B'; const s = SITES[k]; a.hold = [s[0] + rnd(-5, 5), s[1] + rnd(-3, 6)]; a.holdSite = k; const al = ALTOS[k]; if (al.length && Math.random() < .32) a.hold = al[Math.floor(Math.random() * al.length)].slice(); }
+  if (!a.hold) { const k = G.actors.filter(o => o.team === 'D').indexOf(a) % 2 ? 'A' : 'B'; const s = SITES[k]; a.hold = [s[0] + rnd(-5, 5), s[1] + rnd(-3, 6)]; a.holdSite = k; const al = ALTOS[k]; if (al.length && Math.random() < (a.clase === 'tirador' ? .95 : .32)) a.hold = al[Math.floor(Math.random() * al.length)].slice(); }
   return a.hold;
 }
 const BOMBA = () => Math.round(45 + HX * .3);                  // mapas grandes: mas tiempo para llegar a desactivar
-const FMODO = a => G.modo === 'oleadas' ? (a.team === JUG[0].player.team ? 1.25 : .55 + G.ola * .035) : G.modo === 'rehenes' ? NIV(a) : .85, NIV = a => { if (rivales()) return 1; const m = G.player.team === a.team; const [x, y] = EQUIPOS[SET.equipo] || EQUIPOS[2]; return m ? Math.pow(y / x, FUERZA) : Math.pow(x / y, FUERZA); }, FUERZA = .9;      // el equipo con menos gente punteria mejor
+const FMODO = a => G.modo === 'oleadas' ? (a.team === JUG[0].player.team ? 1.25 : .55 + G.ola * .035) : G.modo === 'rehenes' ? NIV(a) : G.modo === 'mision' ? a.team === 'A' ? 1.15 : .62 + G.camp * .035 : .85, NIV = a => { if (rivales()) return 1; const m = G.player.team === a.team; const [x, y] = G.mi ? [9, G.mi.n || 12] : EQUIPOS[SET.equipo] || EQUIPOS[2]; return m ? Math.pow(y / x, FUERZA) : Math.pow(x / y, FUERZA); }, FUERZA = .9;      // el equipo con menos gente punteria mejor
 function ronda(a, dt, g) {                                     // nadie se queda plantado: los guardias patrullan su zona y el que no encuentra camino busca otro sitio
   if (a.path.length || a.target) { a.qt = 0; if (a.path.length > 3) a.fal = 0; return; }
   a.qt = (a.qt || 0) + dt; const b = G.bomb, cerca = Math.hypot(g[0] - a.x, g[1] - a.z) < 1.8 && Math.abs((g[2] || 0) - a.y) < 1.5;
-  if (cerca) { if (!PORRONDAS() || !a.hold || a.cubre || (a.team === 'D' && b.state === 'planted') || b.carrier === a) return; if (!a.qm) a.qm = rnd(3, 9); if (a.qt < a.qm) return;
+  if (cerca) { if (!PORRONDAS() || !a.hold || a.cubre || a.curaA || conOrden(a) || (a.team === 'D' && b.state === 'planted') || b.carrier === a) return; if (!a.qm) a.qm = rnd(3, 9); if (a.qt < a.qm) return;
     const k = a.holdSite, al = ALTOS[k] || [], s = b.state === 'planted' ? [b.x, b.z] : k ? SITES[k] : a.hold, alto = a.hold[2] > 1; a.qt = 0; a.qm = alto ? rnd(9, 15) : rnd(3.5, 8); a.ronda = true; a.hold = alto && al.length ? al[Math.floor(Math.random() * al.length)].slice() : [s[0] + rnd(-7, 7), s[1] + rnd(-6, 7)]; a.goal = null; return; }
   if (a.qt < 2.5) return; a.qt = 0; a.hold = a.via = a.cubre = a.goal = null; a.metaT = 0; a.fal = (a.fal || 0) + 1;
   if (a.fal > 2) { let q = null, bd = 1e9; for (const p of PUNTOS) { const d = Math.hypot(p[0] - a.x, p[1] - a.z); if (d > 1 && d < bd && Math.abs(p[2] - a.y) < 1) { bd = d; q = p; } } if (q && bd < 9) { a.x = q[0]; a.z = q[1]; } a.fal = 0; }
 }
 function camina(a, dt, sp, gira) {                            // sigue el camino hacia su objetivo
-  const g = botGoal(a); ronda(a, dt, g); if (a.ronda && gira) { if (a.path.length || !a.goal) sp = 2.6; else a.ronda = false; }
+  if (a.clase === 'escudo') sp *= .82; const g = botGoal(a); ronda(a, dt, g); if (a.ronda && gira) { if (a.path.length || !a.goal) sp = 2.6; else a.ronda = false; }
   a.goalT -= dt;
   if (!a.goal || Math.hypot(g[0] - a.goal[0], g[1] - a.goal[1]) > 1.5 || (a.goalT <= 0 && !a.path.length && Math.hypot(g[0] - a.x, g[1] - a.z) > 1.5)) {
     a.goal = [g[0], g[1]]; a.goalT = 2; a.path = findPath(a.x, a.z, g[0], g[1], a.y, g[2] || 0); if (!a.path.length) { a.via = null; if (G.bomb.state !== 'planted') a.hold = null; }
@@ -707,7 +720,7 @@ function botTick(a, dt) {
     const ey = eyeY(a);
     for (const o of foes(a)) {
       const d = Math.hypot(o.x - a.x, o.z - a.z);
-      if (d > (W[a.cur].scope ? 55 : G.time - (G.vivoT || 0) < 9 ? 30 : 42) * VISTA() || d >= bd) continue;
+      if (d > (wq(a).scope ? 55 : G.time - (G.vivoT || 0) < 9 ? 30 : 42) * VISTA() || d >= bd) continue;
       if (o !== a.target && d > 4 && G.time > a.alert && Math.abs(angDiff(Math.atan2(o.x - a.x, o.z - a.z), a.yaw)) > 1.0) continue;
       if (canSee(a.x, ey, a.z, o.x, o.y + 1.1, o.z)) { best = o; bd = d; }
     }
@@ -722,22 +735,22 @@ function botTick(a, dt) {
   if (a.rota > 0) { a.rota -= dt; if (a.rota <= 0) { const s = SITES[a.rotaK]; a.holdSite = a.rotaK; a.hold = [s[0] + rnd(-5, 5), s[1] + rnd(-2, 6)]; a.goal = null; a.rota = 0; } }
   const b = G.bomb;
   let moving = false;
-  if (a.target && a.target.alive && W[a.cur].melee) {         // con cuchillo: corre hacia el rival y solo hiere de cerca
-    const t = a.target, d = Math.hypot(t.x - a.x, t.z - a.z), w = W[a.cur]; a.prog = 0; a.crouch = false; a.ronda = false; a.yaw += clamp(angDiff(Math.atan2(t.x - a.x, t.z - a.z), a.yaw), -9 * dt, 9 * dt);
+  if (a.target && a.target.alive && wq(a).melee) {         // con cuchillo: corre hacia el rival y solo hiere de cerca
+    const t = a.target, d = Math.hypot(t.x - a.x, t.z - a.z), w = wq(a); a.prog = 0; a.crouch = false; a.ronda = false; a.yaw += clamp(angDiff(Math.atan2(t.x - a.x, t.z - a.z), a.yaw), -9 * dt, 9 * dt);
     if (d > 1.5 || Math.abs(t.y - a.y) > 1.2) { a.metaT = G.time + 1; a.hold = [t.x, t.z, t.y]; a.cubre = null; camina(a, dt, 5.6, true); if (a.esc) return; } else if (a.cool <= 0) { a.cool = w.rate + .35; a.shootT = .08; damage(t, w.dmg, false, a, w.n); snd('click', .5, a.x, a.z); }
   } else if (a.target && a.target.alive) {
     const t = a.target, want = Math.atan2(t.x - a.x, t.z - a.z);
     a.yaw += clamp(angDiff(want, a.yaw), -9 * dt, 9 * dt);
     a.prog = 0; if (G.defuser === a) G.defuser = null;
-    if (a.nad.frag > 0 && a.react > 0 && Math.random() < dt * .8) { const d = Math.hypot(t.x - a.x, t.z - a.z); if (d > 9 && d < 24) { a.nad.frag = 0; a.cool = .6; const y = a.yaw; a.yaw = want; radio(a, 'gran'); nuevaNade(a, 'frag', 15.5, .5 * Math.asin(clamp(14 * d * .8 / 240, 0, 1)) - .06); a.yaw = y; } }
-    const prisa = a.cubre ? true : G.modo !== 'bomba' ? G.modo === 'oleadas' && a.team !== JUG[0].player.team && Math.hypot(t.x - a.x, t.z - a.z) > 16 : a.team === 'D' ? b.state === 'planted' && Math.hypot(a.x - b.x, a.z - b.z) > 7 : b.state !== 'planted' && G.t < 70;      // no hay tiempo: avanza disparando
+    if (a.nad.frag > 0 && (a.react > 0 && Math.random() < dt * .8 || a.clase === 'granadero' && Math.random() < dt * .5) && G.time > (a.frT || 0)) { const d = Math.hypot(t.x - a.x, t.z - a.z); if (d > 9 && d < 24) { a.nad.frag--; a.frT = G.time + 5; a.cool = .6; const y = a.yaw; a.yaw = want; radio(a, 'gran'); nuevaNade(a, 'frag', 15.5, .5 * Math.asin(clamp(14 * d * .8 / 240, 0, 1)) - .06); a.yaw = y; } }
+    const prisa = a.cubre || a.ordP && conOrden(a) && conOrden(a).k === 'sigue' && Math.hypot(conOrden(a).by.x - a.x, conOrden(a).by.z - a.z) > 13 ? true : G.modo !== 'bomba' ? G.modo === 'oleadas' && a.team !== JUG[0].player.team && Math.hypot(t.x - a.x, t.z - a.z) > 16 : a.team === 'D' ? b.state === 'planted' && Math.hypot(a.x - b.x, a.z - b.z) > 7 : b.state !== 'planted' && G.t < 70;      // no hay tiempo: avanza disparando
     if (prisa) { a.crouch = false; a.strafe = 0; camina(a, dt, 3.6, false); if (a.esc) return; }
     a.strafeT -= dt;
     if (!prisa && a.strafeT <= 0) { a.strafe = [-1, 0, 1][Math.floor(Math.random() * 3)]; a.strafeT = rnd(.4, 1); a.crouch = a.strafe === 0 && Math.random() < .4; }
     if (a.strafe) { moveActor(a, -Math.cos(a.yaw) * a.strafe * 2.4 * dt, Math.sin(a.yaw) * a.strafe * 2.4 * dt); moving = true; }
     a.react -= dt;
     if (a.react <= 0 && a.cool <= 0 && a.reload <= 0 && Math.abs(angDiff(want, a.yaw)) < .25) {
-      const w = W[a.cur], am = a.ammo[a.cur];
+      const w = wq(a), am = a.ammo[a.cur];
       if (am.mag <= 0) startReload(a);
       else {
         am.mag--; a.cool = w.rate + (w.auto ? 0 : rnd(.08, .3)); a.shootT = .08; a.burst++;
@@ -762,7 +775,7 @@ function botTick(a, dt) {
     a.crouch = false;
     if (G.time < a.alert && !a.path.length) a.yaw += clamp(angDiff(a.alertYaw, a.yaw), -6 * dt, 6 * dt);
     else if (a.team === 'D' && !a.path.length && a.hold && b.state !== 'planted') { a.yaw += clamp(angDiff(miraA(a) + Math.sin(G.time * 1.3 + a.hold[0] * 3) * .35, a.yaw), -3 * dt, 3 * dt); }
-    const am = a.ammo[a.cur]; if (am.mag < W[a.cur].mag * .4) startReload(a);
+    const am = a.ammo[a.cur]; if (am.mag < wq(a).mag * .4) startReload(a);
     // objetivos con la bomba
     if (a.team === 'A' && b.carrier === a && b.state === 'carried' && inSite(a.x, a.z) === G.plan && G.state === 'live') {
       a.path = []; a.prog += dt;
@@ -786,7 +799,7 @@ function plant(a) {
 function defuse(a) { a.prog = 0; a.money += 300; if (a.isPlayer) { xp(30); logra('bomba', 1); } G.bomb.state = 'defused'; endRound('D', 'Bomba desactivada'); }
 function endRound(win, why) {
   if (G.state !== 'live') return;
-  G.state = 'post'; G.phase = 4.5; G.score[win]++; G.gano = win; if (activos().some(j => j.player.team === win)) xp(25); G.defuser = null;
+  G.state = 'post'; G.phase = 4.5; G.score[win]++; G.gano = win; G.razon = why; if (activos().some(j => j.player.team === win)) xp(25); G.defuser = null;
   for (const a of G.actors) a.money = Math.min(TOPE, a.money + (a.team === win ? 3000 : 2400));
   for (const j of activos()) say((win === j.player.team ? 'RONDA GANADA' : 'RONDA PERDIDA') + '\n' + why, 4, j.player);
 }
@@ -853,8 +866,9 @@ function showMenu(id) {
 }
 const botones = () => [...curMenu.querySelectorAll('button')].filter(b => b.style.display !== 'none');
 function pintaTienda(din, cols, p) {
-  din.textContent = 'Tienes $' + p.money + '   -   Arma principal: ' + (p.prim ? W[p.prim].n : 'ninguna') + '   -   Pistola: ' + W[p.sec].n;
-  for (const b of cols.querySelectorAll('button')) {
+  din.textContent = 'Tienes $' + p.money + '   -   Arma principal: ' + (p.prim ? W[p.prim].n : 'ninguna') + '   -   Pistola: ' + W[p.sec].n + '   -   Accesorios para: ' + W[deAcc(p)].n;
+  const da = deAcc(p); for (const b of cols.querySelectorAll('button')) {
+    if (ACC[b.dataset.act.slice(2)]) { const c = b.dataset.act.slice(2), si = cabeAcc(c, da), ya = si && p.acc[da] && p.acc[da][c]; b.innerHTML = ACC[c].n + '<br>' + (!si ? 'no le queda' : ya ? 'PUESTO (quitar)' : '$' + ACC[c].price); b.classList.toggle('no', !si || (!ya && p.money < ACC[c].price)); b.classList.toggle('ya', !!ya); continue; }
     const k = b.dataset.act.slice(2), it = MEJ[k] || W[k] || NAD[k], ya = k === 'casco' ? p.casco : MEJ[k] ? p.chal >= MEJ[k].niv && p.armor >= MEJ[k].ar : k === 'escudo' ? p.escudo : NAD[k] ? (p.nad[k] || 0) >= NAD[k].max : p.prim === k || p.sec === k;
     b.innerHTML = it.n + (NAD[k] && p.nad[k] ? ' x' + p.nad[k] : '') + '<br>' + (ya ? 'LO TIENES' : '$' + it.price); b.classList.toggle('no', !ya && p.money < it.price); b.classList.toggle('ya', !!ya);
   }
@@ -886,7 +900,7 @@ function refreshMenu() {
   for (const b of document.querySelectorAll('[data-act=equipo]')) { const [x, y] = EQUIPOS[SET.equipo], m = Math.ceil((x + y) / 2); b.textContent = SET.jug && !SET.j2 ? 'Soldados: ' + m + ' contra ' + m : 'Soldados: ' + x + ' contra ' + y + ' enemigos'; }
   for (const b of document.querySelectorAll('[data-act=tiem]')) b.textContent = 'Tiempo por ronda: ' + TIEMPOS[SET.tiem] + ' minutos';
   for (const b of document.querySelectorAll('[data-act=mapa]')) { b.textContent = 'Zona de inicio: ' + (MAPAS.find(m => m[0] === (SET.mapa || 'mercado')) || MAPAS[1])[1] + (HD.cargando ? '  (cargando...)' : ''); b.style.display = HD.ok ? '' : 'none'; }
-  pintaZona(); if (!curMenu) return;
+  pintaZona(); pintaCamp(); if (!curMenu) return;
   const bs = botones();
   bs.forEach((b, i) => b.classList.toggle('sel', i === menuI));
 }
@@ -900,7 +914,8 @@ const sigMapa = k => MAPAS[(MAPAS.findIndex(m => m[0] === MAPA) + (k === -1 ? 0 
 function act(name) {
   audioOn();
   const p = G.player;
-  if (name === 'playA' || name === 'playD') { if (HD.cargando) HD.luego = name; else startMatch(name === 'playA' ? 'A' : 'D'); }
+  if (name === 'camp' || name.startsWith('c_') && name !== 'c_otra') actCamp(name); else if (name === 'c_otra') otraMision(1);
+  else if (name === 'playA' || name === 'playD') { G.camp = -1; if (HD.cargando) HD.luego = name; else startMatch(name === 'playA' ? 'A' : 'D'); }
   else if (name === 'mapa') { const i = MAPAS.findIndex(m => m[0] === (SET.mapa || 'mercado')); SET.mapa = MAPAS[(i + 1) % MAPAS.length][0]; saveSet(); cambiaMapa(); }
   else if (name === 'equipo') { SET.equipo = (SET.equipo + 1) % EQUIPOS.length; saveSet(); }
   else if (name === 'mando') { showMenu('m_mando'); pintaMando(); }
@@ -923,16 +938,17 @@ function act(name) {
   else if (name === 'repara') { try { localStorage.removeItem('ft_lig'); } catch (e) {} location.reload(); }
   else if (name === 'full') { try { const r = document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
   else if (name === 'resume') { G.paused = false; showMenu(null); }
-  else if (name === 'quit') { if (HD.cargando) HD.luego = null; foco(JUG[0]); for (const j of JUG) j.tienda = false; document.body.classList.remove('dos'); G.state = 'menu'; G.paused = false; showMenu('m_main'); }
+  else if (name === 'quit') { G.camp = -1; G.mi = null; G.obj = []; if (HD.cargando) HD.luego = null; foco(JUG[0]); for (const j of JUG) j.tienda = false; document.body.classList.remove('dos'); G.state = 'menu'; G.paused = false; showMenu('m_main'); }
   else if (name === 'otra') otraZona(1);
   else if (name === 'again') { if (HD.cargando) return; if (HD.ok && ZE && ZE !== MAPA) { SET.mapa = ZE; saveSet(); HD.luego = 'again'; cambiaMapa(); refreshMenu(); } else { foco(JUG[0]); startMatch(G.player.team); } }
   else if (name === 'b_close') { if (nJ > 1) JA.tienda = false; else showMenu(null); }
+  else if (ACC[name.slice(2)] && name[0] === 'b') compraAcc(p, name.slice(2));
   else if (MEJ[name.slice(2)] && name[0] === 'b') { const k = name.slice(2), q = MEJ[k]; if (p.money >= q.price && (k === 'casco' ? !p.casco : p.armor < q.ar)) { p.money -= q.price; if (k === 'casco') p.casco = true; else { p.armor = q.ar; p.chal = q.niv; } snd('click', 1); } }
   else if (name.startsWith('b_')) {
     const k = name.slice(2);
     if (NAD[k]) { if ((p.nad[k] || 0) < NAD[k].max && p.money >= NAD[k].price) { p.money -= NAD[k].price; p.nad[k] = (p.nad[k] || 0) + 1; p.nadSel = p.nadSel || k; snd('click', 1); } }
     else if (k === 'escudo') { if (!p.escudo && p.money >= W[k].price) { p.money -= W[k].price; p.escudo = true; snd('click', 1); } }
-    else if (p.prim !== k && p.sec !== k && p.money >= W[k].price) { p.money -= W[k].price; if (W[k].tipo === 'pistol') p.sec = k; else p.prim = k; p.cur = k; p.reload = 0; p.ammo[k] = { mag: W[k].mag, res: W[k].res }; snd('click', 1); }
+    else if (p.prim !== k && p.sec !== k && p.money >= W[k].price) { p.money -= W[k].price; if (W[k].tipo === 'pistol') p.sec = k; else p.prim = k; p.cur = k; p.reload = 0; p.ammo[k] = { mag: wk(p, k).mag, res: W[k].res }; snd('click', 1); }
   }
   refreshMenu();
 }
@@ -960,6 +976,7 @@ function menuInput(pad, dt) {
     const cols = [...$('cols').children].map(d => [...d.querySelectorAll('button')]), b = bs[menuI]; let ci = cols.findIndex(q => q.includes(b)), f = ci < 0 ? 0 : cols[ci].indexOf(b);
     ci = ci < 0 ? 0 : (ci + lat + cols.length) % cols.length; menuI = [...bs].indexOf(cols[ci][Math.min(f, cols[ci].length - 1)]); refreshMenu(); snd('click', .3);
   } else if (lat && bs[menuI] && bs[menuI].dataset.act === 'otra') { otraZona(lat); snd('click', .3);
+  } else if (lat && bs[menuI] && bs[menuI].dataset.act === 'c_otra') { otraMision(lat); snd('click', .3);
   } else if ((lat || dir) && curMenu.id === 'm_main') {        // rejilla: se va al boton mas cercano en esa direccion
     const R = [...bs].map(b => b.getBoundingClientRect()), q = R[menuI], X = r => (r.left + r.right) / 2, Y = r => (r.top + r.bottom) / 2; let m = 1e9, k = -1;
     R.forEach((r, i) => { const a = lat ? (X(r) - X(q)) * lat : (Y(r) - Y(q)) * dir, o = lat ? Math.abs(Y(r) - Y(q)) : Math.max(0, Math.abs(X(r) - X(q)) - q.width / 4); if (a > 4 && (!lat || o < 4)) { const d = a * 3 + o; if (d < m) { m = d; k = i; } } });
@@ -968,7 +985,7 @@ function menuInput(pad, dt) {
   if (pad.e[0] || press.Enter || press.Space) act(bs[menuI].dataset.act);
   else if (pad.e[1] || pad.e[9] || press.Escape) {
     if (curMenu.id === 'm_buy') showMenu(null); else if (curMenu.id === 'm_pro' || curMenu.id === 'm_mando') showMenu('m_main'); else if (curMenu.id === 'm_main' && pad.e[1]) sal('portal');
-    else if (curMenu.id === 'm_pause') act('resume');
+    else if (curMenu.id === 'm_pause') act('resume'); else if (curMenu.id === 'm_camp') act('quit');
   }
 }
 
@@ -982,12 +999,12 @@ function playerTick(pad, dt, t) {                              // t: este jugado
   if ((pad.e[12] || pr.KeyB) && p.alive && puedeComprar(p)) { if (nJ > 1) { JA.tienda = true; pintaTienda2(JA); } else showMenu('m_buy'); return; }
   if (!p.alive) { if (pad.e[0] || pr.Mouse0 || pr.Space) { if (JA.rep) JA.rep = null; else G.spec++; } return; }
   tickReload(p, dt);
-  if ((pad.e[13] || pr.KeyV) && p.heliOk) llamaHeli(p);
+  if ((pad.e[13] || pr.KeyV) && p.heliOk) llamaHeli(p); else if (pad.e[13] || pr.KeyN) manda(p, 'ata'); if (pad.e[14] || pr.KeyZ) manda(p, 'sigue'); if (pad.e[15] || pr.KeyX) manda(p, 'cuida');
   if (p.veh) { P.aim = 0; P.moveK = 0; P.useKind = null; conduce(p, pad, dt, t); return; }
   // mirar
   const aimIn = Math.max(pad.lt, t && maim ? 1 : 0);
   P.aim += (aimIn - P.aim) * Math.min(1, dt * 12);
-  const scoped = W[p.cur].scope && P.aim > .8;
+  const scoped = wq(p).scope && P.aim > .8;
   let slow = 1;
   if (pad.on && (pad.rx || pad.ry)) {             // ayuda al apuntar con mando: frena al pasar sobre un rival
     for (const o of foes(p)) {
@@ -996,7 +1013,7 @@ function playerTick(pad, dt, t) {                              // t: este jugado
       if (da < .07 + .5 / Math.max(2, d) && dp < .12 + .6 / Math.max(2, d) && canSee(p.x, eyeY(p), p.z, o.x, o.y + 1.2, o.z)) { slow = .45; break; }
     }
   }
-  const sens = SENS[SET.sens] * (scoped ? .28 : 1 - P.aim * .4);
+  const sens = SENS[SET.sens] * (scoped ? .28 : 1 - P.aim * (wq(p).zoom ? .62 : .4));
   const cx = pad.rx * Math.abs(pad.rx), cy = pad.ry * Math.abs(pad.ry);
   p.yaw -= cx * 3.4 * sens * slow * dt + (t ? mdx : 0) * .0022 * sens;
   p.pitch = clamp(p.pitch - cy * 2.3 * sens * slow * dt - (t ? mdy : 0) * .0022 * sens, -1.35, 1.35);
@@ -1012,13 +1029,14 @@ function playerTick(pad, dt, t) {                              // t: este jugado
   if (G.state === 'live') {
     if (p.team === 'A' && b.carrier === p && inSite(p.x, p.z)) useKind = 'plant';
     if (p.team === 'D' && b.state === 'planted' && Math.hypot(p.x - b.x, p.z - b.z) < 1.9 && Math.abs(p.y - b.y) < 1.5) useKind = 'defuse';
+    if (G.obj.length && objCerca(p)) useKind = 'sab';
   }
   P.useKind = useKind;
   const busy = useKind && using && p.prog > .25;
   if (useKind && using) {
     p.prog += dt;
     if (useKind === 'plant' && p.prog >= 3) plant(p);
-    if (useKind === 'defuse' && p.prog >= 5) defuse(p);
+    if (useKind === 'defuse' && p.prog >= 5) defuse(p); if (useKind === 'sab' && p.prog >= 3) sabotea(p);
   } else p.prog = 0;
   // con X: subir al jeep, abrir puertas, llevar rehenes; manteniendolo, tomar el arma del suelo
   P.cerca = null; const tocaX = pad.e[2] || pr.KeyE; let usoX = false;
@@ -1028,7 +1046,7 @@ function playerTick(pad, dt, t) {                              // t: este jugado
     else if (q) { P.cerca = ['Manten X para tomar: ' + W[q.k].n + (q.m + q.r ? '  (' + (q.m + q.r) + ' balas)' : ''), q]; if (using) { p.tomaT = (p.tomaT || 0) + dt; if (p.tomaT > .35) { tomaArma(p, q); p.tomaT = -9; } } else p.tomaT = 0; }
     else if (d) { P.cerca = ['X: ' + (d.va > .5 ? 'cerrar' : 'abrir') + ' la puerta']; if (tocaX) { mueve(d, p); usoX = true; } }
     if (!using) p.tomaT = 0; }
-  const sp = (p.crouch ? 2.3 : 5.2 * W[p.cur].v / 5.7) * (P.aim > .5 ? .6 : 1);
+  const sp = (p.crouch ? 2.3 : 5.2 * wq(p).v / 5.7) * (P.aim > .5 ? .6 : 1);
   P.moveK = can && !busy ? Math.min(1, L) : 0;
   let vx = 0, vz = 0; if (can && !busy && L > .01 && !p.mant) { const f = [Math.sin(p.yaw), Math.cos(p.yaw)], r = [-Math.cos(p.yaw), Math.sin(p.yaw)]; vx = (f[0] * iz + r[0] * ix) * sp; vz = (f[1] * iz + r[1] * ix) * sp; }
   const es = can && !p.mant ? escalaEn(p) : null; let sube = false;
@@ -1057,7 +1075,7 @@ function playerTick(pad, dt, t) {                              // t: este jugado
   if ((pad.e[5] || pr.KeyG) && p.nadSel && can && !busy && G.state === 'live') usaNade(p, p.nadSel);
   if (pad.e[2] || pr.KeyR) { if (!useKind && !usoX) startReload(p); }
   const trig = pad.rt > .35 || (t && mfire);
-  if (trig && can && !busy && G.state !== 'post') { if (W[p.cur].auto || !P.fire) fire(p); }
+  if (trig && can && !busy && G.state !== 'post') { if (wq(p).auto || !P.fire) fire(p); }
   P.fire = trig;
 }
 
@@ -1141,13 +1159,13 @@ try { LIG = Math.max(BASE, Math.min(3, +localStorage.getItem('ft_lig') || 0)); }
 function rescata() {                                          // guarda la partida, baja un nivel los graficos y vuelve a empezar la ronda
   if (recarga) return; recarga = true; const p = JUG[0].player;
   try { if (HD.ult) { SET.qual = 2; saveSet(); } else localStorage.setItem('ft_lig', Math.min(3, LIG + 1));      // si Ultra es demasiado para el aparato, vuelve a Alta
-    if (p && G.state !== 'menu') { const o = { modo: G.modo, ola: G.ola, team: p.team, zona: G.zona, score: G.score, round: G.round, mapa: MAPA, p: activos().map(j => { const c = {}; for (const k of ['prim', 'sec', 'escudo', 'nad', 'nadSel', 'armor', 'chal', 'casco', 'kills', 'deaths', 'money']) c[k] = j.player[k]; return c; }) }; sessionStorage.setItem('ft_sigue', JSON.stringify(o)); if (HD.ok) { SET.mapa = MAPA; saveSet(); } }
+    if (p && G.state !== 'menu') { const o = { camp: G.camp, modo: G.modo, ola: G.ola, team: p.team, zona: G.zona, score: G.score, round: G.round, mapa: MAPA, p: activos().map(j => { const c = {}; for (const k of ['prim', 'sec', 'escudo', 'nad', 'nadSel', 'armor', 'chal', 'casco', 'acc', 'kills', 'deaths', 'money']) c[k] = j.player[k]; return c; }) }; sessionStorage.setItem('ft_sigue', JSON.stringify(o)); if (HD.ok) { SET.mapa = MAPA; saveSet(); } }
   } catch (e) {}
   document.body.insertAdjacentHTML('beforeend', '<div class="menu" style="display:flex;z-index:99"><h2>Ajustando los graficos...</h2></div>'); setTimeout(() => location.reload(), 700);
 }
 function reanuda() {
   let o = null; try { o = JSON.parse(sessionStorage.getItem('ft_sigue')); sessionStorage.removeItem('ft_sigue'); } catch (e) {}
-  if (!o || !o.p) return; const im = MODOS.findIndex(m => m[0] === o.modo), sm = SET.modo; if (im >= 0) SET.modo = im; startMatch(o.team); SET.modo = sm; if (o.ola) G.ola = Math.max(0, o.ola - 1); G.zona = o.zona; G.score = o.score; G.round = o.round; for (const j of activos()) { const p = j.player; Object.assign(p, [].concat(o.p)[j.n]); p.cur = p.prim || p.sec; giveAmmo(p); } say('Graficos ajustados, sigue la partida', 3);
+  if (!o || !o.p) return; const im = MODOS.findIndex(m => m[0] === o.modo), sm = SET.modo; if (im >= 0) SET.modo = im; G.camp = o.camp >= 0 ? o.camp : -1; startMatch(o.team); SET.modo = sm; if (o.ola) G.ola = Math.max(0, o.ola - 1); G.zona = o.zona; G.score = o.score; G.round = o.round; for (const j of activos()) { const p = j.player; Object.assign(p, [].concat(o.p)[j.n]); p.cur = p.prim || p.sec; giveAmmo(p); } say('Graficos ajustados, sigue la partida', 3);
 }
 let negroT = 0, negros = 0; function vigila(ahora) {          // pantalla negra durante la partida: algo fallo al dibujar
   if (!HD.ok || recarga || G.state === 'menu' || G.paused || ahora - negroT < 2000) return; negroT = ahora; const q = new Uint8Array(4); let m = 0;
@@ -1260,9 +1278,9 @@ function vista(nv, x0, an) {
   } else if (p.alive && p.veh) {
     const v = p.veh, y = 2.55, bx = -Math.sin(p.yaw) * Math.cos(p.pitch), by = -Math.sin(p.pitch) * .8 + .12, bz = -Math.cos(p.yaw) * Math.cos(p.pitch); TRANS = true; const l = Math.max(.6, rayBoxes(v.x, y, v.z, bx, by, bz, 5.6) - .35); TRANS = false; cam.x = v.x + bx * l; cam.y = y + by * l; cam.z = v.z + bz * l; cam.yaw = p.yaw; cam.pitch = p.pitch + G.kick * .4; cam.fov = nJ > 1 ? 1.4 : 1.25;
   } else if (p.alive) {
-    scoped = W[p.cur].scope && P.aim > .8;
+    scoped = wq(p).scope && P.aim > .8;
     cam.x = p.x; cam.z = p.z; cam.y = eyeY(p) - p.y + p.camY + Math.sin(p.walk) * .02 * P.moveK; cam.yaw = p.yaw; cam.pitch = p.pitch + G.kick;
-    cam.fov = scoped ? .35 : (nJ > 1 ? 1.4 : 1.25) - P.aim * .3;
+    cam.fov = scoped ? .35 : (nJ > 1 ? 1.4 : 1.25) - P.aim * (wq(p).zoom ? .74 : .3);
   } else {
     const mates = G.actors.filter(a => a.alive && !a.civil && (a.bando === p.bando || (JA.rep || RENACE()) && a === JA.quien)), m = mates.length ? mates[G.spec % mates.length] : null;
     if (m) { cam.yaw = m.yaw; cam.pitch = -.25; cam.x = m.x - Math.sin(m.yaw) * 3; cam.z = m.z - Math.cos(m.yaw) * 3; cam.y = m.y + 2.6;
@@ -1303,7 +1321,7 @@ function vista(nv, x0, an) {
     if (p.alive && !scoped) {
       gl.clear(gl.DEPTH_BUFFER_BIT);
       const camM = new Float32Array([s[0], s[1], s[2], 0, u[0], u[1], u[2], 0, -f[0], -f[1], -f[2], 0, e[0], e[1], e[2], 1]);
-      const rl = p.reload > 0 ? Math.sin(Math.min(1, (W[p.cur].rel - p.reload) / W[p.cur].rel) * Math.PI) : 0;
+      const rl = p.reload > 0 ? Math.sin(Math.min(1, (wq(p).rel - p.reload) / wq(p).rel) * Math.PI) : 0;
       const ax = .24 - P.aim * .2, ay = -.2 + P.aim * .06 - rl * .16 + Math.sin(p.walk) * .008 * P.moveK, az = -.5 + G.kick * 1.6;
       const long = p.cur !== 'p9', vm = (x, y, z, sx, sy, sz, c, glow) => cube(mMul(camM, mTRS(ax + x, ay + y, az + z, 0, rl * .7, sx, sy, sz)), c[0], c[1], c[2], glow);
       const metal = [.16, .17, .19], wood = p.cur === 'fenix' ? [.5, .32, .16] : [.24, .26, .28];
@@ -1371,17 +1389,21 @@ void main() {
   vec3 N = dot(vN, vN) < .01 ? normalize(cross(dFdx(vW), dFdy(vW)) + vec3(0., 1e-7, 0.)) : normalize(vN), E = uEye - vW; float d = length(E); vec3 V = E / d; if (dot(N, V) < 0. && uMode != 3) N = -N;
   vec3 G = N, al = lin(vC.rgb), luz3 = vec3(0.); float ao = 1., bump = 0., h = 0., al4 = 1., m = 0., som_ = 1., reb = 0., ru = .8, met = 0., f0 = .04, piel = 0.; float cer = 1. - smoothstep(1., 5., d);
   if (uMode == 1) {                                         // 1 ladrillo, 2 adoquin, 3 chapa, 4 madera, 5 muro liso, 6 suelo, 7 nieve, 0 carteles y manchas
-    vec4 t = texture(uT, vU); if (t.a * vC.a < .02) discard; al4 = t.a * vC.a; vec3 tl = t.rgb; vec4 no = texture(uNo, vW.xz * .055 + vW.y * vec2(.035, .065));
+    vec4 t = texture(uT, vU); if (t.a * vC.a < .02) discard; al4 = t.a * vC.a; vec2 uq = vU; vec3 tl = t.rgb; vec4 no = texture(uNo, vW.xz * .055 + vW.y * vec2(.035, .065));
     vec3 px = dFdx(vW), py = dFdy(vW); vec2 ux = dFdx(vU), uy = dFdy(vU);
+    if (uMt > 0) {                                           // caras con la foto estirada (cantos y tejados): se vuelve a poner a su tamano
+      vec3 e1 = cross(py, G), e2 = cross(G, px); float de = abs(dot(px, e1)) + 1e-12, d1 = length(e1 * ux.x + e2 * uy.x) / de, d2 = length(e1 * ux.y + e2 * uy.y) / de, hi = max(d1, d2);
+      if (min(d1, d2) < hi * .22) { vec3 q = abs(G); uq = (q.y > .6 ? vW.xz : q.x > q.z ? vW.zy : vW.xy) * clamp(hi, .18, .9); ux = dFdx(uq); uy = dFdy(uq); t = texture(uT, uq); tl = t.rgb; }
+    }
     if (uMt > 0) {
-      vec3 nm = texture(uNm, vU).rgb; ru = nm.b; vec2 q = (nm.rg - .5) * 2.; float mu = uMt == 3 ? 1.1 : uMt == 7 ? .8 : 1.35; q *= mu;
+      vec3 nm = texture(uNm, uq).rgb; ru = nm.b; vec2 q = (nm.rg - .5) * 2.; float mu = uMt == 3 ? 1.1 : uMt == 7 ? .8 : 1.35; q *= mu;
       vec3 p1 = cross(py, G), p2 = cross(G, px), T_ = p1 * ux.x + p2 * uy.x, B_ = p1 * ux.y + p2 * uy.y; float im = inversesqrt(max(dot(T_, T_), dot(B_, B_)) + 1e-20) * sign(dot(px, p1) + 1e-30); N = normalize(G + (T_ * q.x + B_ * q.y) * im); if (dot(N, V) < .02) N = normalize(N + V * (.02 - dot(N, V)));
       float hueco = clamp(1. - dot(q, q) * .55, .40, 1.); tl *= hueco;
-      if (uMt >= 5) { vec2 u2 = mat2(.24, .13, -.13, .24) * vU + .37; vec3 t2 = texture(uT, u2).rgb; tl *= pow(clamp(t2 / .72, .35, 1.4), vec3(uMt == 7 ? .3 : .75)); tl *= .96; }
+      if (uMt >= 5) { vec2 u2 = mat2(.24, .13, -.13, .24) * uq + .37; vec3 t2 = texture(uT, u2).rgb; tl *= pow(clamp(t2 / .72, .35, 1.4), vec3(uMt == 7 ? .3 : .75)); tl *= .96; }
       if (uMt == 3) { met = clamp(1.2 - ru * 1.4, 0., .7) * .35; f0 = .05; }
     }
     if (uMt > 0) {                                           // de cerca aparece un segundo grano mas fino; de lejos el tono cambia por zonas y no se nota la repeticion
-      if (d < 9.) { vec4 g4 = texture(uNo, vU * 7.3), g5 = texture(uNo, vU * 19. + .3); float fi = (g4.g * .55 + g5.g * .45 - .5) * (1. - smoothstep(3., 9., d)); tl *= 1. + fi * (uMt == 7 ? .35 : uMt == 3 ? .5 : .95); ru = clamp(ru + fi * .25, .05, 1.); h = fi; bump = uMt == 3 ? .0012 : .0042; }
+      if (d < 9.) { vec4 g4 = texture(uNo, uq * 7.3), g5 = texture(uNo, uq * 19. + .3); float fi = (g4.g * .55 + g5.g * .45 - .5) * (1. - smoothstep(3., 9., d)); tl *= 1. + fi * (uMt == 7 ? .35 : uMt == 3 ? .5 : .95); ru = clamp(ru + fi * .25, .05, 1.); h = fi; bump = uMt == 3 ? .0012 : .0042; }
       float zo = texture(uNo, (vW.xz + vW.y * .7) * .017 + .4).r; if (uMt != 7) tl *= mix(vec3(1.05, .97, .87), vec3(.92, 1., 1.06), smoothstep(.36, .64, zo)); if (uMt == 2) { tl *= .80; tl = mix(vec3(dot(tl, vec3(.3, .6, .1))), tl, .82); }
     }
     al *= tl; al *= .74 + .52 * no.r; float gr = dot(al, vec3(.3, .6, .1)); al = mix(vec3(gr), al, .88);
@@ -1500,6 +1522,7 @@ void main() { vec2 p = u.xy; float r = length(p), a;
   if (u.z < .5) a = smoothstep(1., .1, r) * smoothstep(.15, .7, texture(uNo, p * .22 + c.xy).r + .55 * (1. - r));
   else if (u.z < 1.5) { float n = texture(uNo, vec2(atan(p.y, p.x) * .8, .3) + c.zz).g; a = pow(max(0., 1. - r / (.35 + .75 * n)), 1.6) + .6 * smoothstep(.4, 0., r); }
   else if (u.z < 2.5) a = smoothstep(1., .0, abs(p.y)) * smoothstep(1., .7, abs(p.x));
+  else if (u.z > 3.5) { float n = texture(uNo, p * .16 + fract(c.xy * 37.)).r, m = texture(uNo, p * .55 + .3).g, e = r + (n - .5) * .9; a = smoothstep(.86, .78, e); float h = smoothstep(.70, .30, e + (m - .5) * .5); vec3 q = c.rgb * (.55 + .75 * m) * mix(1., .16, h) * (1. - .45 * smoothstep(-.1, .7, p.y) * smoothstep(.35, .75, e)); q *= 1. + .5 * smoothstep(-.2, -.7, p.y) * smoothstep(.45, .75, e); o = vec4(q * a, a); return; }      // hueco en la pared
   else a = smoothstep(1., .55, r + .4 * texture(uNo, p * .15 + c.xy).g - .2);
   o = u.z > .5 && u.z < 2.5 ? vec4(c.rgb * a * c.a, 0.) : vec4(c.rgb * a * c.a, a * c.a); }`;
   const FB = `#version 300 es
@@ -1532,14 +1555,28 @@ precision highp float; in vec2 q; out vec4 o; uniform sampler2D uT; uniform high
 void main() { vec3 c = vec3(0.); if (uK > .5) { float z = step(.99998, texture(uPz, q).r); vec2 e = (q - uC) * vec2(uAs, 1.); c = min(texture(uT, q).rgb, vec3(4.)) * z * exp(-dot(e, e) * 5.); }
   else { vec2 d = (uC - q) * (uAs < 0. ? .055 : .012); vec2 p = q; float w = 1., W = 0.; for (int i = 0; i < 14; i++) { c += texture(uT, p).rgb * w; W += w; w *= .94; p += d; } c /= W; } o = vec4(c, 1.); }`;
   const FT = `#version 300 es
-precision highp float; in vec2 q; out vec4 o; uniform sampler2D uT, uB, uRa; uniform float uRk, uNi, uTi, uEx; uniform vec2 uR;
+precision highp float; in vec2 q; out vec4 o; uniform sampler2D uT, uB, uRa; uniform float uRk, uEx;
 vec3 ap(vec2 u) { vec3 c = min(texture(uT, u).rgb, vec3(20.)); return c / (1. + max(c.r, max(c.g, c.b))); }
-void main() { vec3 c = ap(q); if (uNi > .5) { vec3 v = ap(q + vec2(uR.x, 0.)) + ap(q - vec2(uR.x, 0.)) + ap(q + vec2(0., uR.y)) + ap(q - vec2(0., uR.y)); c = clamp(c + (c - v * .25) * .38, 0., .96); } c = c / max(1. - max(c.r, max(c.g, c.b)), .03);
-  vec3 me = textureLod(uB, vec2(.5), 12.).rgb; c += texture(uB, q).rgb * .30 + texture(uRa, q).rgb * uRk;
-  c *= clamp(pow(.20 / (dot(me, vec3(.3, .6, .1)) + .02), .5), .62, 1.5) * uEx;
+void main() { vec3 c = ap(q); c = c / max(1. - max(c.r, max(c.g, c.b)), .03);
+  vec3 me = textureLod(uB, vec2(.5), 12.).rgb; c += texture(uB, q).rgb * .17 + texture(uRa, q).rgb * uRk;
+  c *= clamp(pow(.20 / (dot(me, vec3(.3, .6, .1)) + .02), .5), .55, 1.35) * uEx;
   c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14); c = pow(clamp(c, 0., 1.), vec3(1. / 2.2));
-  float l = dot(c, vec3(.3, .59, .11)); c = mix(vec3(l), c, 1.02); c = mix(c, c * c * (3. - 2. * c), .38); c += mix(vec3(-.006, .001, .012), vec3(.012, .004, -.012), smoothstep(.1, .8, l)); vec2 v = q - .5; c *= 1. - dot(v, v) * .46;
-  c += (fract(sin(dot(gl_FragCoord.xy + uTi, vec2(12.9898, 78.233))) * 43758.5453) - .5) * (1.5 + 5. * (1. - l)) / 255.; o = vec4(c, 1.); }`;
+  float l = dot(c, vec3(.3, .59, .11)); c = mix(vec3(l), c, 1.02); c = mix(c, c * c * (3. - 2. * c), .26); c += mix(vec3(-.006, .001, .012), vec3(.012, .004, -.012), smoothstep(.1, .8, l)); vec2 v = q - .5; c *= 1. - dot(v, v) * .46;
+  o = vec4(c, sqrt(clamp(dot(c, vec3(.299, .587, .114)), 0., 1.))); }`;
+  // ultimo paso: los bordes se suavizan con la imagen ya comprimida (antes, un fondo muy brillante los dejaba en escalones) y solo se afila donde no hay borde
+  const FF = `#version 300 es
+precision highp float; in vec2 q; out vec4 o; uniform sampler2D uT; uniform vec2 uR; uniform float uTi, uNi;
+#define Y(x, y) textureLod(uT, q + vec2(x, y) * uR, 0.).a
+void main() { vec4 C = textureLod(uT, q, 0.); float m = C.a, n = Y(0, 1), s = Y(0, -1), e = Y(1, 0), w = Y(-1, 0), hi = max(m, max(max(n, s), max(e, w))), lo = min(m, min(min(n, s), min(e, w))), ra = hi - lo; vec3 c = C.rgb;
+  if (ra > max(.035, hi * .10)) {
+    float ne = Y(1, 1), nw = Y(-1, 1), se = Y(1, -1), sw = Y(-1, -1); bool H = abs(nw + sw - 2. * w) + 2. * abs(n + s - 2. * m) + abs(ne + se - 2. * e) >= abs(nw + ne - 2. * n) + 2. * abs(w + e - 2. * m) + abs(sw + se - 2. * s);
+    float a = H ? s : w, b = H ? n : e, ga = abs(a - m), gb = abs(b - m), g = max(ga, gb) * .25, st = H ? uR.y : uR.x, me; if (ga >= gb) { st = -st; me = (a + m) * .5; } else me = (b + m) * .5;
+    vec2 u = q + (H ? vec2(0., st * .5) : vec2(st * .5, 0.)), d = H ? vec2(uR.x, 0.) : vec2(0., uR.y), p1 = u - d, p2 = u + d; float l1 = textureLod(uT, p1, 0.).a - me, l2 = textureLod(uT, p2, 0.).a - me; bool f1 = abs(l1) >= g, f2 = abs(l2) >= g;
+    for (int i = 0; i < 7 && !(f1 && f2); i++) { float k = i < 3 ? 1. : i < 5 ? 2. : 4.; if (!f1) { p1 -= d * k; l1 = textureLod(uT, p1, 0.).a - me; f1 = abs(l1) >= g; } if (!f2) { p2 += d * k; l2 = textureLod(uT, p2, 0.).a - me; f2 = abs(l2) >= g; } }
+    float d1 = H ? q.x - p1.x : q.y - p1.y, d2 = H ? p2.x - q.x : p2.y - q.y, of = ((d1 < d2 ? l1 : l2) < 0.) != (m < me) ? .5 - min(d1, d2) / (d1 + d2) : 0.;
+    float sb = clamp(abs((2. * (n + s + e + w) + ne + nw + se + sw) / 12. - m) / ra, 0., 1.); sb = sb * sb * (3. - 2. * sb); of = max(of, sb * sb * .75); c = textureLod(uT, q + (H ? vec2(0., of * st) : vec2(of * st, 0.)), 0.).rgb; }
+  else if (uNi > .5) { vec3 v = textureLod(uT, q + vec2(uR.x, 0.), 0.).rgb + textureLod(uT, q - vec2(uR.x, 0.), 0.).rgb + textureLod(uT, q + vec2(0., uR.y), 0.).rgb + textureLod(uT, q - vec2(0., uR.y), 0.).rgb; c = clamp(c + (c - v * .25) * .45, 0., 1.); }
+  c += (fract(sin(dot(gl_FragCoord.xy + uTi, vec2(12.9898, 78.233))) * 43758.5453) - .5) * (1.5 + 3. * (1. - m)) / 255.; o = vec4(c, 1.); }`;
   function prog2(v, f) {
     const p = g.createProgram(); for (const [t, s] of [[g.VERTEX_SHADER, v], [g.FRAGMENT_SHADER, f]]) { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(o)); g.attachShader(p, o); }
     g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(p));
@@ -1562,7 +1599,7 @@ void main() { vec3 c = ap(q); if (uNi > .5) { vec3 v = ap(q + vec2(uR.x, 0.)) + 
     const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, true); g.texImage2D(g.TEXTURE_2D, 0, plana ? g.RGBA8 : g.SRGB8_ALPHA8, g.RGBA, g.UNSIGNED_BYTE, img); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false);
     g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); if (an) g.texParameterf(g.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 8); return t;
   }
-  const imagen = u => new Promise((si, no) => { const i = new Image(); i.onload = () => si(i); i.onerror = () => no(new Error(u)); i.src = u + '?v=eb5d336a3d'; });
+  const imagen = u => new Promise((si, no) => { const i = new Image(); i.onload = () => si(i); i.onerror = () => no(new Error(u)); i.src = u + '?v=08bfda0f42'; });
   function ruido() {
     const n = 256, a = new Uint8Array(n * n * 4);
     for (let c = 0; c < 2; c++) {
@@ -1606,7 +1643,7 @@ void main() { vec3 c = ap(q); if (uNi > .5) { vec3 v = ap(q + vec2(uR.x, 0.)) + 
     const d = v => v[0] * cx + v[1] * cy + v[2] * cz;
     return new Float32Array([s[0] / r, u[0] / r, f[0] / z, 0, s[1] / r, u[1] / r, f[1] / z, 0, s[2] / r, u[2] / r, f[2] / z, 0, -d(s) / r, -d(u) / r, -d(f) / z, 1]);
   }
-  const baja = async (f, k) => { const r = await fetch('datos/' + f + '?v=eb5d336a3d'); if (!r.ok) throw new Error('falta ' + f); return r[k](); };
+  const baja = async (f, k) => { const r = await fetch('datos/' + f + '?v=08bfda0f42'); if (!r.ok) throw new Error('falta ' + f); return r[k](); };
   let an, M_ = null;                                        // D: armas y soldados; M_: mapa actual
   H.mapa = async id => {
     const [j, b] = await Promise.all([baja('mapa_' + id + '.json', 'json'), baja('mapa_' + id + '.bin', 'arrayBuffer')]);
@@ -1615,7 +1652,7 @@ void main() { vec3 c = ap(q); if (uNi > .5) { vec3 v = ap(q + vec2(uR.x, 0.)) + 
     for (const k in T) if (k[0] === 'x' && !Object.values(j.tex).includes(k)) { g.deleteTexture(T[k]); delete T[k]; }
     nom.forEach((k, i) => T[k] = textura(im[i], an, k.endsWith('_n'))); bin = b;
     const una = (o, k) => { const m = hazMalla(o[k]); m.k = k.split('_')[0]; m.tk = j.tex[k]; m.lado = k.endsWith('_A') ? 1 : k.endsWith('_B') ? 0 : 2; m.x = k[0] === 'x'; m.mt = MT[m.k] || 0; m.li = m.k === 'liso' || m.k === 'hoja' || m.k === 'camo' || m.k === 'cerro'; m.ml = { hoja: 20, camo: 30, cerro: 31 }[m.k] || 0; if (m.k === 'hoja') m.tk = 'hojas'; return m; }, todas = o => Object.keys(o).map(k => una(o, k));
-    mapa = todas(j.mapa); piezas = j.piezas.map(p => todas(p.m)); props = {}; for (const k in j.props) props[k] = todas(j.props[k]); bin = null; trozos = [];
+    mapa = todas(j.mapa); piezas = j.piezas.map(p => todas(p.m)); buscaSacos(j, bin); props = {}; for (const k in j.props) props[k] = todas(j.props[k]); bin = null; trozos = [];
     ML = [new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -j.sx, 0, 0, 1]), new Float32Array([-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, j.sx, 0, 0, 1])];
     M_ = j; ponMapa(j); for (const r of ROT) r.M = r.pieza !== undefined ? ML[r.lado] : mTRS(r.x, 0, r.z, r.g, 0, 1, 1, 1); if (T.ao) g.deleteTexture(T.ao); T.ao = oclusion(); if (j.mapa.hoja && !T.hojas) T.hojas = DT.hojas(); DT.haz();
     H.luz(); H.limpia(); tejas.clear();
@@ -1644,7 +1681,7 @@ const MT = { hoja: 20, brick: 1, pavers: 2, stone: 2, metal: 3, wood: 4, planks:
     if (!(window.WebGL2RenderingContext && g instanceof WebGL2RenderingContext)) throw new Error('sin WebGL2');
     [D, bin] = await Promise.all([baja('comun.json', 'json'), baja('comun.bin', 'arrayBuffer')]); avisa('Cargando texturas...');
     const nom = ['tela_A', 'tela_D', 'ojos_A', 'piel_0', 'piel_1', 'piel_2', 'piel_3'], im = await Promise.all(nom.map(k => imagen('datos/' + k + '.jpg'))); avisa('Preparando graficos...');
-    PR = { m: prog2(V0, H.ult ? U_(F1) : F1), s: prog2(V0, FS_), c: prog2(VQ, FC), p: prog2(VP, FP), b: prog2(VQ, FB), t: prog2(VQ, FT), a: prog2(VQ, H.ult ? U_(FA) : FA), d: prog2(VQ, FD), x: prog2(VQ, FM), r: prog2(VQ, FR) };
+    PR = { m: prog2(V0, H.ult ? U_(F1) : F1), s: prog2(V0, FS_), c: prog2(VQ, FC), p: prog2(VP, FP), b: prog2(VQ, FB), t: prog2(VQ, FT), a: prog2(VQ, H.ult ? U_(FA) : FA), d: prog2(VQ, FD), x: prog2(VQ, FM), r: prog2(VQ, FR), f: prog2(VQ, FF) };
     an = g.getExtension('EXT_texture_filter_anisotropic'); floatOK = !!g.getExtension('EXT_color_buffer_float') || !!g.getExtension('EXT_color_buffer_half_float'); g.getExtension('OES_texture_float_linear');
     nom.forEach((k, i) => T[k] = textura(im[i], an));
     T.blanco = g.createTexture(); g.bindTexture(g.TEXTURE_2D, T.blanco); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, 1, 1, 0, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255])); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.NEAREST);
@@ -1654,6 +1691,7 @@ const MT = { hoja: 20, brick: 1, pavers: 2, stone: 2, metal: 3, wood: 4, planks:
     hu = g.createTexture(); g.bindTexture(g.TEXTURE_2D, hu); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA32F, D.nh * 3, D.nf, 0, g.RGBA, g.FLOAT, new Float32Array(bin, D.huesos, D.nh * 12 * D.nf)); for (const p of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, p, g.NEAREST);
     GM = new Float32Array(bin, D.gun, 16 * D.nf).slice();
     for (const w in D.armas) { const a = D.armas[w]; malla[w] = hazMalla(a.arma); malla[w + 'L'] = hazMalla(a.lejos); malla[w + 'A'] = hazMalla(a.brazosA); malla[w + 'D'] = hazMalla(a.brazosD); }
+    for (const k in D.acc || {}) malla['acc_' + k] = hazMalla(D.acc[k]);
     for (const k in D.veh || {}) { malla[k] = hazMalla(D.veh[k]); H.hayVeh = true; }
     for (const t in D.sold) { malla['s' + t + 0] = D.sold[t].map(hazMalla); malla['s' + t + 1] = D.sold1[t].map(hazMalla); malla['s' + t + 2] = D.sold2[t].map(hazMalla); }
     bin = null; VI[0].S0 = mapaSombra(TS(0)); S1 = mapaSombra(TS(1));
@@ -1671,6 +1709,7 @@ const MT = { hoja: 20, brick: 1, pavers: 2, stone: 2, metal: 3, wood: 4, planks:
     fb.ms = { f, r: [c, z] };
     const tex = (w, h) => { const t = g.createTexture(), f = g.createFramebuffer(); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, F, w, h, 0, g.RGBA, tp, null); for (const p of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, p, g.LINEAR); for (const p of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, p, g.CLAMP_TO_EDGE);
       g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); return { t, f, w, h }; };
+    { const t = g.createTexture(), f = g.createFramebuffer(); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, w, h, 0, g.RGBA, g.UNSIGNED_BYTE, null); for (const p of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, p, g.LINEAR); for (const p of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, p, g.CLAMP_TO_EDGE); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); fb.l = { t, f, w, h }; }
     fb.a = tex(w, h); fb.b = tex(w >> 2, h >> 2); fb.c = tex(w >> 2, h >> 2); g.bindTexture(g.TEXTURE_2D, fb.c.t); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_NEAREST); g.generateMipmap(g.TEXTURE_2D);
     if (H.ult) fb.p = tex(w, h); if (LIG < 2) { fb.e = tex(w >> 1, h >> 1); fb.g = tex(w >> 1, h >> 1); fb.r1 = tex(w >> 2, h >> 2); fb.r2 = tex(w >> 2, h >> 2); const t = g.createTexture(), f = g.createFramebuffer(); g.bindTexture(g.TEXTURE_2D, t); g.texStorage2D(g.TEXTURE_2D, 1, g.DEPTH_COMPONENT24, w, h); for (const p of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, p, g.NEAREST); for (const p of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, p, g.CLAMP_TO_EDGE);
       g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.TEXTURE_2D, t, 0); g.drawBuffers([g.NONE]); g.readBuffer(g.NONE); fb.d = { t, f, w, h }; }
@@ -1679,7 +1718,7 @@ const MT = { hoja: 20, brick: 1, pavers: 2, stone: 2, metal: 3, wood: 4, planks:
   function pose(a, dt) {                                   // cuadro de animacion de cada soldado, con mezcla al cambiar
     let s = est.get(a); if (!s) est.set(a, s = { V: [{}, {}], n: '', t: Math.random() * 2, mez: 1, de: 0, x: a.x, z: a.z, v: 0, cara: Math.floor(Math.random() * 4), ta: rnd(.965, 1.035), va: Math.floor(Math.random() * 6), rit: rnd(.85, 1.35), fr: [0, 0, 0] });
     const v = dt > 0 ? Math.hypot(a.x - s.x, a.z - s.z) / dt : 0; if (v < 12) s.v += (v - s.v) * Math.min(1, dt * 10); s.x = a.x; s.z = a.z;
-    const pre = W[a.cur].tipo === 'pistol' || W[a.cur].melee ? 'p' : 'r', n = !a.alive ? 'muere' : a.civil && !a.sigue ? 'rodilla' : a.veh ? pre + 'agacha' : (a.prog > .1 && (a.isPlayer ? a.j.P.useKind : G.bomb.state !== 'none')) ? 'rodilla' : s.v > .8 ? pre + 'corre' : a.crouch ? pre + 'agacha' : pre + 'quieto';
+    const pre = W[a.cur].tipo === 'pistol' || W[a.cur].melee ? 'p' : 'r', n = !a.alive ? 'muere' : a.civil && !a.sigue ? 'rodilla' : a.veh ? pre + 'agacha' : (a.prog > .1 && (a.isPlayer ? a.j.P.useKind : G.bomb.state !== 'none')) || a.cura > .1 ? 'rodilla' : s.v > .8 ? pre + 'corre' : a.crouch ? pre + 'agacha' : pre + 'quieto';
     if (n !== s.n) { s.de = s.fr[2] > .5 ? s.fr[1] : s.fr[0]; s.mez = s.n ? 0 : 1; s.n = n; s.t = n === 'muere' ? 0 : s.t; }
     const A = D.anim[n]; s.t += dt * (n === 'muere' ? s.rit * (a.cabeza ? 1.35 : 1) : n.endsWith('corre') ? clamp(s.v / 4.6, .6, 1.35) : 1); s.mez = Math.min(1, s.mez + dt * 7); let q = s.t * A[2];
     if (n === 'muere') { q = Math.min(q, A[1] - 1.001); s.fr = [A[0] + Math.floor(q), A[0] + Math.floor(q) + 1, q % 1]; } else { q %= A[1]; const i = Math.floor(q); s.fr = [A[0] + i, A[0] + (i + 1) % A[1], q - i]; }
@@ -1767,19 +1806,35 @@ const MT = { hoja: 20, brick: 1, pavers: 2, stone: 2, metal: 3, wood: 4, planks:
         if (R() < .10) { const [X, Z] = pt(s + r(-.4, .4), r(.2, .55)), a = r(0, 6), l = .058; peq(X, Z); tubo([X - Math.cos(a) * l, .033, Z - Math.sin(a) * l], [X + Math.cos(a) * l, .033, Z + Math.sin(a) * l], .033, [[.62, .14, .12], [.16, .34, .52], [.58, .58, .56], [.20, .42, .22]][(R() * 4) | 0], ME); } } } }
     if (I.length) detX = DT.malla(V, I, EO, 16000); if (IG.length) detG = DT.malla(VG, IG, EO, 512); let nO = 0; for (const [v, i, x, z] of trz.values()) if (i.length) { const m = DT.malla(v, i, EO, 512); m.x = x; m.z = z; nO += v.length / 12; detO.push(m); } H.nDet = [V.length / 12, VG.length / 12, nO, detO.length]; };
 
-  H.limpia = () => { part = []; hoyos = []; est.clear(); };
+  // paredes que se van rompiendo donde les pegan, y costales que sueltan arena
+  const crat = new Map(); let chorros = [], sacos = null;
+  function hueco(p, n, r, tr) { const k = Math.round(p[0] / .32) + ',' + Math.round(p[1] / .32) + ',' + Math.round(p[2] / .32); let q = crat.get(k); if (!q) { if (crat.size > 140) crat.delete(crat.keys().next().value); crat.set(k, q = { g: 0, r: 0 }); } q.g++; if (r) q.r = Math.max(q.r, r); else if (q.g === 4) q.r = .10; else if (q.g === 9) q.r = .17; else if (q.g === 17) q.r = .25; else return;
+    if (!q.p) { q.p = [p[0] + n[0] * .016, p[1] + n[1] * .016, p[2] + n[2] * .016]; q.n = n; q.co = Math.random() < .5 ? [1.05, .78, .60] : [.95, .92, .86]; }
+    for (let i = 0; i < tr; i++) trozos.push({ p: q.p.slice(), v: [n[0] * rnd(1, 3.4) + rnd(-1, 1), rnd(.3, 2.6), n[2] * rnd(1, 3.4) + rnd(-1, 1)], a: rnd(0, 6), b: rnd(0, 6), g: rnd(-9, 9), s: [rnd(.03, .09), rnd(.02, .06), rnd(.03, .09)], c: [.36, .32, .27], t: 0, T: 14 }); if (trozos.length > 220) trozos.splice(0, trozos.length - 220); }
+  const llave = (x, y, z) => (Math.round(x * 3) + 512) * 1048576 + (Math.round(y * 3) + 64) * 1024 + Math.round(z * 3) + 512;
+  function buscaSacos(j, b) { sacos = new Set(); for (const k in j.mapa) { if (k.split('_')[0] !== 'camo') continue; const m = j.mapa[k], P = new Int16Array(b, m.v, m.nv * 10), C = new Uint8Array(b, m.v, m.nv * 20); for (let i = 0; i < m.nv; i++) if (C[i * 20 + 19] === 230) { const x = P[i * 10] / m.esc, y = P[i * 10 + 1] / m.esc, z = P[i * 10 + 2] / m.esc; if (!k.endsWith('_A')) sacos.add(llave(x - j.sx, y, z)); if (!k.endsWith('_B')) sacos.add(llave(j.sx - x, y, z)); } } }
+  function haySaco(x, y, z) { if (!sacos || !sacos.size) return false; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) if (sacos.has(llave(x + i / 3, y + j / 3, z + k / 3))) return true; return false; }
+  function arena(p, n) { if (chorros.length > 9) chorros.shift(); chorros.push({ p, n, t: 0, T: rnd(2.4, 4), y: undefined }); }
+  function tickArena(dt) { for (const c of chorros) { c.t += dt; const k = 1 - c.t / c.T; if (Math.random() < dt * 50 * k + .3) for (let i = 0; i < 2; i++) part.push({ p: [c.p[0] + c.n[0] * .03, c.p[1], c.p[2] + c.n[2] * .03], v: [c.n[0] * rnd(.3, .9) * k + rnd(-.1, .1), rnd(-.2, .15), c.n[2] * rnd(.3, .9) * k + rnd(-.1, .1)], r: rnd(.008, .02), cr: .02, t: 0, T: rnd(.45, .75), c: [.21, .155, .08], a: .9, k: 0, gr: 6, fr: .5 });
+      if (c.y === undefined) { c.y = suelo(c.p[0] + c.n[0] * .3, c.p[2] + c.n[2] * .3, Math.max(0, c.p[1] - 1.2)); hoyos.push(c.m = { p: [c.p[0] + c.n[0] * .28, c.y + .014, c.p[2] + c.n[2] * .28], n: [0, 1, 0], r: .03, c: [.15, .11, .058, .95] }); } c.m.r = Math.min(.34, c.m.r + dt * .10 * k); } chorros = chorros.filter(c => c.t < c.T); }
+  H.haySaco = haySaco; H.dano = () => ({ crat: [...crat.values()].filter(q => q.p), chorros, sacos: sacos && sacos.size });
+  H.limpia = () => { crat.clear(); chorros = []; part = []; hoyos = []; est.clear(); };
   H.dibuja = (o) => {
     const { p, scoped, s, u, f, e, view, proj, nv, x0, an, dos } = o, ah = nv ? tAnt : performance.now(), dr = ah - tAnt; tAnt = ah; const dt = G.paused || nv ? 0 : Math.min(.05, dr / 1000);
-    if (dr < 1500 && !nv) { ms += (Math.min(dr, 300) - ms) * .04; if (++nms > (ms > 40 ? 25 : 90)) { nms = 0; const mi = H.ult ? .75 : .55; if (H.ult && H.sc <= mi + .01 && ms > 29 && G.state !== 'menu') { if (++lento === 8) say('Ultra va lento en este aparato: elige Alta en el menu de pausa', 6); } else if (lento < 8) lento = 0; if (ms > (H.ult ? 25 : 21.5) && H.sc > mi + .01) { if (prueba_) { espera = Math.min(40, espera * 2); prueba_ = 0; } H.sc = Math.max(mi, H.sc - .1); bien = 0; } else if (ms < 17.6 && H.sc < 1) { if (ms < 14 || ++bien >= espera) { bien = 0; prueba_ = 1; H.sc = Math.min(1, H.sc + .05); } } else bien = 0; } }
+    if (dr < 1500 && !nv) { ms += (Math.min(dr, 300) - ms) * .04; if (++nms > (ms > 40 ? 25 : 90)) { nms = 0; const mi = H.ult ? .75 : .65; if (H.ult && H.sc <= mi + .01 && ms > 29 && G.state !== 'menu') { if (++lento === 8) say('Ultra va lento en este aparato: elige Alta en el menu de pausa', 6); } else if (lento < 8) lento = 0; if (ms > (H.ult ? 25 : 21.5) && H.sc > mi + .01) { if (prueba_) { espera = Math.min(40, espera * 2); prueba_ = 0; } H.sc = Math.max(mi, H.sc - .1); bien = 0; } else if (ms < 17.6 && H.sc < 1) { if (ms < 14 || ++bien >= espera) { bien = 0; prueba_ = 1; H.sc = Math.min(1, H.sc + .05); } } else bien = 0; } }
     const enJuego = G.state !== 'menu' && p, w = an, h = cv.height; destinos(w, h); let { S0, L0, cs } = VI[nv]; if (!S0) S0 = VI[nv].S0 = mapaSombra(TS(2));
     // efectos nuevos: humo, polvo, marcas de bala, sangre, explosion
     let luz = [0, 0, 0, 0];
+    if (chorros.length && dt) tickArena(dt);
     for (const x of G.fx) if (!vistos.has(x)) {
       vistos.add(x); const P0 = [x.x0, x.y0, x.z0];
-      if (x.k === 'sp') { const n = normalEn(...P0); if (n) { hoyos.push({ p: [P0[0] + n[0] * .012, P0[1] + n[1] * .012, P0[2] + n[2] * .012], n, r: rnd(.03, .045) }); if (hoyos.length > 90) hoyos.shift(); }
+      if (x.k === 'boom') { const R = x.chica ? 2.6 : 4.5, ys = suelo(P0[0], P0[2], P0[1]); if (P0[1] - ys < 1.6) { hoyos.push({ p: [P0[0], ys + .012, P0[2]], n: [0, 1, 0], r: x.chica ? 1.1 : 2.1, c: [.010, .009, .008, .72] }); if (hoyos.length > 90) hoyos.shift(); }
+        for (let i = 0; i < 8; i++) { const a = i * .785 + .2, sx = Math.sin(a), sz = Math.cos(a), y = P0[1] + rnd(.1, .9), d = rayBoxes(P0[0], y, P0[2], sx, 0, sz, R); if (d >= R || golpe) continue; const p = [P0[0] + sx * d, y, P0[2] + sz * d], n = normalEn(...p); if (!n || n[1]) continue; if (haySaco(...p)) arena(p, n); else hueco(p, n, (x.chica ? .30 : .46) * (1.25 - d / R) + rnd(0, .08), 7); } }
+      if (x.k === 'sp') { const n = normalEn(...P0); if (n) { hoyos.push({ p: [P0[0] + n[0] * .012, P0[1] + n[1] * .012, P0[2] + n[2] * .012], n, r: rnd(.03, .045) }); if (hoyos.length > 90) hoyos.shift(); if (haySaco(...P0)) arena(P0.slice(), n[1] ? [rnd(-1, 1), 0, rnd(-1, 1)] : n); else if (!n[1]) hueco(P0, n, 0, 3); }
         const q = n || [0, 1, 0]; for (let i = 0; i < 4; i++) part.push({ p: P0.slice(), v: [q[0] * rnd(.3, 1.4) + rnd(-.4, .4), q[1] * rnd(.3, 1.4) + rnd(0, .6), q[2] * rnd(.3, 1.4) + rnd(-.4, .4)], r: rnd(.05, .11), cr: .55, t: 0, T: rnd(.45, .9), c: [.42, .36, .27], a: .5, k: 0 });
         for (let i = 0; i < 3; i++) part.push({ p: P0.slice(), v: [q[0] * 3 + rnd(-2, 2), q[1] * 3 + rnd(-1, 3), q[2] * 3 + rnd(-2, 2)], r: .02, cr: 0, t: 0, T: rnd(.1, .25), c: [9, 5, 1.6], a: 1, k: 1, gr: 9 }); }
       else if (x.k === 'bl') for (let i = 0; i < 7; i++) part.push({ p: P0.slice(), v: [rnd(-1, 1), rnd(-.4, 1.2), rnd(-1, 1)], r: rnd(.03, .08), cr: .35, t: 0, T: rnd(.25, .5), c: [.16, .008, .006], a: .8, k: 0, gr: 3 });
+      else if (x.k === 'as' && /cajon|cajita|puerta/.test(x.ma || '')) for (let i = 0; i < 3; i++) trozos.push({ p: P0.slice(), v: [rnd(-1.6, 1.6), rnd(.5, 2.4), rnd(-1.6, 1.6)], a: rnd(0, 6), b: rnd(0, 6), g: rnd(-14, 14), s: [rnd(.012, .03), .010, rnd(.05, .17)], c: [.46, .32, .18], t: 0, T: 7 });
       else if (x.k === 'as') for (let i = 0; i < 5; i++) part.push({ p: P0.slice(), v: [rnd(-1.6, 1.6), rnd(0, 2), rnd(-1.6, 1.6)], r: rnd(.03, .07), cr: .25, t: 0, T: rnd(.3, .6), c: [.4, .3, .2], a: .7, k: 0, gr: 4 });
       else if (x.k === 'rompe') { const [c1, c2, n, s] = { jarron: [[.62, .3, .17], [.42, .2, .12], 14, .16], garrafon: [[.35, .6, .85], [.75, .88, .95], 10, .12], barril: [[.6, .1, .07], [.75, .55, .1], 10, .22], metal: [[.4, .42, .44], [.3, .32, .34], 22, .4], cristal: [[.55, .68, .70], [.75, .85, .86], 20, .10], puerta: [[.40, .27, .16], [.28, .18, .10], 16, .4], cajon: [[.5, .34, .19], [.36, .24, .13], 24, .42], cajita: [[.5, .34, .19], [.36, .24, .13], 14, .3] }[x.t0] || [[.5, .5, .5], [.3, .3, .3], 8, .2], pl = x.t0 !== 'jarron' && x.t0 !== 'garrafon' && x.t0 !== 'cristal';
         for (let i = 0; i < n; i++) trozos.push({ p: [x.x0 + rnd(-.5, .5) * x.w, rnd(.1, 1) * x.al, x.z0 + rnd(-.5, .5) * x.w], v: [rnd(-3, 3), rnd(1, 4.5), rnd(-3, 3)], a: rnd(0, 6), b: rnd(0, 6), g: rnd(-9, 9), s: pl ? [s * rnd(.15, .4), .035, s * rnd(.7, 2)] : [s * rnd(.5, 1.1), .02, s * rnd(.5, 1.1)], c: Math.random() < .6 ? c1 : c2, t: 0 }); if (trozos.length > 220) trozos.splice(0, trozos.length - 220);
@@ -1788,11 +1843,11 @@ const MT = { hoja: 20, brick: 1, pavers: 2, stone: 2, metal: 3, wood: 4, planks:
       else if (x.k === 'boom') { for (let i = 0; i < 26; i++) part.push({ p: P0.slice(), v: [rnd(-9, 9), rnd(0, 9), rnd(-9, 9)], r: rnd(.7, 1.6), cr: 3, t: 0, T: rnd(.35, .8), c: [9, 3.4, .7], a: 1, k: 1, fr: 3 }); for (let i = 0; i < 26; i++) part.push({ p: P0.slice(), v: [rnd(-5, 5), rnd(1, 7), rnd(-5, 5)], r: rnd(1, 2), cr: 1.6, t: 0, T: rnd(1.6, 3.4), c: [.07, .06, .055], a: .75, k: 0, fr: 1.6 }); }
     }
     for (const q of part) { q.t += dt; q.r += q.cr * dt; if (q.gr) q.v[1] -= q.gr * dt; const k = Math.exp(-(q.fr || 2) * dt); for (let i = 0; i < 3; i++) { q.p[i] += q.v[i] * dt; q.v[i] *= k; } } part = part.filter(q => q.t < q.T);
-    for (const q of trozos) { q.t += dt; if (q.y === undefined) q.y = suelo(q.p[0], q.p[2], 1); if (q.p[1] > q.y + .03 || q.v[1] > 0) { q.v[1] -= 13 * dt; for (let i = 0; i < 3; i++) q.p[i] += q.v[i] * dt; q.a += q.g * dt; q.b += q.g * .7 * dt; if (q.p[1] <= q.y + .03) { q.p[1] = q.y + .02 + Math.random() * .02; if (q.v[1] < -2) { q.v = [q.v[0] * .4, -q.v[1] * .25, q.v[2] * .4]; q.p[1] += .02; } else { q.v[1] = 0; q.b = 0; } } } else q.b = 0; } trozos = trozos.filter(q => q.t < 25);
+    for (const q of trozos) { q.t += dt; if (q.y === undefined) q.y = suelo(q.p[0], q.p[2], 1); if (q.p[1] > q.y + .03 || q.v[1] > 0) { q.v[1] -= 13 * dt; for (let i = 0; i < 3; i++) q.p[i] += q.v[i] * dt; q.a += q.g * dt; q.b += q.g * .7 * dt; if (q.p[1] <= q.y + .03) { q.p[1] = q.y + .02 + Math.random() * .02; if (q.v[1] < -2) { q.v = [q.v[0] * .4, -q.v[1] * .25, q.v[2] * .4]; q.p[1] += .02; } else { q.v[1] = 0; q.b = 0; } } } else q.b = 0; } trozos = trozos.filter(q => q.t < (q.T || 25));
     // soldados
     const L = [], bocas = []; if (enJuego) for (const a of G.actors) { const q = pose(a, dt), ta = q.ta * (a.jefe ? 1.09 : 1); let ya = a.yaw, px = a.x, py = a.y + (q.alz || 0), pz = a.z, pi = 0; if (!a.alive && a.caida !== undefined) ya += angDiff(a.caida + Math.PI + (q.rit - 1.1) * 1.8, a.yaw) * Math.min(1, a.dead_t * 4.5); else if (a.gol > 0 && a.alive) pi = Math.sin(a.gol / .22 * Math.PI) * .11 * Math.cos(angDiff(a.golD || 0, ya));
       if (a.veh) { const v = a.veh, c = Math.cos(v.yaw), z = Math.sin(v.yaw); ya = v.yaw; py = v.y + .33; px = v.x - .36 * c - .34 * z; pz = v.z + .36 * z - .34 * c; } const B = mTRS(px, py, pz, ya, pi, ta, ta, ta); q.B = B; const k = q.fr[2] > .5 ? q.fr[1] : q.fr[0]; q.gm = mMul(B, GM.subarray(k * 16, k * 16 + 16)); q.a = a; q.yo = a === p && a.alive && !p.veh && !repOn; if (!a.alive && a.dead_t > 30 && L.length > 40) continue; L.push(q);
-      const rx = a.x - e[0], rz = a.z - e[2], rd = Math.hypot(rx, rz) / (scoped ? 3.5 : 1) / (H.ult ? 1.7 : 1); q.lod = rd < 9 ? 0 : rd < 26 ? 1 : 2; q.ve = !q.yo && rx * f[0] + rz * f[2] > -3 && Math.abs(rx * s[0] + rz * s[2]) < (rx * f[0] + rz * f[2]) / proj[0] * 1.15 + 3;
+      const rx = a.x - e[0], rz = a.z - e[2], rd = Math.hypot(rx, rz) / (scoped ? 3.5 : 1) / (H.ult ? 1.7 : 1); q.lod = rd < 9 ? 0 : rd < 26 ? 1 : 2; q.ve = !q.yo && (Math.hypot(rx, rz) > .55 || !a.alive) && rx * f[0] + rz * f[2] > -3 && Math.abs(rx * s[0] + rz * s[2]) < (rx * f[0] + rz * f[2]) / proj[0] * 1.15 + 3;
       const V = q.V[nv]; if (q.ve && rd > (H.ult ? 1.8 : 3)) { if (!(ah < (V.tv || 0))) { V.tv = ah + rnd(90, 150); const ve = (px, y) => { const X = px - 0 + rx, Y = a.y + y - e[1], l = Math.hypot(X, Y, rz); return rayBoxes(e[0], e[1], e[2], X / l, Y / l, rz / l, l) > l - 1.2; }; V.tapa = !(ve(0, 1.6) || ve(0, .5) || ve(1.1, 1.2) || ve(-1.1, 1.2)); if (!V.tapa) V.vis = ah; } if (V.tapa && ah - (V.vis || 0) > 250) q.ve = false; }
       if (a.shootT > 0 && a.alive && !q.yo) { const z = D.armas[a.cur].mz + .06, m = q.gm, b = [m[12] + m[8] * z + m[4] * .03, m[13] + m[9] * z + m[5] * .03, m[14] + m[10] * z + m[6] * .03]; bocas.push([b, .2]); luz = [b[0], b[1], b[2], 5]; } }
     let cerca = 0; const tope = H.ult ? 9 : [5, 2, 0][LIG]; for (const q of L.filter(q => q.ve && !q.lod).sort((a, b) => Math.hypot(a.a.x - e[0], a.a.z - e[2]) - Math.hypot(b.a.x - e[0], b.a.z - e[2]))) if (++cerca > tope) q.lod = 1;
@@ -1818,12 +1873,12 @@ if (!L0 || Math.hypot(e[0] - cs[0], e[2] - cs[1]) > 14) { cs = VI[nv].cs = [e[0]
     g.uniform3f(U.uSkyA, E.sky[0] * .82, E.sky[1] * .86, E.sky[2] * .95); g.uniform3f(U.uGnd, E.gnd[0] * .62, E.gnd[1] * .58, E.gnd[2] * .52); g.uniform4f(U.uFog, fog[0], fog[1], fog[2], E.fog[3] * .9); g.uniform4f(U.uFl, ...luz); g.uniform4f(U.uMap, -HX, -HZ, HX * 2, HZ * 2); if (H.ult) { const r = fb.vp && !dos; g.uniform1f(U.uSR, r ? 1 + ah / 1000 % 900 : 0); pon(10, g.TEXTURE_2D, r ? fb.p.t : T.negro); pon(11, g.TEXTURE_2D, r ? fb.d.t : T.negro); if (r) { g.uniformMatrix4fv(U.uVA, false, fb.vp); g.uniform4f(U.uPA, ...fb.pa); } }
     g.uniform1f(U.uWet, CLI() === 'lluvia' && !TECHADO[MAPA] ? 1.15 : MOJ[M_.id] || 0);
     g.uniform4f(U.uTin, 0, 0, 0, 0); g.uniform3f(U.uVar, 1, 1, 1); g.uniform1i(U.uTm, 0); const osc = ['noche'].includes(CLI()) && enJuego, faro = enJuego && p.alive && p.veh && CLI() !== 'dia' && CLI() !== 'tarde'; if (faro) { const v = p.veh; g.uniform4f(U.uLi, v.x + Math.sin(v.yaw) * 1.5, 1.1, v.z + Math.cos(v.yaw) * 1.5, 22); g.uniform3f(U.uLd, Math.sin(v.yaw), -.06, Math.cos(v.yaw)); } else { g.uniform4f(U.uLi, e[0] - s[0] * .2, e[1] - .12, e[2] - s[2] * .2, osc && p.alive ? 11 : 0); g.uniform3f(U.uLd, ...f); }
-    for (const q of L) if (q.ve) { g.uniform3f(U.uVar, ...(q.a.jefe ? [.42, .36, .36] : q.a.civil ? [1, 1, 1] : VARI[q.va])); for (const m of malla['s' + q.a.team + q.lod]) { if (q.a.civil && m.tex !== 'piel' && m.tex !== 'tela' && m.tex !== 'ojos') continue; if (m.tex === 'piel') g.uniform3f(U.uVar, 1, 1, 1); const t = q.a.civil && m.tex === 'tela' ? T.civil : m.tex === 'piel' ? T['piel_' + q.cara] : m.tex === 'tela' ? T['tela_' + q.a.team] : m.tex === 'ojos' ? T.ojos_A : T.blanco; pon(0, g.TEXTURE_2D, t); dib(U, m, 3, q.B, q.fr, m.tex === 'piel' ? 10 : m.tex === 'tela' ? q.a.civil ? 14 : 11 : m.tex === 'ojos' ? 13 : 12); if (m.tex === 'piel') g.uniform3f(U.uVar, ...(q.a.jefe ? [.42, .36, .36] : q.a.civil ? [1, 1, 1] : VARI[q.va])); } g.uniform3f(U.uVar, 1, 1, 1); if (q.n !== 'rodilla' && !q.a.veh && !q.a.civil && q.a.alive) { if (q.a.isPlayer) tinte(U, true); dib(U, malla[q.a.cur + (q.lod ? 'L' : '')], 2, q.gm); if (q.a.isPlayer) tinte(U, false); } }
+    for (const q of L) if (q.ve) { g.uniform3f(U.uVar, ...tono(q)); for (const m of malla['s' + q.a.team + q.lod]) { if (q.a.civil && m.tex !== 'piel' && m.tex !== 'tela' && m.tex !== 'ojos') continue; if (m.tex === 'piel') g.uniform3f(U.uVar, 1, 1, 1); const t = q.a.civil && m.tex === 'tela' ? T.civil : m.tex === 'piel' ? T['piel_' + q.cara] : m.tex === 'tela' ? T['tela_' + q.a.team] : m.tex === 'ojos' ? T.ojos_A : T.blanco; pon(0, g.TEXTURE_2D, t); dib(U, m, 3, q.B, q.fr, m.tex === 'piel' ? 10 : m.tex === 'tela' ? q.a.civil ? 14 : 11 : m.tex === 'ojos' ? 13 : 12); if (m.tex === 'piel') g.uniform3f(U.uVar, ...tono(q)); } g.uniform3f(U.uVar, 1, 1, 1); if (q.n !== 'rodilla' && !q.a.veh && !q.a.civil && q.a.alive) { if (q.a.isPlayer) tinte(U, true); dib(U, malla[q.a.cur + (q.lod ? 'L' : '')], 2, q.gm); if (q.a.isPlayer) tinte(U, false); } }
     if (enJuego && G.armas) for (const q of G.armas) { const dx = q.x - e[0], dz = q.z - e[2], d = Math.hypot(dx, dz) / (scoped ? 3 : 1); if (d > 38 || (d > 3 && dx * f[0] + dz * f[2] < 0)) continue; dib(U, malla[q.k + (d < 4 && LIG < 2 ? '' : 'L')], 2, mMul(mTRS(q.x, q.y + (q.k === 'escudo' ? .05 : .035), q.z, q.g, q.k === 'escudo' ? 1.5 : Math.sin(q.ro) * .9, 1.12, 1.12, 1.12), q.k === 'escudo' ? IDENT : ACOST)); }
     if (enJuego) { pon(0, g.TEXTURE_2D, T.blanco); vehiculos(U, 1, e, f); puertas(U, e, f); }
     H.pint = L.filter(q => q.ve).map(q => q.lod).join('');
     if (enJuego) { pon(0, g.TEXTURE_2D, T.blanco); for (const n of G.nades || []) dib(U, malla[n.k], 2, mTRS(n.x, n.y, n.z, n.giro, n.giro * 1.3, 1.25, 1.25, 1.25)); for (const n of G.minas || []) dib(U, malla.mina, 2, mTRS(n.x, n.y + .03, n.z, 0, 0, 2.2, 1.1, 2.2)); }
-    if (enJuego) { const b = G.bomb; if (b.state === 'planted' || b.state === 'dropped') { bomba(U, b); } }
+    if (enJuego) { const b = G.bomb; if (b.state === 'planted' || b.state === 'dropped') { bomba(U, b); } cargas(U, L); }
     // mapa en sus dos mitades, objetos que se rompen y trozos; al final las marcas transparentes
     const ve = ROT.filter(r => { if (!r.vivo) return false; const x = r.x - e[0], z = r.z - e[2], d = Math.hypot(x, z); return d < 4 || (d < (r.pieza !== undefined ? [150, 110, 80][LIG] : [70, 50, 35][LIG]) * (H.ult ? 1.4 : 1) * (scoped ? 3 : 1) && (x * f[0] + z * f[2]) > d * .35 * Math.hypot(f[0], f[2]) - 1); });
     const deV = detO.filter(q => { const x = q.x - e[0], z = q.z - e[2], d = Math.hypot(x, z); return d < 15 || (d < ([46, 40, 28][LIG] || 28) * (scoped ? 2.5 : 1) && x * f[0] + z * f[2] > d * .35 * Math.hypot(f[0], f[2]) - 13); });      // lo pequeno solo se dibuja cerca
@@ -1847,11 +1902,13 @@ if (!L0 || Math.hypot(e[0] - cs[0], e[2] - cs[1]) > 14) { cs = VI[nv].cs = [e[0]
     }
     // particulas y trazadoras
     const v = []; if (enJuego) {
-      for (const q of hoyos) { const X = q.n[1] ? [1, 0, 0] : [q.n[2], 0, -q.n[0]], Y = q.n[1] ? [0, 0, 1] : [0, 1, 0]; spr(v, q.p, X.map(c => c * q.r), Y.map(c => c * q.r), 3, [.012, .011, .01, .92]); }
+      for (const q of hoyos) { const X = q.n[1] ? [1, 0, 0] : [q.n[2], 0, -q.n[0]], Y = q.n[1] ? [0, 0, 1] : [0, 1, 0]; spr(v, q.p, X.map(c => c * q.r), Y.map(c => c * q.r), 3, q.c || [.012, .011, .01, .92]); }
+      if (crat.size) { const lz = clamp((SC[0] + SC[1]) * .045 + E.sky[1] * .30, .02, .5); for (const q of crat.values()) { if (!q.p) continue; const X = q.n[1] ? [1, 0, 0] : [q.n[2], 0, -q.n[0]], Y = q.n[1] ? [0, 0, 1] : [0, 1, 0]; spr(v, q.p, X.map(c => c * q.r), Y.map(c => c * q.r), 4, [lz * q.co[0], lz * q.co[1], lz * q.co[2], 1]); } }
       part.sort((a, b) => a.k - b.k || Math.hypot(b.p[0] - e[0], b.p[2] - e[2]) - Math.hypot(a.p[0] - e[0], a.p[2] - e[2]));
       for (const q of part) { const k = 1 - q.t / q.T; spr(v, q.p, s.map(c => c * q.r), u.map(c => c * q.r), q.k, [...q.c, q.a * (q.k ? k : Math.min(1, k * 1.6) * Math.min(1, q.t * 14))]); }
       for (const q of L) if (q.a.civil && q.ve) { const y = q.a.y + (q.a.sigue ? 2.05 : 1.75) + Math.sin(ah / 350) * .04; spr(v, [q.a.x, y, q.a.z], s.map(c => c * .07), u.map(c => c * .07), 1, [.3, 2.6, .8, .8]); }      // luz verde sobre cada rehen
       for (const q of humos) for (let i = 0; i < 26; i++) { const a = i * 2.4 + ah / 9000, r = q.r * .72 * Math.sqrt((i + .5) / 26), y = q.y + .5 + ((i * 7) % 13) / 13 * q.r * .85; spr(v, [q.x + Math.cos(a) * r, y, q.z + Math.sin(a) * r], s.map(c => c * q.r * .52), u.map(c => c * q.r * .52), 0, [.42 + (i % 5) * .015, .43 + (i % 5) * .015, .45 + (i % 5) * .015, Math.min(1, q.t * .6)]); }
+      for (const o of G.obj) if (!o.hecho) { if ((ah / 500) % 1 < .5) spr(v, [o.x - .3, o.y + 2.95, o.z], s.map(c => c * .16), u.map(c => c * .16), 1, [9, .6, .2, 1]); } else if (dt && Math.random() < .25) part.push({ p: [o.x + rnd(-.3, .3), o.y + .9, o.z + rnd(-.2, .2)], v: [rnd(-.2, .2), rnd(.7, 1.3), rnd(-.2, .2)], r: .22, cr: .5, t: 0, T: 2, c: [.05, .05, .05], a: .55, k: 0, fr: .4 });
       for (const m of G.minas || []) if (m.t > 0 || (ah / 700) % 1 < .12) spr(v, [m.x, m.y + .12, m.z], s.map(c => c * .07), u.map(c => c * .07), 1, [8, .5, .3, 1]);
       for (const x of G.fx) if (x.k === 'tr') { const a = [x.x0, x.y0, x.z0], d = [x.x1 - x.x0, x.y1 - x.y0, x.z1 - x.z0], c = [(x.x0 + x.x1) / 2, (x.y0 + x.y1) / 2, (x.z0 + x.z1) / 2], l = Math.hypot(...d) || 1, z = [c[0] - e[0], c[1] - e[1], c[2] - e[2]];
         let n = [d[1] * z[2] - d[2] * z[1], d[2] * z[0] - d[0] * z[2], d[0] * z[1] - d[1] * z[0]]; const nl = Math.hypot(...n) || 1; n = n.map(q => q / nl * .016); spr(v, c, d.map(q => q / 2), n, 2, [5, 3.2, 1.3, .8]); }
@@ -1861,14 +1918,11 @@ if (!L0 || Math.hypot(e[0] - cs[0], e[2] - cs[1]) > 14) { cs = VI[nv].cs = [e[0]
     const sprites = (v, M) => { if (!v.length) return; if (v.length > 163800) v.length = 163800; const Q = usa(PR.p); g.uniformMatrix4fv(Q.uVP, false, M); g.bindVertexArray(vaP); g.bindBuffer(g.ARRAY_BUFFER, bufP); g.bufferSubData(g.ARRAY_BUFFER, 0, new Float32Array(v)); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.depthMask(false); g.drawArrays(g.TRIANGLES, 0, v.length / 10); g.depthMask(true); g.disable(g.BLEND); };
     if (enJuego) { lluvia(v, e, f, s, u, ah); for (const q of G.veh || []) if ((!q.vivo && q.humo < 60) || q.hp < q.hp0 * .4) { if (dt && Math.random() < dt * 22) part.push({ p: [q.x + rnd(-.4, .4), q.y + 1, q.z + rnd(-.4, .4)], v: [rnd(-.2, .4), rnd(1, 2), rnd(-.2, .2)], r: .35, cr: .8, t: 0, T: rnd(1.2, 2.4), c: q.vivo ? [.25, .25, .25] : [.05, .045, .04], a: .5, k: 0, fr: .3 }); if (!q.vivo && q.humo < 25 && dt && Math.random() < dt * 30) part.push({ p: [q.x + rnd(-.8, .8), q.y + rnd(.5, 1.1), q.z + rnd(-.9, .9)], v: [0, rnd(.8, 2), 0], r: rnd(.2, .45), cr: -.3, t: 0, T: rnd(.3, .6), c: [6, 2.1, .35], a: .8, k: 1, fr: .5 }); }
       const q = P.cerca && P.cerca[1]; if (q && p.alive) { const r = .13 + .03 * Math.sin(ah / 160); spr(v, [q.x, q.y + .16, q.z], s.map(c => c * r), u.map(c => c * r), 1, [2.6, 1.8, .4, .9]); } }
+    if (enJuego && p.alive && wq(p).laser && !p.veh && !(p.reload > 0) && !repOn) { const d = Math.min(60, rayBoxes(e[0], e[1], e[2], f[0], f[1], f[2], 60)), r = .012 + d * .0011, q = [0, 1, 2].map(i => e[i] + f[i] * (d - .04)); spr(v, q, s.map(c => c * r), u.map(c => c * r), 1, [9, .5, .3, 1]); }
     sprites(v, VPm);
     // arma en primera persona, con su propia lente como en la PC
     if (enJuego && p.alive && !scoped && !p.veh && !repOn) {
-      g.clear(g.DEPTH_BUFFER_BIT); const A = D.armas[p.cur], mel = W[p.cur].melee, gol = Math.sin((G.tajo || 0) / .3 * Math.PI), rl = p.reload > 0 ? Math.sin(Math.min(1, (W[p.cur].rel - p.reload) / W[p.cur].rel) * Math.PI) : p.tiro > 0 ? Math.sin(Math.min(1, p.tiro / .45) * Math.PI) : 0, ai = mel ? 0 : P.aim * (1 - rl), pr = mPersp(2 * Math.atan(Math.tan(Math.PI / 6) / 1.7778 * (dos ? 1.28 : 1)), w / h, .02, 30), VM = mMul(pr, view);
-      const cam3 = new Float32Array([-s[0], -s[1], -s[2], 0, u[0], u[1], u[2], 0, f[0], f[1], f[2], 0, e[0], e[1], e[2], 1]), bz = Math.sin(p.walk) * .004 * P.moveK, by = Math.abs(Math.cos(p.walk)) * .005 * P.moveK + Math.sin(ah / 900) * .0012;
-      const M = mMul(cam3, mTRS(A.vm[0] * (dos ? .72 : 1) * (1 - ai) + bz * (1 - ai), (A.vm[1] - by) * (1 - ai) - (A.alto + .004) * ai - rl * .09, A.vm[2] - ai * .06 - G.kick * .9 + (mel ? gol * .16 : 0), rl * .25 + (p.cur === 'cuchillo' ? .62 - gol * .5 : 0), rl * .5 - G.kick * .9 + (mel ? gol * .35 : 0) + (p.cur === 'cuchillo' ? .10 : 0), 1, 1, 1));
-      U = usa(PR.m); g.uniformMatrix4fv(U.uVP, false, VM); pon(0, g.TEXTURE_2D, T['tela_' + p.team]); g.uniform1f(U.uWet, -1); if (U.uSR) g.uniform1f(U.uSR, 0); g.uniform3f(U.uVar, 1, 1, 1); dib(U, malla[p.cur + p.team], 3, M, null, 11); pon(0, g.TEXTURE_2D, T.blanco); g.enable(g.BLEND); g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA); tinte(U, true); dib(U, malla[p.cur], 2, M); tinte(U, false); g.disable(g.BLEND);
-      if (G.flash > 0 && !mel) { const z = A.mz + .05, b = [M[12] + M[8] * z + M[4] * .03, M[13] + M[9] * z + M[5] * .03, M[14] + M[10] * z + M[6] * .03], r = .055 + Math.random() * .03, q = Math.random() * 6, X = s.map((c, i) => (c * Math.cos(q) + u[i] * Math.sin(q)) * r), Y = s.map((c, i) => (-c * Math.sin(q) + u[i] * Math.cos(q)) * r), z2 = []; spr(z2, b, X, Y, 1, [14, 8, 3, 1]); sprites(z2, VM); }
+      g.clear(g.DEPTH_BUFFER_BIT); primera({ ...o, w, h }, sprites);
     }
     // resplandor y color final
     g.bindVertexArray(null); g.bindFramebuffer(g.READ_FRAMEBUFFER, fb.ms.f); g.bindFramebuffer(g.DRAW_FRAMEBUFFER, fb.a.f); g.blitFramebuffer(0, 0, w, h, 0, 0, w, h, g.COLOR_BUFFER_BIT, g.NEAREST);
@@ -1877,9 +1931,57 @@ if (!L0 || Math.hypot(e[0] - cs[0], e[2] - cs[1]) > 14) { cs = VI[nv].cs = [e[0]
     pon(0, g.TEXTURE_2D, fb.c.t); g.generateMipmap(g.TEXTURE_2D); let rk = 0;
     if (LIG < 2) { const z = sol[0] * f[0] + sol[1] * f[1] + sol[2] * f[2]; if (z > .25) { const X = (sol[0] * s[0] + sol[1] * s[1] + sol[2] * s[2]) / z * proj[0] * .5 + .5, Y = (sol[0] * u[0] + sol[1] * u[1] + sol[2] * u[2]) / z * proj[5] * .5 + .5; rk = Math.min(1, (z - .25) * 3) * clamp(1.5 - Math.max(Math.abs(X - .5), Math.abs(Y - .5)), 0, 1);
       if (rk > 0) { const R = usa(PR.r); pon(8, g.TEXTURE_2D, fb.d.t); g.uniform2f(R.uC, X, Y); const pr = (de, a, k, q) => { g.bindFramebuffer(g.FRAMEBUFFER, a.f); g.viewport(0, 0, a.w, a.h); pon(0, g.TEXTURE_2D, de.t); g.uniform1f(R.uK, k); g.uniform1f(R.uAs, q); g.drawArrays(g.TRIANGLES, 0, 3); }; pr(fb.a, fb.r1, 1, w / h); pr(fb.r1, fb.r2, 0, -1); pr(fb.r2, fb.r1, 0, 1); pon(8, g.TEXTURE_2D, null); } } }
-    const Ft = usa(PR.t); g.uniform1f(Ft.uRk, rk * .15); g.uniform1f(Ft.uEx, { noche: 1.25, lluvia: 1.05, tarde: .95 }[CLI()] || 1); g.uniform1f(Ft.uNi, LIG < 2 ? 1 : 0); g.uniform1f(Ft.uTi, (ah / 40 | 0) % 97); g.uniform2f(Ft.uR, 1 / w, 1 / h); pon(9, g.TEXTURE_2D, rk > 0 ? fb.r1.t : T.negro); g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(x0, 0, w, h); pon(0, g.TEXTURE_2D, fb.a.t); pon(6, g.TEXTURE_2D, fb.c.t); g.drawArrays(g.TRIANGLES, 0, 3); g.enable(g.DEPTH_TEST);
+    const Ft = usa(PR.t); g.uniform1f(Ft.uRk, rk * .09); g.uniform1f(Ft.uEx, { noche: 1.25, lluvia: .98, tarde: .74, niebla: .84 }[CLI()] || .80); pon(9, g.TEXTURE_2D, rk > 0 ? fb.r1.t : T.negro); g.bindFramebuffer(g.FRAMEBUFFER, fb.l.f); g.viewport(0, 0, w, h); pon(0, g.TEXTURE_2D, fb.a.t); pon(6, g.TEXTURE_2D, fb.c.t); g.drawArrays(g.TRIANGLES, 0, 3);
+    const Uf = usa(PR.f); g.uniform1f(Uf.uNi, LIG < 2 ? 1 : 0); g.uniform1f(Uf.uTi, (ah / 40 | 0) % 97); g.uniform2f(Uf.uR, 1 / w, 1 / h); g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(x0, 0, w, h); pon(0, g.TEXTURE_2D, fb.l.t); g.drawArrays(g.TRIANGLES, 0, 3); g.enable(g.DEPTH_TEST);
   };
+  // ------------------------------------------------ arma en primera persona: piezas que se mueven, mano izquierda y accesorios
+  const liso = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, vaiven = (a, b, c, d, x) => liso(a, b, x) * (1 - liso(c, d, x)), mueve = (x, y, z) => new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1]), giraZ = a => { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); };
+  function dibT(u, m, modo, M, a, n, mt) { if (u.uMt) g.uniform1i(u.uMt, mt || 0); g.uniform1f(u.uE, m.e); g.uniform1f(u.uUE, m.ue); g.uniform1i(u.uMode, modo); g.uniformMatrix4fv(u.uM, false, M); g.uniform4f(u.uFr, 0, 0, 0, 0); g.bindVertexArray(m.va); g.drawElements(g.TRIANGLES, n, m.ti, a * (m.ti === g.UNSIGNED_SHORT ? 2 : 4)); }
+  function primera(o, sprites) {
+    const { p, s, u, f, e, view, dos, w, h } = o, ah = performance.now(), k = p.cur, A = D.armas[k], ww = wq(p), mel = ww.melee, am = p.ammo[k], acc = (p.acc && p.acc[k]) || {}, q = p.an_ || (p.an_ = { v: 0, g: 0, t: ah, m: 0, k: '', d: 0 }), dt = G.paused ? 0 : Math.min(.05, (ah - q.t) / 1000); q.t = ah;
+    const gol = Math.sin((G.tajo || 0) / .3 * Math.PI), r = p.reload > 0 && !mel ? clamp(1 - p.reload / ww.rel, 0, 1) : -1, saca = r < 0 && p.tiro > 0 ? Math.sin(Math.min(1, p.tiro / .45) * Math.PI) : 0, en = r >= 0 ? vaiven(0, .13, .88, 1, r) : 0, ai = mel ? 0 : P.aim * (1 - Math.max(en, saca)), pr = mPersp(2 * Math.atan(Math.tan(Math.PI / 6) / 1.7778 * (dos ? 1.28 : 1)), w / h, .02, 30), VM = mMul(pr, view);
+    const cam3 = new Float32Array([-s[0], -s[1], -s[2], 0, u[0], u[1], u[2], 0, f[0], f[1], f[2], 0, e[0], e[1], e[2], 1]), bz = Math.sin(p.walk) * .004 * P.moveK, by = Math.abs(Math.cos(p.walk)) * .005 * P.moveK + Math.sin(ah / 900) * .0012, alto = acc.mira ? A.alto + .040 : A.alto + .004;
+    const pz = A.pz || [[0, 0, D.armas[k].arma.ni]], pza = n => pz.find(x => x[0] === n), C = pza(1), corta = ww.tipo === 'pistol', disp = p.shootT > 0 ? 1 - p.shootT / .08 : -1, cad = p.cool > 0 && r < 0 && q.d > 0 ? clamp(1 - p.cool / ww.rate, 0, 1) : -1;
+    if (q.k !== k) { q.k = k; q.m = am ? am.mag : 0; q.d = 0; q.g = 0; } let tiro = false; if (am) { if (am.mag < q.m) { tiro = true; q.d = 1; } q.m = am.mag; } if (r >= 0) q.d = 0;
+    // movimiento de cada pieza: c cargador, z corredera o cerrojo, mi y md desplazan la mano izquierda y la derecha
+    let mc = null, vc = true, z = 0, mi = [0, 0, 0], md = [0, 0, 0], M3 = null, golpe = 0, cart = 0; const iz = A.iz || [0, 0, 0], va = (d, n) => d.map(v => v * n), mas = (a, b) => a.map((v, i) => v + b[i]);
+    if (C && k !== 'ballesta' && r >= 0) { const cx = (C[3] + C[6]) / 2, bajo = C[4] - .012, cen = [cx + .012 - iz[0], bajo - iz[1] + (corta ? .01 : .02), (C[5] + C[8]) / 2 - iz[2] - (corta ? .012 : .0)], fuera = r < .45 ? liso(.27, .43, r) : 1 - liso(.50, .66, r), ag = vaiven(.12, .26, .72, .88, r), dd = [.03, -.26, -.07];
+      mc = va(dd, fuera); vc = !(r > .43 && r < .50); mi = mas(va(cen, ag), va(dd, fuera)); golpe = vaiven(.64, .665, .67, .74, r); }
+    if (k === 'toro' || k === 'lanza') { if (r >= 0) { const n = k === 'toro' ? 4 : 3, t = clamp((r - .13) / .70, 0, .999) * n, c = t % 1, ag = vaiven(.05, .14, .84, .92, r), pu = k === 'toro' ? [-.01, -.032, .062] : [.045, .0, -.01], lejos = vaiven(0, .30, .30, .72, c); const de = [pu[0] + .02 - iz[0], pu[1] - .035 - iz[1], pu[2] - iz[2]]; mi = va(mas(de, [.02, -.15 * lejos, -.05 * lejos]), ag); cart = ag > .8 && c > .28 && c < .76 ? 1 : 0; golpe = vaiven(.70, .76, .78, .92, c) * ag * .6; if (k === 'lanza') q.g += dt * (c > .74 ? 3.6 : 0); q.cp = [pu[0] + .004, pu[1] - .02 - .15 * lejos, pu[2] - .05 * lejos + .02]; } }
+    if (k === 'toro') { const b = r >= 0 ? p.vacia ? vaiven(.86, .90, .91, .96, r) : 0 : cad >= 0 ? vaiven(.22, .42, .48, .70, cad) : 0; z = -.105 * b; if (r < 0 || r > .85) mi = mas(mi, [0, 0, z]); golpe += b * .5; }
+    else if (k === 'halcon') { const b = r >= 0 ? p.vacia ? vaiven(.76, .82, .84, .92, r) : 0 : cad >= 0 ? vaiven(.20, .38, .44, .66, cad) : 0, a = r >= 0 ? p.vacia ? vaiven(.70, .76, .92, .99, r) : 0 : cad >= 0 ? vaiven(.08, .20, .66, .82, cad) : 0; z = -.085 * b; md = [-.030 * a, .052 * a, -.030 * a + z]; golpe += b * .4; }
+    else if (corta && pza(2)) { z = -.030 * (r >= 0 ? p.vacia ? 1 - liso(.775, .80, r) : vaiven(.72, .765, .775, .80, r) : am && am.mag <= 0 ? 1 : disp >= 0 ? Math.sin(Math.PI * Math.min(1, disp * 1.25)) : 0); if (r >= 0) golpe += vaiven(.77, .80, .80, .87, r) * .7; }
+    else if (pza(2)) z = -.050 * (r >= 0 && p.vacia ? vaiven(.74, .79, .80, .83, r) : 0);
+    if (k === 'r357') { const ab = r >= 0 ? vaiven(.10, .20, .76, .84, r) : 0, me = -q.m * Math.PI / 3; q.g += (me - q.g) * Math.min(1, dt * 22); const gi = q.g + (r > .3 ? (r - .3) * 9 * (1 - liso(.7, .84, r)) : 0); M3 = mMul(mMul(mueve(.030 * ab, .022 - .013 - .006 * ab, 0), giraZ(gi)), mueve(0, -.009, 0)); if (r >= 0) { const c = vaiven(.24, .36, .52, .66, r), a = vaiven(.06, .16, .80, .92, r); mi = va([.018, .055 - .11 * c, .000 - .03 * c], a); golpe = vaiven(.82, .845, .85, .92, r); } }
+    else if (k === 'ciclon') { q.v += ((p.shootT > 0 || p.cool > 0 && r < 0 && q.d ? 34 : 0) - q.v) * Math.min(1, dt * (p.shootT > 0 ? 14 : 2.2)); q.g = (q.g + q.v * dt) % (Math.PI * 2); M3 = mMul(mMul(mueve(0, .004, 0), giraZ(q.g)), mueve(0, -.004, 0)); }
+    else if (k === 'lanza') { M3 = mMul(mMul(mueve(0, .012, 0), giraZ(q.g)), mueve(0, -.012, 0)); if (tiro) q.g += Math.PI / 3; }
+    else if (k === 'bisonte') { const ab = r >= 0 ? vaiven(.10, .24, .74, .83, r) : 0; M3 = mMul(mMul(mueve(0, .010, .055), mTRS(0, 0, 0, 0, .50 * ab, 1, 1, 1)), mueve(0, -.010, -.055)); if (r >= 0) { const a = vaiven(.24, .34, .66, .76, r), c = vaiven(.40, .47, .47, .56, r), si = 1 - a; mi = mas(va([-iz[0] + .03, .07 - iz[1] - .10 * c, .03 - iz[2]], a), va([0, -.10, -.02], ab * si)); golpe = vaiven(.80, .83, .84, .92, r); cart = r > .47 && r < .62 ? 1 : 0; q.cp = [.004, .062, .045]; } }
+    else if (k === 'ballesta' && r >= 0) { const a = vaiven(.08, .24, .70, .86, r), x = 1 - liso(.45, .68, r); vc = r > .36; mc = [0, .035 * x, .10 * x]; mi = va([-iz[0] + .02, .055 - iz[1] - .10 * (1 - liso(.24, .42, r)), .16 + .10 * x - iz[2]], a); golpe = vaiven(.66, .69, .70, .78, r) * .6; } else if (k === 'ballesta') vc = !am || am.mag > 0;
+    const rs = en * (corta ? .45 : k === 'bisonte' || k === 'ballesta' ? .25 : k === 'ciclon' ? .30 : .50), M = mMul(mMul(cam3, mTRS(A.vm[0] * (dos ? .72 : 1) * (1 - ai) * (1 - en * .30) + bz * (1 - ai), (A.vm[1] - by) * (1 - ai) - alto * ai - saca * .09 + en * (corta ? .062 : k === 'bisonte' || k === 'ballesta' ? .02 : .070) + golpe * .007, A.vm[2] - ai * .06 + en * (corta ? .02 : .10) - G.kick * .9 + (mel ? gol * .16 : 0), saca * .25 + en * (corta ? .30 : .42) + (k === 'cuchillo' ? .62 - gol * .5 : 0), saca * .5 - en * (corta ? .22 : .16) - golpe * .045 - G.kick * .9 + (mel ? gol * .35 : 0) + (k === 'cuchillo' ? .10 : 0), 1, 1, 1)), giraZ(rs));
+    let U = usa(PR.m); g.uniformMatrix4fv(U.uVP, false, VM); g.uniform1f(U.uWet, -1); if (U.uSR) g.uniform1f(U.uSR, 0); g.uniform3f(U.uVar, 1, 1, 1);
+    const T_ = v => v[0] || v[1] || v[2] ? mMul(M, mueve(...v)) : M, B = malla[k + p.team], m = malla[k], iq = A.iq || B.n; pon(0, g.TEXTURE_2D, T['tela_' + p.team]); dibT(U, B, 3, T_(md), 0, iq, 11); if (B.n > iq) dibT(U, B, 3, T_(mi), iq, B.n - iq, 11);
+    pon(0, g.TEXTURE_2D, T.blanco); g.enable(g.BLEND); g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA); tinte(U, true);
+    for (const x of pz) { if (x[0] === 4) continue; let N = M; if (x[0] === 1) { if (!vc) continue; if (mc) N = T_(mc); if (acc.ampl) N = mMul(N, new Float32Array([1, 0, 0, 0, 0, 1.38, 0, 0, 0, 0, 1, 0, 0, -.38 * x[7], 0, 1])); } else if (x[0] === 2) N = z ? mMul(M, mueve(0, 0, z)) : M; else if (x[0] === 3 && M3) N = mMul(M, M3); dibT(U, m, 2, N, x[1], x[2]); }
+    tinte(U, false); const pa = (n, N) => { const y = malla['acc_' + n]; if (y) dib(U, y, 2, N); };
+    if (acc.sil) pa('sil', mMul(M, mTRS(A.bo[0], A.bo[1], A.mz - .006 + (corta ? 0 : 0), 0, 0, corta ? .85 : 1, corta ? .85 : 1, corta ? .8 : 1))); if (acc.laser && A.la) pa('laser', mMul(M, mTRS(A.la[0], A.la[1], A.la[2], 0, 0, .9, .9, .9))); if (acc.empu && A.em !== undefined) pa('empu', mMul(M, mueve(0, clamp(A.em, -.035, .005), iz[2] + .055))); if (acc.mira) pa('mira', mMul(M, mueve(0, alto, .030)));
+    if (cart && q.cp) cajas(U, [[mMul(M, mTRS(...q.cp, 0, 0, .017, .017, .042)), k === 'lanza' ? [.30, .34, .20] : [.62, .07, .05]], [mMul(M, mTRS(q.cp[0], q.cp[1], q.cp[2] - .026, 0, 0, .018, .018, .012)), [.80, .60, .24]]]);
+    const vi = pza(4); if (vi) { tinte(U, true); dibT(U, m, 2, M, vi[1], vi[2]); tinte(U, false); } g.disable(g.BLEND);
+    if (tiro && !['r357', 'bisonte', 'lanza', 'ballesta'].includes(k)) { const pu = [-.022, .034, corta ? .02 : .05], W_ = [0, 1, 2].map(i => M[12 + i] + M[i] * pu[0] + M[4 + i] * pu[1] + M[8 + i] * pu[2]), l = ww.tipo === 'shotgun' ? .034 : corta || ww.tipo === 'smg' ? .013 : .024; trozos.push({ p: W_, v: [0, 1, 2].map(i => -M[i] * rnd(1.1, 1.9) + (i === 1 ? rnd(1.1, 1.9) : 0) + M[8 + i] * rnd(-.5, .2)), a: rnd(0, 6), b: rnd(0, 6), g: rnd(-22, 22), s: [l * .42, l * .42, l], c: ww.tipo === 'shotgun' ? [.62, .08, .06] : [.82, .62, .25], t: 0, T: 6 }); }      // casquillo que salta
+    if (G.flash > 0 && !mel && !ww.mudo) { const z = A.mz + .05, b = [M[12] + M[8] * z + M[4] * .03, M[13] + M[9] * z + M[5] * .03, M[14] + M[10] * z + M[6] * .03], r = .055 + Math.random() * .03, q = Math.random() * 6, X = s.map((c, i) => (c * Math.cos(q) + u[i] * Math.sin(q)) * r), Y = s.map((c, i) => (-c * Math.sin(q) + u[i] * Math.cos(q)) * r), z2 = []; spr(z2, b, X, Y, 1, [14, 8, 3, 1]); sprites(z2, VM); }
+  }
   // uniformes de los soldados, color de armas, vehiculos, puertas, cristales y lluvia
+  const tono = q => q.a.jefe ? [.42, .36, .36] : q.a.civil ? [1, 1, 1] : q.a.clase ? CLASES[q.a.clase].v.map(c => q.a.team === 'D' && q.a.clase !== 'escudo' ? c * 2.7 : c) : VARI[q.va];
+  // lo que carga cada especialista, pegado a la espalda: [x, y, z, ancho, alto, fondo, color]
+  const CARGA = { medico: [[0, 1.27, -.23, .33, .38, .15, [.72, .72, .70]], [0, 1.28, -.309, .055, .21, .012, [.62, .03, .03]], [0, 1.28, -.310, .21, .055, .012, [.62, .03, .03]], [-.255, 1.38, .02, .13, .09, .17, [.72, .72, .70]], [-.325, 1.38, .02, .012, .065, .02, [.62, .03, .03]], [-.325, 1.38, .02, .012, .02, .065, [.62, .03, .03]], [.255, 1.38, .02, .13, .09, .17, [.72, .72, .70]]],
+    granadero: [[0, 1.24, -.22, .32, .34, .14, [.10, .09, .05]], [-.09, 1.24, -.32, .075, .27, .075, [.16, .19, .09]], [.01, 1.24, -.32, .075, .27, .075, [.16, .19, .09]], [.11, 1.24, -.32, .075, .27, .075, [.16, .19, .09]], [0, 1.31, -.325, .30, .035, .085, [.55, .25, .03]]],
+    tirador: [[0, 1.44, -.23, .46, .14, .14, [.12, .15, .06]], [-.15, 1.18, -.22, .09, .62, .09, [.07, .08, .05]]] };
+  function cargas(U, L) {
+    const l = []; for (const q of L) { const k = q.a.clase; if (!q.ve || !k || !q.a.alive || q.a.veh || q.lod > 1 && k !== 'medico') continue;
+      if (k === 'escudo') { dib(U, malla['escudo' + (q.lod ? 'L' : '')], 2, mMul(q.gm, mTRS(.34, -.10, .22, 0, 0, 1.45, 1.45, 1.45))); continue; } const ba = /agacha|rodilla/.test(q.n) ? -.42 : 0, co = /corre/.test(q.n) ? .10 : 0;
+      for (const [x, y, z, w, h, d, c] of CARGA[k]) l.push([mMul(q.B, mTRS(x, y + ba, z + co, 0, co ? .22 : 0, w, h, d)), c]); }
+    for (const o of G.obj) { const c = o.hecho ? .25 : 1, B = mTRS(o.x, o.y, o.z, .5, 0, 1, 1, 1); for (const [x, y, z, w, h, d, r] of [[0, .42, 0, .95, .84, .62, [.13, .16, .09]], [0, .90, 0, .86, .12, .52, [.05, .055, .05]], [-.2, .52, .32, .34, .34, .02, [.03, .035, .04]], [.22, .60, .32, .24, .12, .02, [.35, .30, .10]], [.22, .40, .32, .24, .12, .02, [.20, .22, .20]], ...(o.hecho ? [] : [[-.32, 1.9, -.1, .035, 1.95, .035, [.10, .10, .10]], [-.32, 2.45, -.1, .62, .025, .025, [.12, .12, .12]], [-.32, 2.2, -.1, .44, .025, .025, [.12, .12, .12]]])]) l.push([mMul(B, mTRS(x, y, z, 0, 0, w, h, d)), r.map(v => v * c)]); }
+    if (l.length) { pon(0, g.TEXTURE_2D, T.blanco); cajas(U, l); }
+  }
   const VARI = [[1, 1, 1], [.82, .84, .80], [1.14, 1.08, .98], [.92, .98, .86], [1.05, .95, .86], [.76, .76, .78]], ACOST = new Float32Array([0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
   function tinte(U, si) { const q = si ? pielOK() : PIELES[0]; g.uniform4f(U.uTin, ...q[2], q[3]); g.uniform3f(U.uTi2, ...q[5]); g.uniform1i(U.uTm, q[4]); }
   function vehiculos(U, paso, e, f) {                      // paso 0: sombra, 1: pintura y ruedas, 2: lo que lleva cristal
@@ -1918,6 +2020,117 @@ if (!L0 || Math.hypot(e[0] - cs[0], e[2] - cs[1]) > 14) { cs = VI[nv].cs = [e[0]
   return H;
 })();
 
+// ------------------------------------------------------------------ accesorios de las armas
+const ACC = {
+  sil: { n: 'Silenciador', price: 500, no: ['toro', 'bisonte', 'tornado', 'lanza', 'ballesta', 'ciclon', 'rino', 'r357', 'vespa'] },
+  mira: { n: 'Mira 3 aumentos', price: 700, no: ['ballesta', 'aguila', 'halcon', 'ciclon', 'lanza'], corta: true },
+  ampl: { n: 'Cargador grande', price: 600, no: ['toro', 'bisonte', 'lanza', 'ballesta', 'r357'] },
+  laser: { n: 'Laser', price: 400, no: ['ballesta', 'r357'] },
+  empu: { n: 'Empunadura', price: 450, no: ['ballesta', 'lanza', 'ciclon', 'bisonte', 'toro', 'rino'], corta: true } };
+const cabeAcc = (c, k) => !!(W[k] && !W[k].melee && !ACC[c].no.includes(k) && !(ACC[c].corta && W[k].tipo === 'pistol'));
+const deAcc = a => W[a.cur].melee ? a.prim || a.sec : a.cur;           // arma a la que se le compra el accesorio
+const WQ = {}; function wk(a, k) {                             // el arma con lo que lleva puesto
+  const q = a.acc && a.acc[k]; if (!q) return W[k]; const s = k + '+' + Object.keys(q).sort().join(); if (WQ[s]) return WQ[s]; const w = Object.assign({}, W[k]);
+  if (q.sil) { w.mudo = true; w.son = 'mudo'; w.kick *= .92; } if (q.ampl) { w.mag = Math.round(w.mag * 1.5); w.rel *= 1.08; } if (q.laser) { w.spread *= .65; w.laser = true; } if (q.empu) { w.kick *= .6; w.spread *= .9; } if (q.mira) w.zoom = true;
+  return WQ[s] = w;
+}
+const wq = a => wk(a, a.cur);
+function compraAcc(p, c) {
+  const k = deAcc(p), q = p.acc[k] || (p.acc[k] = {}); if (!cabeAcc(c, k)) return; if (q[c]) { delete q[c]; p.money += ACC[c].price; const m = p.ammo[k], w = wk(p, k); if (m && m.mag > w.mag) { m.res += m.mag - w.mag; m.mag = w.mag; } snd('click', .6); return; }      // se puede quitar y devuelve el dinero
+  if (p.money < ACC[c].price) return; p.money -= ACC[c].price; q[c] = 1; if (c === 'ampl' && p.ammo[k]) p.ammo[k].mag = wk(p, k).mag; p.cur = k; p.tiro = .3; snd('toma', 1);
+}
+// momentos en que suena cada pieza al recargar
+const SONREL = a => { const k = a.cur; return k === 'toro' ? [[.24, 'carga1', .6], [.42, 'carga1', .6], [.59, 'carga1', .6], [.77, 'carga1', .6], [.90, 'carga2', .9]] : k === 'lanza' ? [[.31, 'carga2', .7], [.54, 'carga2', .7], [.78, 'carga2', .8]] : k === 'bisonte' ? [[.12, 'carga1', .9], [.60, 'carga1', .7], [.81, 'carga2', 1]] : [[.27, 'carga1', .8], [.65, 'carga2', .8], ...(a.vacia ? [[.79, 'carga1', .9]] : [])]; };
+
+// ------------------------------------------------------------------ ordenes al equipo: cruceta izquierda, derecha y abajo
+const ORDS = { sigue: ['SÍGANME', 'Vamos contigo'], cuida: ['DEFIENDAN AQUÍ', 'Cubrimos esta zona'], ata: ['ATAQUEN', 'Al ataque'] };
+function manda(p, k) {
+  if (G.state !== 'live' || !p.alive || G.modo === 'ffa' || G.modo === 'carrera') return; const L = G.actors.filter(a => a.alive && !a.isPlayer && !a.civil && a.bando === p.bando); if (!L.length) return;
+  const O = G.ord || (G.ord = {}), ya = O[p.bando], quita = ya && ya.k === k && ya.by === p; if (quita) delete O[p.bando]; else O[p.bando] = { k, by: p, x: p.x, y: p.y, z: p.z, t: G.time };
+  L.forEach((a, i) => { a.oi = i; a.ordT = 0; a.ordP = null; a.goal = null; a.cubre = null; }); say(quita ? 'EQUIPO LIBRE' : ORDS[k][0], 1.6, p); snd('radio', .9); if (!quita) habla(ORDS[k][1]); feed(L[0].name + ': ' + (quita ? 'Seguimos por nuestra cuenta' : ORDS[k][1]));
+}
+const conOrden = a => !a.isPlayer && G.ord && G.ord[a.bando];
+function metaOrden(a) {                                       // sitio al que manda la orden; null si toca hacer lo de siempre
+  const o = conOrden(a); if (!o) return null; const b = G.bomb; if (b.carrier === a || b.state === 'planted' || b.state === 'dropped' && a.team === 'A') return null;
+  if (o.k !== 'cuida' && !o.by.alive || o.k === 'ata' && G.time - o.t > 45) { delete G.ord[a.bando]; a.goal = null; return null; }
+  if (a.ordP && G.time < a.ordT) return a.ordP; a.ordT = G.time + rnd(.8, 1.3); const i = a.oi === undefined ? (a.oi = Math.floor(Math.random() * 12)) : a.oi; let x, y, z;
+  if (o.k === 'ata') { const E = foes(a); if (!E.length) return null; const e = E.reduce((p, q) => Math.hypot(q.x - a.x, q.z - a.z) < Math.hypot(p.x - a.x, p.z - a.z) ? q : p); return a.ordP = [e.x, e.z, e.y]; }
+  if (o.k === 'sigue') { const p = o.by, an = p.yaw + Math.PI + (i % 5 - 2) * .55, r = 2.4 + Math.floor(i / 5) * 1.9; x = p.x + Math.sin(an) * r; z = p.z + Math.cos(an) * r; y = p.y; } else { const r = 1.8 + Math.sqrt(i) * 2; x = o.x + Math.sin(i * 2.4) * r; z = o.z + Math.cos(i * 2.4) * r; y = o.y; a.ordT += 8; }
+  const f = freeNear(x, z, y); if (a.ordP && Math.hypot(a.ordP[0] - f[0], a.ordP[1] - f[1]) < 1.6) return a.ordP; return a.ordP = f;
+}
+
+// ------------------------------------------------------------------ soldados con especialidad
+const CLASES = { escudo: { n: 'ESCUDO', av: 'ESCUDO ENEMIGO\nrodéalo o usa granadas', arma: 'avispa', v: [.42, .45, .54] }, medico: { n: 'MÉDICO', av: 'MÉDICO ENEMIGO\nrevive a los suyos: elimínalo primero', arma: 'vespa', v: [1.75, 1.75, 1.7] },
+  tirador: { n: 'FRANCOTIRADOR', av: 'FRANCOTIRADOR ENEMIGO\nno te quedes quieto', arma: 'halcon', v: [.62, .82, .42] }, granadero: { n: 'GRANADERO', av: 'GRANADERO ENEMIGO\nlanza varias granadas', arma: 'tornado', v: [1.4, .86, .46] } }, ORDCL = [null, 'escudo', 'medico', 'tirador', null, 'granadero', null];
+function ponClase(a, k) {
+  a.clase = k; a.curaA = null; a.cura = 0; a.curas = 0; a.frT = 0; if (!k) return; a.prim = CLASES[k].arma; a.cur = a.prim;
+  if (k === 'escudo') { a.armor = Math.max(a.armor, 150); a.chal = Math.max(a.chal, 2); a.casco = true; } if (k === 'granadero') a.nad.frag = 4;
+}
+function claseRonda(a) { if (G.modo === 'ffa' || G.modo === 'carrera') return ponClase(a, null); const i = G.actors.filter(o => o.team === a.team && !o.isPlayer && !o.civil).indexOf(a); ponClase(a, ORDCL[i % ORDCL.length]); }
+function levanta(v, m) {                                      // el medico pone en pie a un companero
+  const q = v.antes || {}; Object.assign(v, { alive: true, hp: 110, dead_t: 0, caida: undefined, crouch: false, prim: q.prim || null, sec: q.sec || 'p9', path: [], goal: null, hold: null, target: null, reload: 0, cool: .5, inv: G.time + 1.5, revi: (v.revi || 0) + 1, veh: null, ex: 0, ez: 0, ey: 0, esc: null, mant: null, cubre: null, prog: 0 });
+  v.cur = v.prim || v.sec; giveAmmo(v); feed(m.name + ' revivió a ' + v.name); if (v.isPlayer) { v.j.rep = null; v.j.hurt = 0; v.camY = v.y; say('TE REVIVIÓ ' + m.name.toUpperCase(), 2, v); snd('toma', 1); }
+}
+function metaMedico(a) {
+  if (a.clase !== 'medico' || RENACE()) return null; const v = a.curaA; if (v && (v.alive || v.dead_t > 28 || !G.actors.includes(v))) { a.curaA = null; a.cura = 0; a.goal = null; }
+  if (!a.curaA && a.curas < 3 && G.time > (a.medT || 0)) { a.medT = G.time + 1; let b = null, bd = 34; for (const o of G.actors) if (!o.alive && !o.civil && o.bando === a.bando && o.dead_t > 1.2 && o.dead_t < 20 && !(o.revi > 1) && Math.abs(o.y - a.y) < 4 && !G.actors.some(q => q !== a && q.alive && q.curaA === o)) { const d = Math.hypot(o.x - a.x, o.z - a.z) - (o.isPlayer ? 15 : 0); if (d < bd) { bd = d; b = o; } } if (b) { a.curaA = b; a.cura = 0; a.goal = null; } }
+  return a.curaA ? [a.curaA.x, a.curaA.z, a.curaA.y] : null;
+}
+let avCl = {}; function tickClases(dt) {
+  for (const { player: p } of activos()) if (p.alive && !p.veh) for (const a of G.actors) if (a !== p && a.alive && !a.isPlayer && !a.esc && !a.veh && !enem(a, p) && Math.abs(a.y - p.y) < 1.4) { const x = a.x - p.x, z = a.z - p.z, d = Math.hypot(x, z); if (d < 1.1) { const f = (1.1 - d) * Math.min(1, dt * 14), an = d > .05 ? Math.atan2(x, z) : p.yaw + Math.PI; moveActor(a, Math.sin(an) * f, Math.cos(an) * f); } }      // los companeros te dejan sitio
+  for (const a of G.actors) { if (!a.clase || !a.alive) continue;
+    if (a.clase === 'medico') { const v = a.curaA; if (v && !v.alive && !a.target && Math.hypot(v.x - a.x, v.z - a.z) < 1.9 && Math.abs(v.y - a.y) < 1.5) { a.path = []; a.cura += dt; if (a.cura > 3) { levanta(v, a); a.curaA = null; a.cura = 0; a.curas++; } } else a.cura = 0;
+      for (const o of G.actors) if (o.alive && o !== a && o.bando === a.bando && !o.civil && o.hp < VIDA * .7 && Math.hypot(o.x - a.x, o.z - a.z) < 4 && Math.abs(o.y - a.y) < 1.5) o.hp = Math.min(VIDA * .7, o.hp + 14 * dt); }
+    if (!avCl[a.clase]) for (const { player: p } of activos()) if (p.alive && G.time < (a.seen || 0) && enem(a, p) && Math.hypot(a.x - p.x, a.z - p.z) < 26 && G.state === 'live') { avCl[a.clase] = 1; say(CLASES[a.clase].av, 2.6, p); break; } }
+}
+
+// ------------------------------------------------------------------ campana: nueve misiones seguidas, una por zona
+const MIS = [
+  { m: 'mercado', c: 'dia', t: 'limpia', n: 11, r: 6, ti: 'La toma del mercado', te: 'Elimina a toda la guarnición. Llegarán refuerzos.' },
+  { m: 'almacen', c: 'dia', t: 'rehenes', n: 10, ti: 'Rescate en el almacén', te: 'Encuentra a los tres rehenes y llévalos a tu zona de salida.' },
+  { m: 'patio', c: 'noche', t: 'oleadas', o: 4, ti: 'Noche en el patio', te: 'Aguanta cuatro oleadas con tu equipo.' },
+  { m: 'estacion', c: 'tarde', t: 'bomba', n: 12, ti: 'Corta la vía', te: 'Planta la bomba en A o en B y defiéndela hasta que explote.' },
+  { m: 'pueblo', c: 'niebla', t: 'sabotaje', n: 13, r: 6, ti: 'Niebla en el pueblo', te: 'Destruye las tres estaciones de radio enemigas.' },
+  { m: 'oficinas', c: 'dia', t: 'rehenes', n: 12, ti: 'Asalto a las oficinas', te: 'Saca con vida a los tres rehenes, piso por piso.' },
+  { m: 'puerto', c: 'lluvia', t: 'sabotaje', n: 15, r: 8, ti: 'Tormenta en el puerto', te: 'Destruye las tres estaciones de radio bajo la lluvia.' },
+  { m: 'polar', c: 'dia', t: 'oleadas', o: 6, ti: 'Resistencia polar', te: 'Aguanta seis oleadas. En la quinta viene el comandante.' },
+  { m: 'arena', c: 'tarde', t: 'jefe', n: 11, r: 6, ti: 'El último comandante', te: 'Derrota al GENERAL y termina la guerra.' }];
+let CS = 0, CR = '', OLAS = 10; G.camp = -1; G.mi = null; G.obj = [];
+const misHechas = () => Math.min(MIS.length, PRO_.camp || 0);
+function ponMision() { G.mi = G.camp >= 0 ? MIS[G.camp] : null; OLAS = G.mi && G.mi.o || 10; if (G.mi) G.modo = ['bomba', 'rehenes', 'oleadas'].includes(G.mi.t) ? G.mi.t : 'mision'; return !!G.mi; }
+function refuerza(n) { for (let i = 0; i < n; i++) { const a = mkActor('D', NAMES[Math.floor(Math.random() * NAMES.length)], false); a.bando = 'D'; a.money = 3000; botBuy(a); naceOla(a, i + 1); } feed('Llegan refuerzos enemigos'); say('REFUERZOS ENEMIGOS', 2); snd('sirena', .6); }
+function preparaMision() {
+  G.obj = []; if (G.modo !== 'mision') return; G.refu = G.mi.r || 0; G.t = 600;
+  if (G.mi.t === 'sabotaje') { const s = SPAWN.D[0], q = PUNTOS.filter(p => p[2] < .3 && Math.hypot(p[0] - s[0], p[1] - s[1]) < 24 && Math.hypot(p[0] - s[0], p[1] - s[1]) > 9), r = q[Math.floor(Math.random() * q.length)] || s; G.obj = [SITES.A, SITES.B, r].map((o, i) => { const f = freeNear(o[0] + (i < 2 ? 1.5 : 0), o[1], 0); return { x: f[0], z: f[1], y: suelo(f[0], f[1], f[2]), hecho: false }; }); }
+  if (G.mi.t === 'jefe') { const a = mkActor('D', 'EL GENERAL', false); Object.assign(a, { bando: 'D', prim: 'coloso', hp: 2200, hp0: 2200, armor: 600, chal: 3, casco: true, jefe: true }); naceOla(a, 1); G.jefe = a; }
+}
+function finMision() {                                        // como se gana o se pierde
+  const J = activos().map(j => j.player), E = G.actors.filter(a => a.team === 'D' && a.alive && !a.civil).length, t = G.mi.t, gana = s => finPartida(true, 'MISIÓN CUMPLIDA', s), mal = s => finPartida(false, 'MISIÓN FALLIDA', s);
+  if (t === 'jefe' && !G.jefe.alive) return gana('El general ha caído'); if (t === 'sabotaje' && G.obj.every(o => o.hecho)) return gana('Se quedaron sin comunicaciones');
+  if (J.every(p => !p.alive && p.dead_t > (G.actors.some(a => a.alive && a.team === 'A' && a.clase === 'medico' && a.curas < 3) ? 14 : 4))) return mal('Has caído'); if (G.t <= 0) return mal('Se acabó el tiempo');
+  if (G.refu > 0 && (t === 'jefe' ? G.jefe.hp < G.jefe.hp0 * .5 : E < 4)) { const n = G.refu; G.refu = 0; refuerza(n); } else if (t === 'limpia' && !E) gana('La zona es tuya');
+}
+function textoMision(p) { const t = Math.max(0, G.t), r = '    ' + Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'); return G.mi.t === 'jefe' ? 'EL GENERAL ' + Math.ceil(G.jefe.hp / G.jefe.hp0 * 100) + '%' + r : G.mi.t === 'sabotaje' ? 'ESTACIONES ' + G.obj.filter(o => o.hecho).length + ' / 3' + r : 'ENEMIGOS ' + (G.actors.filter(a => a.team === 'D' && a.alive).length + G.refu) + r; }
+function rumbo(p, x, z) { const d = angDiff(Math.atan2(x - p.x, z - p.z), p.yaw), a = Math.abs(d); return Math.round(Math.hypot(x - p.x, z - p.z)) + ' m ' + (a < .5 ? 'al frente' : a > 2.4 ? 'detrás' : d > 0 ? 'a la izquierda' : 'a la derecha'); }
+function subMision(p) { let s = 'Misión ' + (G.camp + 1) + ': ' + G.mi.ti; if (G.mi.t === 'sabotaje') { const o = G.obj.filter(o => !o.hecho).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; if (o) s = 'Estación más cercana: ' + rumbo(p, o.x, o.z); } else if (G.mi.t === 'jefe' && G.jefe) s = 'El general: ' + rumbo(p, G.jefe.x, G.jefe.z); return s; }
+const objCerca = p => G.obj.find(o => !o.hecho && Math.hypot(o.x - p.x, o.z - p.z) < 2 && Math.abs(o.y - p.y) < 1.5);
+function sabotea(p) { const o = objCerca(p); p.prog = 0; if (!o) return; o.hecho = true; G.fx.push({ k: 'boom', x0: o.x, y0: o.y + .8, z0: o.z, t: .5, chica: true }); snd('boom', .8, o.x, o.z); xp(40); const n = G.obj.filter(o => o.hecho).length; feed('Estación de radio destruida'); say('ESTACIÓN DESTRUIDA\n' + n + ' de 3', 2.2); }
+function finCampana(win, res, bajas) {
+  const era = G.camp, ult = era === MIS.length - 1; if (win && misHechas() <= era) { PRO_.camp = era + 1; xp(120); logra('camp', 1); } guardaPro(); CS = win ? Math.min(era + 1, MIS.length - 1) : era; G.sigC = win;
+  CR = (win ? ult ? 'GANASTE LA GUERRA\nTerminaste las nueve misiones. ' : 'MISIÓN CUMPLIDA\n' : 'MISIÓN FALLIDA\n') + res + '.   ' + bajas; $('camp_r').style.color = win ? '#7dff7a' : '#ff5a4d'; showMenu('m_camp');
+}
+function otraMision(d) { if (HD.cargando) return; const n = Math.min(MIS.length, misHechas() + 1); CS = (CS + d + n) % n; CR = ''; refreshMenu(); }
+function pintaCamp() {
+  for (const b of document.querySelectorAll('[data-act=camp]')) b.innerHTML = 'CAMPAÑA<br>' + (misHechas() >= MIS.length ? 'completada' : 'misión ' + (misHechas() + 1) + ' de ' + MIS.length); const q = MIS[CS]; $('camp_r').textContent = CR; $('camp_t').textContent = 'MISIÓN ' + (CS + 1) + ': ' + q.ti.toUpperCase();
+  $('camp_s').textContent = MAPAS.find(m => m[0] === q.m)[1].split(' (')[0] + '.   ' + q.te; $('camp_l').textContent = MIS.map((_, i) => i < misHechas() ? '★' : i === CS ? '◆' : '◇').join('  '); document.querySelector('[data-act=c_ini]').textContent = HD.cargando ? 'Cargando la zona...' : 'Empezar la misión'; document.querySelector('[data-act=c_otra]').innerHTML = '&#9664;&nbsp; Elegir otra misión &nbsp;&#9654;'; document.querySelector('[data-act=c_otra]').style.display = misHechas() ? '' : 'none';
+}
+function actCamp(k) {
+  if (HD.cargando) return; const q = MIS[CS]; if (k === 'camp') { CS = Math.min(misHechas(), MIS.length - 1); CR = ''; G.sigC = false; showMenu('m_camp'); }
+  else if (k === 'c_ini' && HD.ok && MAPA !== q.m) { SET.mapa = q.m; HD.luego = 'c_go'; cambiaMapa(); }
+  else if (k === 'c_go' && HD.ok && MAPA !== q.m) CR = 'No se pudo cargar la zona. Revisa la conexión y vuelve a intentarlo.';
+  else if (k === 'c_ini' || k === 'c_go') { G.camp = CS; startMatch('A', !!(G.sigC && JUG[0].player)); }
+}
+
 // ------------------------------------------------------------------ armas en el suelo: las de cualquier caido, amigo o enemigo
 const VALE = a => !['carrera'].includes(G.modo);
 function sueltaArma(k, am, x, z, y, g, vx, vz) {
@@ -1926,7 +2139,7 @@ function sueltaArma(k, am, x, z, y, g, vx, vz) {
   if (G.armas.length > 40) G.armas.shift();
 }
 function sueltaTodo(v) {                                      // al caer deja el arma larga; si no llevaba, la pistola. Y el escudo
-  const l = v.prim ? [v.prim] : [v.sec]; if (v.escudo) l.push('escudo');
+  const l = v.prim ? [v.prim] : [v.sec]; if (v.escudo || v.clase === 'escudo') l.push('escudo');
   for (const k of l) sueltaArma(k, v.ammo[k], v.x + rnd(-.3, .3), v.z + rnd(-.3, .3), v.y, v.yaw + rnd(-1, 1), rnd(-1.4, 1.4), rnd(-1.4, 1.4));
 }
 function armaCerca(p) { let b = null, bd = 1.75; for (const q of G.armas) { if (q.t < .4 || Math.abs(q.y - p.y) > 1.3) continue; const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd && !lleva(p, q.k)) { bd = d; b = q; } } return b; }
@@ -1941,7 +2154,7 @@ function tickArmas(dt) {
   for (const q of G.armas) { q.t += dt; if (q.y > q.s || q.vy > 0) { q.vy -= 11 * dt; q.y += q.vy * dt; q.x += q.vx * dt; q.z += q.vz * dt; q.g += q.gi * dt; q.ro += q.gi * dt; if (q.y <= q.s) { q.y = q.s = suelo(q.x, q.z, q.s); q.vy = q.vx = q.vz = 0; q.ro = 0; snd('cae', clamp(.7 - oye(q.x, q.z) / 20, 0, .7), q.x, q.z); } } }
   for (const p of G.actors) { if (!p.alive || p.civil || p.veh) continue;
     for (const q of G.armas) if (q.t > .5 && Math.abs(q.y - p.y) < 1.3 && (q.m + q.r > 0) && (p.prim === q.k || p.sec === q.k) && Math.hypot(q.x - p.x, q.z - p.z) < 1.2) {      // la misma arma: se aprovecha su municion
-      const m = p.ammo[q.k], n = Math.min(q.m + q.r, W[q.k].res + W[q.k].mag - m.res); if (n <= 0) continue; m.res += n; q.m = 0; q.r -= Math.min(q.r, n); q.vacia = true; if (p.isPlayer) { snd('toma', .8); feed('+' + n + ' balas de ' + W[q.k].n); } }
+      const m = p.ammo[q.k], n = Math.min(q.m + q.r, W[q.k].res + wk(p, q.k).mag - m.res); if (n <= 0) continue; m.res += n; q.m = 0; q.r -= Math.min(q.r, n); q.vacia = true; if (p.isPlayer) { snd('toma', .8); feed('+' + n + ' balas de ' + W[q.k].n); } }
     if (!p.isPlayer && !p.prim && !p.target && G.modo !== 'carrera') { const q = armaCerca(p); if (q && W[q.k].tipo !== 'pistol' && q.k !== 'escudo' && q.m + q.r > 5) tomaArma(p, q); }
   }
   G.armas = G.armas.filter(q => !q.vacia && q.t < 90);
@@ -1951,7 +2164,7 @@ function tickArmas(dt) {
 const MODOS = [['bomba', 'Bomba', 'gana 5 rondas y pasas a la siguiente zona'], ['oleadas', 'Oleadas', 'aguanta 10 oleadas con tu equipo'], ['rehenes', 'Rehenes', 'ASALTO rescata a 3 rehenes; GUARDIA lo impide'],
   ['tdm', 'Combate por equipos', 'reapareces al caer; gana el primer equipo en llegar a la meta'], ['ffa', 'Todos contra todos', 'cada uno por su cuenta: 25 bajas'], ['carrera', 'Carrera de armas', 'cada baja te da el arma siguiente; la ultima es el cuchillo']];
 const nModo = () => (MODOS.find(m => m[0] === G.modo) || MODOS[0])[1], RENACE = () => ['tdm', 'ffa', 'carrera'].includes(G.modo), PORRONDAS = () => G.modo === 'bomba' || G.modo === 'rehenes';
-const ESCALERA = ['p9', 'r357', 'avispa', 'vespa', 'mamba', 'tejon', 'bisonte', 'tornado', 'fenix', 'kraken', 'tigre', 'centauro', 'jabali', 'rino', 'ciclon', 'aguila', 'halcon', 'cuchillo'], OLAS = 10;
+const ESCALERA = ['p9', 'r357', 'avispa', 'vespa', 'mamba', 'tejon', 'bisonte', 'tornado', 'fenix', 'kraken', 'tigre', 'centauro', 'jabali', 'rino', 'ciclon', 'aguila', 'halcon', 'cuchillo'];
 const metaTDM = () => 30 + G.actors.length;
 const enem = (a, b) => a.bando !== b.bando && a.bando !== null && b.bando !== null;
 function ponBando(a, i) { a.bando = G.modo === 'ffa' || G.modo === 'carrera' ? 'f' + i : a.team; a.pts = 0; a.niv = 0; a.racha = 0; }
@@ -1969,7 +2182,7 @@ function preparaModo() {                                      // al empezar cada
   if (G.modo !== 'bomba') G.bomb = { state: 'none', x: 0, z: 0, carrier: null, timer: 0, site: 'A' };
   if (G.modo === 'rehenes') { const s = SITES[G.plan]; for (let i = 0; i < 3; i++) { const c = mkActor('D', 'Rehen ' + (i + 1), false), q = freeNear(s[0] + (i - 1) * 1.6, s[1] + rnd(-.6, .6), 0); Object.assign(c, { civil: true, bando: null, x: q[0], z: q[1], y: q[2], yaw: rnd(0, 6), sigue: null, cur: 'cuchillo', prim: null }); giveAmmo(c); G.actors.push(c); } }
   if (RENACE()) { G.phase = G.modo === 'carrera' ? 5 : 12; const v = G.actors; if (G.modo !== 'tdm') for (const a of v) { const s = PUNTOS[Math.floor(Math.random() * PUNTOS.length)]; a.x = s[0]; a.z = s[1]; a.y = a.camY = s[2]; a.yaw = Math.atan2(-a.x, -a.z); } for (const a of v) { a.renT = 0; if (G.modo === 'carrera') escalon(a); } }
-  if (G.modo === 'oleadas') { G.ola = 0; G.descanso = 0; }
+  if (G.modo === 'oleadas') { G.ola = 0; G.descanso = 0; } G.ord = {}; preparaMision();
 }
 function nuevaOla() {
   G.ola++; const p = JUG[0].player, ot = p.team === 'A' ? 'D' : 'A'; G.actors = G.actors.filter(a => a.team === p.team);
@@ -1978,11 +2191,11 @@ function nuevaOla() {
   if (jefe) { const a = mkActor(ot, 'COMANDANTE', false); a.bando = ot; a.prim = 'coloso'; a.hp = 700 + G.ola * 90; a.armor = 500; a.chal = 3; a.casco = true; a.jefe = true; naceOla(a, i); }
   say('OLEADA ' + G.ola + ' de ' + OLAS + (jefe ? '\nviene el COMANDANTE' : ''), 3); snd('sirena', .7);
 }
-function naceOla(a, i) { const S = SPAWN[a.team], s = i % 3 ? S[i % S.length] : puntoLejos(a); a.x = s[0]; a.z = s[1]; a.y = s[2] || 0; a.yaw = a.team === 'A' ? 0 : Math.PI; a.cur = a.prim || a.sec; giveAmmo(a); G.actors.push(a); }
+function naceOla(a, i) { if (!a.jefe) ponClase(a, G.modo === 'oleadas' && G.ola < 2 ? null : ORDCL[i % ORDCL.length]); const S = SPAWN[a.team], s = i % 3 ? S[i % S.length] : puntoLejos(a); a.x = s[0]; a.z = s[1]; a.y = s[2] || 0; a.yaw = a.team === 'A' ? 0 : Math.PI; a.cur = a.prim || a.sec; giveAmmo(a); G.actors.push(a); }
 function finPartida(win, t1, t2) { if (G.state !== 'live') return; G.state = 'post'; G.phase = 4; G.fin = { win, t1, t2 }; say(t1 + '\n' + t2, 4); }
 const lider = () => G.actors.filter(a => !a.civil).reduce((a, b) => (G.modo === 'carrera' ? b.niv > a.niv : b.pts > a.pts) ? b : a);
 function finModo() {                                          // como acaba la ronda en cada modo
-  const m = G.modo, p = JUG[0].player, al = t => G.actors.some(a => a.team === t && a.alive && !a.civil);
+  if (G.modo === 'mision') return finMision(); const m = G.modo, p = JUG[0].player, al = t => G.actors.some(a => a.team === t && a.alive && !a.civil);
   if (m === 'rehenes') { const c = G.actors.filter(a => a.civil); if (!c.length) return endRound('A', 'Los tres rehenes estan a salvo'); if (!al('A')) return endRound('D', 'ASALTO eliminado'); if (!al('D')) return endRound('A', 'GUARDIA eliminada'); if (G.t <= 0) endRound('D', 'Se acabo el tiempo'); return; }
   if (m === 'oleadas') { const ot = p.team === 'A' ? 'D' : 'A'; if (!al(p.team)) return finPartida(false, 'HAS CAIDO', 'Llegaste a la oleada ' + G.ola + ' de ' + OLAS);
     if (!G.descanso && !al(ot)) { if (G.ola >= OLAS) return finPartida(true, 'ZONA DEFENDIDA', 'Aguantaste las ' + OLAS + ' oleadas'); G.descanso = G.ola ? 20 : .1; if (G.ola) { say('OLEADA SUPERADA', 2.5); xp(40); for (const a of G.actors) if (a.team === p.team) { a.money = Math.min(TOPE, a.money + 2500); if (!a.alive) { const s = SPAWN[a.team][0]; renace(a); a.x = s[0] + rnd(-3, 3); a.z = s[1]; const f = freeNear(a.x, a.z, 0); a.x = f[0]; a.z = f[1]; a.y = a.camY = f[2]; } else a.hp = Math.min(VIDA, a.hp + 90); } } }
@@ -1991,6 +2204,7 @@ function finModo() {                                          // como acaba la r
   const l = lider(); if (m === 'ffa' ? l.pts >= 25 || G.t <= 0 : l.niv >= ESCALERA.length || G.t <= 0) finPartida(!!l.isPlayer, l.isPlayer ? (nJ > 1 ? 'GANA ' + l.name.toUpperCase() : 'HAS GANADO') : 'GANA ' + l.name.toUpperCase(), m === 'ffa' ? l.pts + ' bajas' : l.niv >= ESCALERA.length ? 'completo la carrera de armas' : 'iba primero al acabar el tiempo: arma ' + (l.niv + 1) + ' de ' + ESCALERA.length);
 }
 function tickModo(dt) {
+  tickClases(dt);
   for (const a of G.actors) if (!a.alive && RENACE()) { a.renT = (a.renT || 0) + dt; if (a.renT > (a.isPlayer ? 4.2 : 5)) renace(a); }
   if (G.modo === 'oleadas' && G.descanso) { G.descanso -= dt; if (G.descanso <= 0) { G.descanso = 0; nuevaOla(); for (const j of JUG) j.tienda = false; if (curMenu && curMenu.id === 'm_buy') showMenu(null); } }
   if (G.modo === 'rehenes') for (const c of G.actors) if (c.civil) { if (c.sigue && !c.sigue.alive) c.sigue = null;
@@ -2006,12 +2220,13 @@ function metaModo(a) {                                        // a donde va cada
   if (m === 'rehenes') { const C = G.actors.filter(c => c.civil);
     if (a.team === 'A') { if (C.some(c => c.sigue === a)) { const s = SPAWN.A[3]; return [s[0], s[1], 0]; } const l = C.filter(c => !c.sigue).sort((p, q) => Math.hypot(p.x - a.x, p.z - a.z) - Math.hypot(q.x - a.x, q.z - a.z))[0]; if (l) { if (a.via === undefined) { const v = VIAS[G.plan]; a.via = v.length && Math.random() < .7 ? v[Math.floor(Math.random() * v.length)] : null; } if (a.via) { if (Math.hypot(a.x - a.via[0], a.z - a.via[1]) < 2.5 || G.t < TIEMPOS[SET.tiem] * 60 - 80) a.via = null; else return a.via; } return [l.x, l.z, l.y]; } if (C[0]) { if (!a.hold || G.time > (a.metaT || 0)) { a.metaT = G.time + 3; a.hold = [C[0].x + rnd(-4, 4), C[0].z + rnd(-4, 4), C[0].y]; } return a.hold; } return [a.x, a.z, a.y]; }
     if (!a.hold) { const c = C.find(c => c.sigue) || C[0], k = G.plan; a.holdSite = k; a.hold = Math.random() < .25 && ALTOS[k].length ? ALTOS[k][Math.floor(Math.random() * ALTOS[k].length)].slice() : [c ? c.x + rnd(-8, 8) : 0, c ? c.z + rnd(-7, 7) : 0]; } const q = C.find(c => c.sigue); if (q && G.time > (a.metaT || 0)) { a.metaT = G.time + 4; if (Math.random() < .6) a.hold = [q.x, q.z, q.y]; } return a.hold; }
+  if (m === 'mision' && a.team === 'D' && G.obj.length) { const i = G.actors.indexOf(a), q = G.obj.filter(o => !o.hecho); if (i % 3 && q.length) { const o = q[i % q.length]; if (!a.hold || G.time > (a.metaT || 0) || a.go !== o) { a.go = o; a.metaT = G.time + rnd(7, 13); a.hold = freeNear(o.x + rnd(-6, 6), o.z + rnd(-6, 6), o.y); } return a.hold; } }
   if (!a.hold || G.time > (a.metaT || 0)) {
     if (m === 'oleadas' && a.team === JUG[0].player.team) { const v = activos().map(j => j.player).filter(p => p.alive), p = v[Math.floor(Math.random() * v.length)] || a; a.metaT = G.time + rnd(5, 9); const f = freeNear(p.x + rnd(-9, 9), p.z + rnd(-9, 9), p.y); a.hold = f; }
     else { const E = foes(a), o = E.length && Math.random() < (m === 'oleadas' ? .9 : .6) ? (m === 'oleadas' ? E.reduce((p, q) => Math.hypot(q.x - a.x, q.z - a.z) < Math.hypot(p.x - a.x, p.z - a.z) ? q : p) : E[Math.floor(Math.random() * E.length)]) : null, q = o ? [o.x, o.z, o.y] : PUNTOS[Math.floor(Math.random() * PUNTOS.length)]; a.metaT = G.time + (m === 'oleadas' ? rnd(3, 6) : rnd(9, 16)); a.hold = q; } }
   return a.hold;
 }
-function murio(v, by, head, wname) {                          // todo lo que pasa cuando alguien cae
+function murio(v, by, head, wname) { v.antes = { prim: v.prim, sec: v.sec };                          // todo lo que pasa cuando alguien cae
   if (!v.veh) sueltaTodo(v); else { v.veh.quien = null; v.veh = null; } v.renT = 0; const en = by && by !== v && enem(by, v);
   v.caida = by && by !== v ? Math.atan2(v.x - by.x, v.z - by.z) : v.yaw + Math.PI; v.cabeza = head; const f = head ? .8 : /Granada|Barril|Mina|Lanza|Jeep/.test(wname) ? 5.5 : /Toro|Bisonte|Halcon|M50/.test(wname) ? 3 : 1.4; v.ex = Math.sin(v.caida) * f; v.ez = Math.cos(v.caida) * f; v.ey = f > 5 ? 4.5 : 0;
   if (en) { by.pts = (by.pts || 0) + 1; by.racha = (by.racha || 0) + 1; if (G.pts) G.pts[by.team]++;
@@ -2030,7 +2245,7 @@ function xp(n) { const a = nivel(); PRO_.xp += n; const b = nivel(); if (b > a) 
 // color de armas: nombre, nivel, color, cuanto tine, dibujo (0 liso, 1 camuflaje, 2 rayas, 3 metalizado), segundo color
 const PIELES = [['Original', 1, [1, 1, 1], 0, 0, [0, 0, 0]], ['Arena', 2, [.52, .42, .27], .85, 1, [.33, .25, .15]], ['Bosque', 3, [.17, .23, .11], .9, 1, [.07, .08, .05]], ['Nieve', 4, [.78, .80, .82], .85, 1, [.42, .46, .50]], ['Azul noche', 6, [.05, .11, .30], .9, 0, [0, 0, 0]], ['Tigre', 8, [.72, .30, .05], .9, 2, [.03, .025, .02]], ['Rojo dragon', 10, [.50, .03, .03], .92, 2, [.10, .01, .01]], ['Cromo', 13, [.75, .76, .78], .9, 3, [0, 0, 0]], ['Oro', 16, [.95, .62, .16], .95, 3, [0, 0, 0]]];
 const pielOK = () => nivel() >= PIELES[PRO_.piel][1] ? PIELES[PRO_.piel] : PIELES[0];
-const LOGROS = [['bajas', 100, 'Veterano', '100 bajas'], ['bajas', 500, 'Leyenda', '500 bajas'], ['cabeza', 50, 'Ojo de halcon', '50 tiros a la cabeza'], ['cuchillo', 5, 'Sigiloso', '5 bajas con cuchillo'], ['explosion', 20, 'Dinamitero', '20 bajas con explosivos'], ['barril', 3, 'Tiro con ingenio', '3 bajas con barriles'], ['botin', 25, 'Botin de guerra', 'recoge 25 armas'], ['racha', 1, 'Imparable', '8 bajas sin caer'], ['zona', 5, 'Conquistador', 'gana 5 zonas'], ['rescate', 6, 'Heroe', 'rescata 6 rehenes'], ['ola', 1, 'Muralla', 'aguanta las 10 oleadas'], ['bomba', 10, 'Especialista', 'planta o desactiva 10 bombas'], ['jeep', 5, 'Al volante', '5 bajas con el jeep'], ['heli', 3, 'Apoyo aereo', 'llama 3 veces al helicoptero']];
+const LOGROS = [['camp', 9, 'Libertador', 'termina la campaña'], ['bajas', 100, 'Veterano', '100 bajas'], ['bajas', 500, 'Leyenda', '500 bajas'], ['cabeza', 50, 'Ojo de halcon', '50 tiros a la cabeza'], ['cuchillo', 5, 'Sigiloso', '5 bajas con cuchillo'], ['explosion', 20, 'Dinamitero', '20 bajas con explosivos'], ['barril', 3, 'Tiro con ingenio', '3 bajas con barriles'], ['botin', 25, 'Botin de guerra', 'recoge 25 armas'], ['racha', 1, 'Imparable', '8 bajas sin caer'], ['zona', 5, 'Conquistador', 'gana 5 zonas'], ['rescate', 6, 'Heroe', 'rescata 6 rehenes'], ['ola', 1, 'Muralla', 'aguanta las 10 oleadas'], ['bomba', 10, 'Especialista', 'planta o desactiva 10 bombas'], ['jeep', 5, 'Al volante', '5 bajas con el jeep'], ['heli', 3, 'Apoyo aereo', 'llama 3 veces al helicoptero']];
 function logra(k, n) { const a = PRO_.l[k] || 0, b = PRO_.l[k] = a + n; for (const l of LOGROS) if (l[0] === k && a < l[1] && b >= l[1]) { feed('LOGRO: ' + l[2] + ' (' + l[3] + ')'); snd('toma', 1); xp(100); guardaPro(); } }
 function pintaPro() {
   const n = nivel(), f = clamp((PRO_.xp - xpDe(n)) / (xpDe(n + 1) - xpDe(n)), 0, 1);
@@ -2139,7 +2354,7 @@ function buscaCubierta(a, o) {                                // sitio cercano d
 // ------------------------------------------------------------------ ambiente: hora del dia y tiempo
 const CLIMAS = [['auto', 'cambia en cada zona'], ['dia', 'Dia'], ['tarde', 'Atardecer'], ['noche', 'Noche'], ['lluvia', 'Lluvia'], ['niebla', 'Niebla']], RUEDA = ['dia', 'tarde', 'lluvia', 'noche', 'niebla'];
 const CLI = () => G.clima || 'dia', VISTA = () => TECHADO[MAPA] ? 1 : { noche: .72, niebla: .5, lluvia: .85 }[CLI()] || 1;
-function ponClima() { const k = (CLIMAS[SET.clima || 0] || CLIMAS[0])[0]; G.clima = k === 'auto' ? RUEDA[(Math.max(1, G.zona || 1) - 1) % RUEDA.length] : k; if (HD.ok) HD.luz(); }
+function ponClima() { const k = G.mi ? G.mi.c : (CLIMAS[SET.clima || 0] || CLIMAS[0])[0]; G.clima = k === 'auto' ? RUEDA[(Math.max(1, G.zona || 1) - 1) % RUEDA.length] : k; if (HD.ok) HD.luz(); }
 
 // ------------------------------------------------------------------ salir del juego sin perderse: al portal o al navegador
 function sal(a) { guardaPro(); const q = window.parent !== window ? window.parent.PORTAL : null; try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} if (a === 'nav') { (q ? window.parent : window).location.href = new URL('../salir.html', location.href).href; return; } if (q) { q.volver(); return; } location.href = '../index.html'; }      // la direccion sale del propio juego: asi no depende de un portal viejo guardado por el navegador
@@ -2214,18 +2429,18 @@ function hud(dt) {
   JA.hud.style.display = show ? 'block' : 'none';
   if (!show) return;
   h.hurt.style.opacity = G.hurt * .7; h.ciego.style.opacity = Math.min(1, (G.ciego || 0) * .9); h.hitm.style.opacity = G.hitm;
-  const scoped = p.alive && W[p.cur].scope && P.aim > .8;
+  const scoped = p.alive && wq(p).scope && P.aim > .8;
   h.scope.style.display = scoped ? 'block' : 'none';
-  const sp = p.alive ? (1.2 + (W[p.cur].spread * 60 + P.moveK * 1.5) * (1 - P.aim * .5)) : 0, cb = h.cross.children, L = 1.3;
+  const sp = p.alive ? (1.2 + (wq(p).spread * 60 + P.moveK * 1.5) * (1 - P.aim * .5)) : 0, cb = h.cross.children, L = 1.3;
   const set = (el, x, y, w, h) => { el.style.left = x + 'vh'; el.style.top = y + 'vh'; el.style.width = w + 'vh'; el.style.height = h + 'vh'; };
   h.cross.style.display = p.alive && !scoped ? 'block' : 'none';
   set(cb[0], -sp - L, -.12, L, .24); set(cb[1], sp, -.12, L, .24); set(cb[2], -.12, -sp - L, .24, L); set(cb[3], -.12, sp, .24, L);
   JA.hudT -= dt; if (JA.hudT > 0) return; JA.hudT = .1;
   const me = p.team, ot = me === 'A' ? 'D' : 'A', nm = { A: 'ASALTO', D: 'GUARDIA' }, b = G.bomb;
   const tt = b.state === 'planted' ? Math.max(0, b.timer) : Math.max(0, G.t), mm = Math.floor(tt / 60), ss = Math.floor(tt % 60);
-  const mk = G.modo === 'bomba' || G.modo === 'rehenes' ? null : G.modo === 'tdm' ? nm[me] + ' ' + G.pts[me] + '    ' + mm + ':' + (ss < 10 ? '0' : '') + ss + '    ' + G.pts[ot] + ' ' + nm[ot] : G.modo === 'oleadas' ? 'OLEADA ' + G.ola + ' / ' + OLAS + '    enemigos: ' + G.actors.filter(a => a.alive && a.team !== me).length : (l => (G.modo === 'ffa' ? 'TU ' + p.pts + '    ' + mm + ':' + (ss < 10 ? '0' : '') + ss + '    ' + (l === p ? 'vas primero' : l.name.toUpperCase() + ' ' + l.pts) : 'ARMA ' + Math.min(ESCALERA.length, p.niv + 1) + ' / ' + ESCALERA.length + '    ' + (l === p ? 'vas primero' : l.name.toUpperCase() + ' va por la ' + Math.min(ESCALERA.length, l.niv + 1))))(lider());
+  const mk = G.modo === 'mision' ? textoMision(p) : G.modo === 'bomba' || G.modo === 'rehenes' ? null : G.modo === 'tdm' ? nm[me] + ' ' + G.pts[me] + '    ' + mm + ':' + (ss < 10 ? '0' : '') + ss + '    ' + G.pts[ot] + ' ' + nm[ot] : G.modo === 'oleadas' ? 'OLEADA ' + G.ola + ' / ' + OLAS + '    enemigos: ' + G.actors.filter(a => a.alive && a.team !== me).length : (l => (G.modo === 'ffa' ? 'TU ' + p.pts + '    ' + mm + ':' + (ss < 10 ? '0' : '') + ss + '    ' + (l === p ? 'vas primero' : l.name.toUpperCase() + ' ' + l.pts) : 'ARMA ' + Math.min(ESCALERA.length, p.niv + 1) + ' / ' + ESCALERA.length + '    ' + (l === p ? 'vas primero' : l.name.toUpperCase() + ' va por la ' + Math.min(ESCALERA.length, l.niv + 1))))(lider());
   h.score.textContent = mk || nm[me] + ' ' + G.score[me] + '    ' + mm + ':' + (ss < 10 ? '0' : '') + ss + '    ' + G.score[ot] + ' ' + nm[ot];
-  let sub = 'Zona ' + G.zona + ': ' + NOMBRE() + (nJ > 1 ? '' : G.modo === 'bomba' ? '  -  gana ' + WIN_ROUNDS + ' rondas para pasar a la siguiente' : G.modo === 'tdm' ? '  -  meta: ' + metaTDM() + ' bajas' : G.modo === 'ffa' ? '  -  meta: 25 bajas' : G.modo === 'rehenes' ? '  -  rehenes por rescatar: ' + G.actors.filter(a => a.civil).length : '  -  ' + nModo());
+  const oe = conOrden({ bando: p.bando }); let sub = G.mi ? subMision(p) : 'Zona ' + G.zona + ': ' + NOMBRE() + (nJ > 1 ? '' : G.modo === 'bomba' ? '  -  gana ' + WIN_ROUNDS + ' rondas para pasar a la siguiente' : G.modo === 'tdm' ? '  -  meta: ' + metaTDM() + ' bajas' : G.modo === 'ffa' ? '  -  meta: 25 bajas' : G.modo === 'rehenes' ? '  -  rehenes por rescatar: ' + G.actors.filter(a => a.civil).length : '  -  ' + nModo());
   if (G.descanso > 0 && G.ola) sub = 'Siguiente oleada en ' + Math.ceil(G.descanso) + '   -   Cruceta arriba: tienda';
   if (p.heliOk) sub = 'HELICOPTERO LISTO: cruceta abajo (V)';
   if (b.state === 'planted') sub = 'BOMBA PLANTADA EN ' + b.site;
@@ -2233,6 +2448,7 @@ function hud(dt) {
   else if (puedeComprar(p) && p.alive && !G.descanso) sub = 'Aun puedes comprar: cruceta arriba';
   else if (b.carrier === p) sub = 'LLEVAS LA BOMBA: plantala en A o B (manten X)';
   else if (me === 'A' && b.state === 'dropped') sub = 'La bomba esta en el suelo: recogela';
+  if (oe && G.state === 'live' && !(b.carrier === p)) sub += '   -   Orden: ' + ORDS[oe.k][0];
   if (nJ > 1 && JA.gi < 0 && !(JA.n === 0 && teclas)) sub = 'JUGADOR ' + (JA.n + 1) + ': pulsa un boton de tu mando';
   h.sub.textContent = sub;
   h.life.textContent = p.alive ? 'VIDA ' + Math.ceil(p.hp) + (p.armor > 0 ? '   CHALECO ' + Math.ceil(p.armor) : '') + (p.casco ? '   CASCO' : '') : '';
@@ -2240,13 +2456,13 @@ function hud(dt) {
   h.money.textContent = '$ ' + p.money;
   const am = p.ammo[p.cur];
   h.ammo.textContent = p.veh ? 'JEEP ' + Math.ceil(p.veh.hp / p.veh.hp0 * 100) + '%' : p.alive && am ? am.mag + ' / ' + am.res : '';
-  h.wname.textContent = p.alive ? W[p.cur].n + (p.reload > 0 ? '  (recargando)' : '') : JA.rep ? 'A: saltar la repeticion' : RENACE() ? 'Vuelves en ' + Math.max(0, Math.ceil(4.2 - (p.renT || 0))) : 'Observando a tu equipo (A: cambiar)'; if (p.alive && p.veh) h.wname.textContent = 'Ametralladora del jeep';
+  h.wname.textContent = p.alive ? wq(p).n + (p.reload > 0 ? '  (recargando)' : '') : JA.rep ? 'A: saltar la repeticion' : RENACE() ? 'Vuelves en ' + Math.max(0, Math.ceil(4.2 - (p.renT || 0))) : 'Observando a tu equipo (A: cambiar)'; if (p.alive && p.veh) h.wname.textContent = 'Ametralladora del jeep';
   h.nad.textContent = p.alive && p.nadSel ? NAD[p.nadSel].n + ' x' + p.nad[p.nadSel] + '  (RB' + (Object.keys(NAD).filter(k => p.nad[k] > 0).length > 1 ? ', LB cambia' : '') + ')' : '';
   h.feed.innerHTML = ''; for (const f of G.feed) { const d = document.createElement('div'); d.textContent = f[0]; h.feed.appendChild(d); }
   const rp = JA.rep; h.center.textContent = rp && G.centerT <= 0 ? (rp.real && rp.cinta ? 'REPETICION\n' : '') + 'Te elimino ' + rp.by.name + '\ncon ' + rp.w + ' a ' + rp.d + ' m' : G.centerT > 0 ? G.center : '';
   let hint = '', pr = 0;
   if (p.alive && G.modo === 'rehenes' && !P.useKind) for (const q of G.actors) if (q.civil) { const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz); if (d < 28 && Math.abs(angDiff(Math.atan2(dx, dz), p.yaw)) < Math.max(.06, .7 / d) && canSee(p.x, eyeY(p), p.z, q.x, q.y + 1, q.z)) { if (d > 2 || p.team !== 'A' || q.sigue) hint = q.sigue ? 'Rehen rescatado: va con ' + q.sigue.name : p.team === 'A' ? 'REHEN: acercate para liberarlo' : 'REHEN: evita que se lo lleven'; } }
-  if (p.alive && P.useKind) { hint = P.useKind === 'plant' ? 'Manten X para plantar la bomba' : 'Manten X para desactivar la bomba'; pr = p.prog / (P.useKind === 'plant' ? 3 : 5); }
+  if (p.alive && P.useKind) { hint = P.useKind === 'sab' ? 'Manten X para destruir la estacion de radio' : P.useKind === 'plant' ? 'Manten X para plantar la bomba' : 'Manten X para desactivar la bomba'; pr = p.prog / (P.useKind !== 'defuse' ? 3 : 5); }
   if (!hint && p.alive && P.cerca) { hint = P.cerca[0]; if (P.cerca[1] && p.tomaT > 0) pr = p.tomaT / .35; }
   if (!hint && p.alive && p.esc && p.y > .2) hint = 'Empuja hacia la pared para subir, hacia atras para bajar';
   h.hint.textContent = bot(hint); h.bar.style.display = pr > 0 ? 'block' : 'none'; h.bar.firstChild.style.width = clamp(pr * 100, 0, 100) + '%';
@@ -2264,6 +2480,7 @@ function hud(dt) {
   }
   for (const v of G.veh || []) if (v.vivo) { mini.fillStyle = '#d8c79a'; mini.save(); mini.translate(X(v.x), Z(v.z)); mini.rotate(-v.yaw); mini.fillRect(-3, -5, 6, 10); mini.restore(); }
   if (G.heli) { mini.strokeStyle = enem(G.heli.by, p) ? '#ff5a4d' : '#6fc3ff'; mini.beginPath(); mini.arc(X(G.heli.x), Z(G.heli.z), 7, 0, TAU); mini.stroke(); }
+  for (const o of G.obj) if (!o.hecho) { mini.fillStyle = '#ffd34d'; mini.fillRect(X(o.x) - 5, Z(o.z) - 5, 10, 10); } if (oe && oe.k === 'cuida') { mini.strokeStyle = '#7dff7a'; mini.beginPath(); mini.arc(X(oe.x), Z(oe.z), 8, 0, TAU); mini.stroke(); }
   if (b.state === 'planted' || b.state === 'dropped') { mini.fillStyle = '#ff3b1f'; mini.fillRect(X(b.x) - 3, Z(b.z) - 3, 6, 6); }
 }
 
@@ -2282,7 +2499,7 @@ function frame(now) {
   else if (G.state !== 'menu') for (const j of activos()) { foco(j); if (curMenu) break; const t = !j.n; if (j.tienda) tiendaInput(j, pads[j.n], dt, t); else playerTick(pads[j.n], dt, t); }
   foco(JUG[0]);
   if (!CONF) miraSalida(pads, dt); for (const k in press) delete press[k];
-  if (G.state !== 'menu' && !G.paused && !(curMenu && (curMenu.id === 'm_over' || curMenu.id === 'm_zona'))) {
+  if (G.state !== 'menu' && !G.paused && !(curMenu && (curMenu.id === 'm_over' || curMenu.id === 'm_zona' || curMenu.id === 'm_camp'))) {
     G.time += dt;
     for (const j of activos()) { foco(j); G.kick *= Math.pow(.0005, dt); G.flash -= dt; G.tajo = Math.max(0, (G.tajo || 0) - dt); G.ciego = Math.max(0, (G.ciego || 0) - dt); G.hurt = Math.max(0, G.hurt - dt * 1.6); G.hitm = Math.max(0, G.hitm - dt * 4); G.centerT -= dt; } foco(JUG[0]);
     for (const f of G.feed) f[1] -= dt; G.feed = G.feed.filter(f => f[1] > 0);
@@ -2305,7 +2522,8 @@ function frame(now) {
       if (G.phase <= 0) {
         if (G.fin || G.score.A >= PARA() || G.score.D >= PARA()) {
           const riv = rivales() && !G.fin, win = G.fin ? G.fin.win : riv || G.score[p.team] >= PARA(), gana = G.score.A >= PARA() ? 'A' : 'D', res = G.fin ? G.fin.t1 + ': ' + G.fin.t2 : G.score[p.team] + ' - ' + G.score[p.team === 'A' ? 'D' : 'A'], bajas = activos().map(j => (nJ > 1 ? 'Jugador ' + (j.n + 1) + ': ' : 'Tus bajas: ') + j.player.kills + (nJ > 1 ? ' bajas' : '')).join('.   ');
-          if (win && !riv) { PRO_.zonas++; xp(80); logra('zona', 1); if (G.modo === 'oleadas') logra('ola', 1); } guardaPro();
+          if (win && !riv) { PRO_.zonas++; xp(80); logra('zona', 1); if (G.modo === 'oleadas' && !G.mi) logra('ola', 1); } guardaPro();
+          if (G.mi) { finCampana(win, G.fin ? G.fin.t2 : (win ? 'Objetivo logrado' : G.razon || 'La zona sigue en manos enemigas'), bajas); return void (resize(), render(), huds(dt)); }
           if (win) { $('zona_t').textContent = riv ? 'GANA EL JUGADOR ' + (JUG[0].player.team === gana ? 1 : 2) : 'ZONA CONQUISTADA'; $('zona_s').textContent = NOMBRE() + (riv ? ': ' : ' es tuya: ') + res + '.   ' + bajas + '.   Siguiente zona: ' + (HD.ok ? sigMapa()[1].split(' (')[0] : NOMBRE()); G.zonaT = 8; ZE = HD.ok ? sigMapa()[0] : null; showMenu('m_zona'); return void (resize(), render(), huds(dt)); }
           $('over_t').textContent = win ? 'VICTORIA' : 'DERROTA'; $('over_t').style.color = win ? '#7dff7a' : '#ff5a4d';
           $('over_s').textContent = 'Resultado: ' + res + '      ' + bajas + (nJ > 1 ? '' : '      Muertes: ' + p.deaths);
@@ -2339,7 +2557,7 @@ async function boot() {
 }
 // para pruebas: estado resumido
 window.ftDebug = () => ({ state: G.state, round: G.round, score: G.score, bomb: G.bomb.state, alive: G.actors.map(a => a.name + ':' + a.team + ':' + (a.alive ? Math.round(a.hp) : 'x')), fps: 0 });
-window.ftHD = HD; window.ftJ = JUG; window.ftFoco = foco; Object.defineProperty(window, 'ftCam', { get: () => cam }); window.ftMapa = () => ({ BOXES, SITES, SPAWN, HX, HZ, alt, GW, GH, NV, MAPA, W, NAD, VIAS, findPath, freeNear, suelo, humos, nodo, SET, ROT, ESC, ENL, ALTOS, MAPAS, LIG, rayBoxes, danaRot, golpe, vec, VENT, EQ }); window.ftG = G; Object.defineProperty(window, 'ftP', { get: () => P }); window.ftAct = act; window.ftM = { frame, MODOS, CLIMAS, PRO_, tomaArma, armaCerca, sube: subeJeep, baja, mueve, llamaHeli, nuevaOla, damage, CINTA, conRepeticion, get PUERTAS() { return PUERTAS; }, get PUNTOS() { return PUNTOS; }, get caras() { return caras; }, estalla, renace, snd, canSee, get AC() { return AC; } };
+window.ftHD = HD; window.ftJ = JUG; window.ftFoco = foco; Object.defineProperty(window, 'ftCam', { get: () => cam }); window.ftMapa = () => ({ wq, ACC, BOXES, SITES, SPAWN, HX, HZ, alt, GW, GH, NV, MAPA, W, NAD, VIAS, findPath, freeNear, suelo, humos, nodo, SET, ROT, ESC, ENL, ALTOS, MAPAS, LIG, rayBoxes, danaRot, golpe, vec, VENT, EQ }); window.ftG = G; Object.defineProperty(window, 'ftP', { get: () => P }); window.ftAct = act; window.ftM = { MIS, manda, levanta, ponClase, get OLAS() { return OLAS; }, frame, MODOS, CLIMAS, PRO_, tomaArma, armaCerca, sube: subeJeep, baja, mueve, llamaHeli, nuevaOla, damage, CINTA, conRepeticion, get PUERTAS() { return PUERTAS; }, get PUNTOS() { return PUNTOS; }, get caras() { return caras; }, estalla, renace, snd, canSee, get AC() { return AC; } };
 if (window.claude && window.claude.hot) { try { window.claude.hot.snapshot(() => ({ set: SET })); } catch (e) {} }
 if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(d => { try { if (d && d.set) Object.assign(SET, d.set); } catch (e) {} boot(); });
 else boot();
