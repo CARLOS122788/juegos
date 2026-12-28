@@ -5926,7 +5926,7 @@ class Input {
 // Juego
 // ============================================================================
 const MENU_MAIN = ['Jugar', '2 jugadores', 'Vestidor', 'Cómo jugar', 'Pantalla completa', 'Salir al navegador'];
-function salNavegador() { try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} const q = window.parent !== window ? window.parent.PORTAL : null; if (q) q.navegador(); else location.href = '../salir.html'; }
+function salNavegador() { try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} const q = window.parent !== window ? window.parent.PORTAL : null; (q ? window.parent : window).location.href = new URL('../salir.html', location.href).href; }
 const MEDAL_PRIZES = [
   ...HERO_STYLES.filter(style => style.medals > 0).map(style => ({ ...style, type: 'Color' })),
   ...SADDLE_STYLES.filter(style => style.medals > 0).map(style => ({ ...style, type: 'Silla' })),

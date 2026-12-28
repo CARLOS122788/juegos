@@ -212,11 +212,12 @@ function mPersp(fov, asp, n, f) {
 // ------------------------------------------------------------------ ajustes
 const SET = { diff: 1, sens: 2, qual: 1, equipo: 2, tiem: 1 };
 try { Object.assign(SET, JSON.parse(localStorage.getItem('ft_web') || '{}')); } catch (e) {}
-function saveSet() { try { localStorage.setItem('ft_web', JSON.stringify(SET)); } catch (e) {} }
+function saveSet() { try { localStorage.setItem('ft_web', JSON.stringify({ ...SET, qual: Math.min(2, SET.qual), ultra: SET.qual === 3 })); } catch (e) {} }
 const DIFFS = [{ n: 'Facil', acc: .2, react: .7 }, { n: 'Normal', acc: .32, react: .5 }, { n: 'Dificil', acc: .46, react: .32 }];
 const SENS = [.55, .75, 1, 1.3, 1.65];
-const QUALS = [['Baja (mas fluido)', .5], ['Media', .75], ['Alta', 1]];
+const QUALS = [['Baja (mas fluido)', .5], ['Media', .75], ['Alta', 1], ['ULTRA', 1]];
 if (!SET.hd) { SET.hd = 1; SET.qual = 2; }
+if (SET.ultra && SET.qual === 2) SET.qual = 3;      // Ultra se guarda aparte: una copia antigua del juego la leeria como Alta
 
 // ------------------------------------------------------------------ mapa
 // cajas: [x, z, ancho, fondo, alto, color]
@@ -885,7 +886,7 @@ function act(name) {
   else if (name === 'sigue') { G.zona++; startMatch(p.team, true); }
   else if (name === 'diff') { SET.diff = (SET.diff + 1) % 3; saveSet(); }
   else if (name === 'sens') { SET.sens = (SET.sens + 1) % 5; saveSet(); }
-  else if (name === 'qual') { SET.qual = (SET.qual + 1) % 3; saveSet(); resize(); }
+  else if (name === 'qual') { SET.qual = (SET.qual + 1) % (HD.ok && LIG < 2 ? 4 : 3); saveSet(); HD.ultra && HD.ultra(); resize(); }
   else if (name === 'repara') { try { localStorage.removeItem('ft_lig'); } catch (e) {} location.reload(); }
   else if (name === 'full') { try { const r = document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
   else if (name === 'resume') { G.paused = false; showMenu(null); }
@@ -1104,7 +1105,7 @@ const BASE = /xbox/i.test(navigator.userAgent) ? 1 : 0; let LIG = BASE, recarga 
 try { LIG = Math.max(BASE, Math.min(3, +localStorage.getItem('ft_lig') || 0)); } catch (e) {}
 function rescata() {                                          // guarda la partida, baja un nivel los graficos y vuelve a empezar la ronda
   if (recarga) return; recarga = true; const p = JUG[0].player;
-  try { localStorage.setItem('ft_lig', Math.min(3, LIG + 1));
+  try { if (HD.ult) { SET.qual = 2; saveSet(); } else localStorage.setItem('ft_lig', Math.min(3, LIG + 1));      // si Ultra es demasiado para el aparato, vuelve a Alta
     if (p && G.state !== 'menu') { const o = { modo: G.modo, ola: G.ola, team: p.team, zona: G.zona, score: G.score, round: G.round, mapa: MAPA, p: activos().map(j => { const c = {}; for (const k of ['prim', 'sec', 'escudo', 'nad', 'nadSel', 'armor', 'chal', 'casco', 'kills', 'deaths', 'money']) c[k] = j.player[k]; return c; }) }; sessionStorage.setItem('ft_sigue', JSON.stringify(o)); if (HD.ok) { SET.mapa = MAPA; saveSet(); } }
   } catch (e) {}
   document.body.insertAdjacentHTML('beforeend', '<div class="menu" style="display:flex;z-index:99"><h2>Ajustando los graficos...</h2></div>'); setTimeout(() => location.reload(), 700);
@@ -1176,7 +1177,7 @@ function initGL() {
   gl.uniform3f(loc.uSun, .45, .78, -.43); gl.uniform3f(loc.uFog, FOG[0], FOG[1], FOG[2]);
 }
 function resize() {
-  const k = QUALS[SET.qual][1] * (HD.ok ? HD.sc : 1) * Math.min(window.devicePixelRatio || 1, Math.sqrt([1920 * 1080, 1600 * 900, 1280 * 720, 1920 * 1080][LIG] / Math.max(1, innerWidth * innerHeight)));
+  const ul = HD.ult, k = QUALS[SET.qual][1] * (HD.ok ? HD.sc : 1) * Math.min(Math.max(ul ? 1.25 : .1, window.devicePixelRatio || 1), Math.sqrt((ul ? [2560 * 1440, 1920 * 1080][LIG] : [1920 * 1080, 1600 * 900, 1280 * 720, 1920 * 1080][LIG]) / Math.max(1, innerWidth * innerHeight)));
   const w = Math.max(320, Math.round(innerWidth * k)), h = Math.max(180, Math.round(innerHeight * k));
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
 }
@@ -1307,7 +1308,27 @@ uniform sampler2D uT, uNo, uAO, uNm; uniform sampler2DShadow uS0, uS1; uniform m
 vec3 lin(vec3 c) { return c * c * (c * .3 + .7); }
 float som(sampler2DShadow s, mat4 L, vec3 p, float t) {
   vec4 q = L * vec4(p, 1.); vec3 c = q.xyz * .5 + .5; if (c.x < .002 || c.y < .002 || c.x > .998 || c.y > .998 || c.z > 1.) return 1.;
+#ifdef ULTRA
+  float r = 0., g0 = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2832; for (int i = 0; i < 16; i++) { float a = float(i) * 2.39996 + g0; r += texture(s, vec3(c.xy + vec2(cos(a), sin(a)) * sqrt((float(i) + .5) / 16.) * t * 2.3, c.z)); } return r / 16.; }
+#else
   float r = 0.; for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) r += texture(s, vec3(c.xy + vec2(i, j) * t * 1.15, c.z)); return r / 9.; }
+#endif
+#ifdef ULTRA
+// reflejo real de la escena: se sigue el rayo por la imagen y la profundidad del cuadro anterior
+uniform sampler2D uAn; uniform highp sampler2D uAz; uniform mat4 uVA; uniform vec4 uPA; uniform float uSR;
+#define CHA .29
+vec4 refleja(vec3 P, vec3 R, float ro) {
+  float t = .12, pa = .16, t0 = 0.; P += R * ro * .12;
+  for (int i = 0; i < 30; i++) {
+    vec4 c = uVA * vec4(P + R * t, 1.); if (c.w < .1) break; vec2 u = c.xy / c.w * .5 + .5; if (u.x < 0. || u.x > 1. || u.y < 0. || u.y > 1.) break;
+    float z = uPA.w / (uPA.z + (textureLod(uAz, u, 0.).r * 2. - 1.)), dz = c.w - z;
+    if (dz > 0. && dz < .30 + pa * 1.6) { float a = t0, b = t; for (int k = 0; k < 5; k++) { float m = (a + b) * .5; c = uVA * vec4(P + R * m, 1.); u = c.xy / c.w * .5 + .5; z = uPA.w / (uPA.z + (textureLod(uAz, u, 0.).r * 2. - 1.)); if (c.w > z) b = m; else a = m; }
+      vec2 e = smoothstep(vec2(0.), vec2(.12), u) * smoothstep(vec2(0.), vec2(.12), 1. - u); return vec4(min(textureLod(uAn, u, 0.).rgb, vec3(8.)), e.x * e.y * smoothstep(34., 16., t)); }
+    t0 = t; t += pa; pa *= 1.17; if (t > 34.) break; }
+  return vec4(0.); }
+#else
+#define CHA .24
+#endif
 vec3 cielo(vec3 R, float ru) {                             // reflejo del cielo, del horizonte y del suelo segun la aspereza
   float a = .05 + ru * .9; vec3 e = mix(uGnd * .75, uSkyA * 1.45, smoothstep(-a, a, R.y)); e += uSkyA * 1.2 * (1. - ru) * exp(-R.y * R.y * 22.) * step(0., R.y);
   return e + uSunC * .10 * pow(max(dot(R, uSun), 0.), 3. + 22. * (1. - ru)); }
@@ -1332,9 +1353,13 @@ void main() {
     }
     if (G.y > .9 && uMt > 0 && vW.y < .35) {                 // suelo: manchas grandes, polvo claro y charcos con reflejo
       float z = texture(uNo, vW.xz * .021 + .13).r, z2 = texture(uNo, vW.xz * .16).r; if (uMt != 7) al *= mix(.70, 1.12, smoothstep(.32, .66, z * .7 + z2 * .3));
-      float te = texture(uAO, (vW.xz - uMap.xy) / uMap.zw).g, ch = smoothstep(.0, .055, z * .72 + z2 * .28 - (.78 - .24 * uWet)) * step(.01, uWet) * (1. - te); float hum = smoothstep(-.09, .0, z * .72 + z2 * .28 - (.78 - .24 * uWet)) * step(.01, uWet) * (1. - te);
+      float te = texture(uAO, (vW.xz - uMap.xy) / uMap.zw).g, ch = smoothstep(.0, .055, z * .72 + z2 * .28 - (.78 - CHA * uWet)) * step(.01, uWet) * (1. - te); float hum = smoothstep(-.09, .0, z * .72 + z2 * .28 - (.78 - CHA * uWet)) * step(.01, uWet) * (1. - te);
       if (uMt == 7) { al = mix(al, vec3(.36, .46, .55), ch * .75); ru = mix(ru, .10, ch); N = normalize(mix(N, G, ch * .9)); }
-      else { al *= 1. - .48 * hum; ru = mix(ru, ru * .6, hum); al = mix(al, al * .45, ch); ru = mix(ru, .045, ch); N = normalize(mix(N, G, ch * .985)); f0 = mix(f0, .03, ch); }
+      else { al *= 1. - .48 * hum; ru = mix(ru, ru * .6, hum); al = mix(al, al * .45, ch); ru = mix(ru, .045, ch); N = normalize(mix(N, G, ch * .985)); f0 = mix(f0, .03, ch);
+#ifdef ULTRA
+        N = normalize(N + vec3(texture(uNo, vW.xz * .9 + uSR * .031).r - .5, 0., texture(uNo, vW.zx * .8 - uSR * .027).r - .5) * .05 * ch);      // ondas suaves en el agua
+#endif
+      }
     }
     reb = 1.; if (uMt == 7) { float br = texture(uNo, vW.xz * 9.).g; al *= 1.02; luz3 = vec3(pow(br, 18.)) * 3. * cer; }
   } else if (uMode == 0 || uMode == 3) {
@@ -1390,7 +1415,11 @@ void main() {
   // brillo fisico (GGX) y reflejo del entorno para todos los materiales
   vec3 HV = normalize(V + uSun); float nv = clamp(dot(N, V), .02, 1.), nh = clamp(dot(N, HV), 0., 1.), vh = clamp(dot(V, HV), 0., 1.), r_ = uMode == 2 ? ru : max(ru, .04), a2 = r_ * r_; a2 *= a2; float q3 = nh * nh * (a2 - 1.) + 1., D_ = a2 / (3.1416 * q3 * q3 + 1e-6), k3 = ru * ru * .5 + .04, G_ = .25 / ((nl * (1. - k3) + k3) * (nv * (1. - k3) + k3));
   vec3 F0 = mix(vec3(f0), al, met), F = F0 + (1. - F0) * pow(1. - vh, 5.), Fa = F0 + (max(vec3(1. - ru), F0) - F0) * pow(1. - nv, 5.), R = reflect(-V, N);
-  float oc = som_ * mix(1., som_, .6); vec3 env = cielo(R, ru); env *= mix(1., mix(.16, 1., smoothstep(.14, .55, R.y)), reb); vec3 c = al * (1. - met) * (uSunC * nl * s + amb * som_) + uSunC * nl * s * min(D_, 24.) * G_ * F * (.35 + .65 * som_) + env * Fa * ao * oc * (uMode == 2 && m > 2.5 && m < 3.5 ? 2.2 : 1.) + luz3 * uSunC * s * nl;
+  float oc = som_ * mix(1., som_, .6); vec3 env = cielo(R, ru); env *= mix(1., mix(.16, 1., smoothstep(.14, .55, R.y)), reb);
+#ifdef ULTRA
+  if (uSR > .5 && uMode == 1 && ru < .5 && d < 50. && R.y > .0) { vec4 r = refleja(vW + G * .02, R, fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))); env = mix(env, mix(vec3(dot(r.rgb, vec3(.3, .59, .11))), r.rgb, .72) * 1.25 + .02, r.a * .85 * smoothstep(.5, .12, ru)); }
+#endif
+  vec3 c = al * (1. - met) * (uSunC * nl * s + amb * som_) + uSunC * nl * s * min(D_, 24.) * G_ * F * (.35 + .65 * som_) + env * Fa * ao * oc * (uMode == 2 && m > 2.5 && m < 3.5 ? 2.2 : 1.) + luz3 * uSunC * s * nl;
   if (piel > .5) c += al * vec3(.75, .20, .10) * uSunC * s * max(clamp((nr + .35) / 1.35, 0., 1.) - nl, 0.);
   if (uMode == 2 && al4 < 1.) al4 = clamp(.10 + dot(Fa, vec3(.6)), .1, .8);
   vec3 lf = uFl.xyz - vW; float l2 = dot(lf, lf); c += al * vec3(1., .72, .36) * uFl.w * (.35 + .65 * max(dot(N, lf / sqrt(l2 + .001)), 0.)) / (.6 + l2);
@@ -1434,9 +1463,17 @@ float Z(vec2 u) { return uP.w / (uP.z + (texture(uPz, u).r * 2. - 1.)); }
 vec3 P(vec2 u) { float z = Z(u); return vec3((u * 2. - 1.) * z / uP.xy, z); }
 void main() { vec3 p = P(q); if (p.z > 60.) { o = vec4(1.); return; } vec2 t = uR;
   vec3 a = P(q + vec2(t.x, 0.)) - p, b = p - P(q - vec2(t.x, 0.)), c = P(q + vec2(0., t.y)) - p, d = p - P(q - vec2(0., t.y)); vec3 n = normalize(cross(abs(a.z) < abs(b.z) ? a : b, abs(c.z) < abs(d.z) ? c : d)); if (n.z > 0.) n = -n;
-  vec2 g = mod(floor(gl_FragCoord.xy), 4.); float f = fract((g.x * 4. + g.y) * .618034 + g.x * .17), s = 0.; float ra = .55; vec2 e = ra * uP.xy * .5 / p.z; e *= min(1., .16 / max(e.x, e.y));
-  for (int i = 0; i < 10; i++) { float r = (float(i) + .5 + f * .5) / 10.5, w = 6.2832 * (float(i) * .381966 + f); vec3 v = P(q + e * r * vec2(cos(w), sin(w))) - p; float l = dot(v, v); s += max(0., dot(v, n) - .012 * p.z * .3 - .008) / (l + .02) * max(0., 1. - l / (ra * ra * 1.6)); }
-  float k = clamp(1. - s * .165, 0., 1.); o = vec4(mix(k, 1., smoothstep(30., 60., p.z)), min(p.z / 60., 1.), 0., 1.); }`;
+  vec2 g = mod(floor(gl_FragCoord.xy), 4.); float f = fract((g.x * 4. + g.y) * .618034 + g.x * .17), s = 0.; 
+#ifdef ULTRA
+#define NA 20
+  float ra = .80;
+#else
+#define NA 10
+  float ra = .55;
+#endif
+  vec2 e = ra * uP.xy * .5 / p.z; e *= min(1., .16 / max(e.x, e.y));
+  for (int i = 0; i < NA; i++) { float r = (float(i) + .5 + f * .5) / (float(NA) + .5), w = 6.2832 * (float(i) * .381966 + f); vec3 v = P(q + e * r * vec2(cos(w), sin(w))) - p; float l = dot(v, v); s += max(0., dot(v, n) - .012 * p.z * .3 - .008) / (l + .02) * max(0., 1. - l / (ra * ra * 1.6)); }
+  float k = clamp(1. - s * 1.65 / float(NA), 0., 1.); o = vec4(mix(k, 1., smoothstep(30., 60., p.z)), min(p.z / 60., 1.), 0., 1.); }`;
   const FD = `#version 300 es
 precision highp float; in vec2 q; out vec4 o; uniform sampler2D uT; uniform vec2 uR;
 void main() { vec4 a = texture(uT, q); float s = 0., w = 0.; for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) { vec4 t = texture(uT, q + (vec2(i, j) - 1.5) * uR); float k = max(.001, 1. - abs(t.g - a.g) * 60. / (.25 + a.g * 4.)); s += t.r * k; w += k; } o = vec4(s / w, a.g, 0., 1.); }`;
@@ -1460,7 +1497,7 @@ void main() { vec3 c = ap(q); if (uNi > .5) { vec3 v = ap(q + vec2(uR.x, 0.)) + 
     g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(p));
     const u = {}; for (let i = 0, n = g.getProgramParameter(p, g.ACTIVE_UNIFORMS); i < n; i++) { const k = g.getActiveUniform(p, i).name; u[k] = g.getUniformLocation(p, k); } return { p, u };
   }
-  function usa(P) { g.useProgram(P.p); for (const [k, n] of [['uT', 0], ['uNo', 1], ['uAO', 2], ['uS0', 3], ['uS1', 4], ['uH', 5], ['uB', 6], ['uNm', 7], ['uPz', 8], ['uRa', 9]]) if (P.u[k]) g.uniform1i(P.u[k], n); return P.u; }
+  function usa(P) { g.useProgram(P.p); for (const [k, n] of [['uT', 0], ['uNo', 1], ['uAO', 2], ['uS0', 3], ['uS1', 4], ['uH', 5], ['uB', 6], ['uNm', 7], ['uPz', 8], ['uRa', 9], ['uAn', 10], ['uAz', 11]]) if (P.u[k]) g.uniform1i(P.u[k], n); return P.u; }
   function pon(n, tipo, t) { g.activeTexture(g.TEXTURE0 + n); g.bindTexture(tipo, t); }
   function hazMalla(d) {
     const va = g.createVertexArray(), vb = g.createBuffer(), ib = g.createBuffer(); g.bindVertexArray(va); g.bindBuffer(g.ARRAY_BUFFER, vb); g.bufferData(g.ARRAY_BUFFER, new Uint8Array(bin, d.v, d.nv * 20), g.STATIC_DRAW);
@@ -1544,11 +1581,18 @@ const MT = { hoja: 20, brick: 1, pavers: 2, stone: 2, metal: 3, wood: 4, planks:
     if (k === 'lluvia') return { sun: e.sun, sun_col: [s[0] * .30 + .08, s[1] * .30 + .09, s[2] * .30 + .12], sky: [.42, .45, .50], gnd: [.28, .29, .31], fog: [.60, .64, .69, Math.max(f[3], .011)] };
     if (k === 'niebla') return { sun: e.sun, sun_col: [s[0] * .42, s[1] * .42, s[2] * .44], sky: [.58, .60, .62], gnd: [.40, .40, .40], fog: [.80, .82, .84, te ? .012 : .030] };
     if (k === 'tarde') return { sun: [e.sun[0] * 1.3, .30, e.sun[2] * 1.3], sun_col: [1.42, .74, .34], sky: [.50, .44, .54], gnd: [.42, .32, .28], fog: [.88, .60, .44, f[3] * 1.25] }; return e; }
-  H.carga = async (avisa, id) => {
+  // calidad Ultra: otros programas, sombras mas finas, mas muestras; se puede cambiar en plena partida
+  const U_ = s => s.replace('#version 300 es\n', '#version 300 es\n#define ULTRA\n'), MU = () => Math.min(H.ult ? 4 : [4, 2, 0][LIG], g.getParameter(g.MAX_SAMPLES)), TS = i => H.ult ? [4096, 2048, 4096][i] : [[4096, 2048, 1024], [2048, 1024, 1024], [2048, 2048, 1024]][i][LIG];
+  H.quiereUltra = () => SET.qual === 3 && LIG < 2; H.ult = false;
+  H.ultra = () => { const q = H.quiereUltra(); if (!H.ok || q === H.ult) return; H.ult = q; H.sc = 1; bien = 0; lento = 0; espera = 3; nms = 0; g.deleteProgram(PR.m.p); g.deleteProgram(PR.a.p); PR.m = prog2(V0, q ? U_(F1) : F1); PR.a = prog2(VQ, q ? U_(FA) : FA);
+    const bo = S => { if (S) { g.deleteFramebuffer(S.f); g.deleteTexture(S.t); } }; bo(VI[0].S0); bo(VI[1].S0); bo(S1); VI[0].S0 = mapaSombra(TS(0)); VI[1].S0 = null; S1 = mapaSombra(TS(1)); for (const v of VI) v.ok = false; muestras = MU(); fb.w = 0; filtra(); g.bindFramebuffer(g.FRAMEBUFFER, null); };
+  const filtra = () => { if (an) for (const k in T) { if (!T[k] || k === 'ao' || k === 'blanco' || k === 'negro' || k === 'civil') continue; g.bindTexture(g.TEXTURE_2D, T[k]); g.texParameterf(g.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, H.ult ? 16 : 8); } };
+  let prueba_ = 0, espera = 3, bien = 0, lento = 0;
+  H.carga = async (avisa, id) => { H.ult = H.quiereUltra();
     if (!(window.WebGL2RenderingContext && g instanceof WebGL2RenderingContext)) throw new Error('sin WebGL2');
     [D, bin] = await Promise.all([baja('comun.json', 'json'), baja('comun.bin', 'arrayBuffer')]); avisa('Cargando texturas...');
     const nom = ['tela_A', 'tela_D', 'ojos_A', 'piel_0', 'piel_1', 'piel_2', 'piel_3'], im = await Promise.all(nom.map(k => imagen('datos/' + k + '.jpg'))); avisa('Preparando graficos...');
-    PR = { m: prog2(V0, F1), s: prog2(V0, FS_), c: prog2(VQ, FC), p: prog2(VP, FP), b: prog2(VQ, FB), t: prog2(VQ, FT), a: prog2(VQ, FA), d: prog2(VQ, FD), x: prog2(VQ, FM), r: prog2(VQ, FR) };
+    PR = { m: prog2(V0, H.ult ? U_(F1) : F1), s: prog2(V0, FS_), c: prog2(VQ, FC), p: prog2(VP, FP), b: prog2(VQ, FB), t: prog2(VQ, FT), a: prog2(VQ, H.ult ? U_(FA) : FA), d: prog2(VQ, FD), x: prog2(VQ, FM), r: prog2(VQ, FR) };
     an = g.getExtension('EXT_texture_filter_anisotropic'); floatOK = !!g.getExtension('EXT_color_buffer_float') || !!g.getExtension('EXT_color_buffer_half_float'); g.getExtension('OES_texture_float_linear');
     nom.forEach((k, i) => T[k] = textura(im[i], an));
     T.blanco = g.createTexture(); g.bindTexture(g.TEXTURE_2D, T.blanco); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, 1, 1, 0, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255])); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.NEAREST);
@@ -1560,10 +1604,10 @@ const MT = { hoja: 20, brick: 1, pavers: 2, stone: 2, metal: 3, wood: 4, planks:
     for (const w in D.armas) { const a = D.armas[w]; malla[w] = hazMalla(a.arma); malla[w + 'L'] = hazMalla(a.lejos); malla[w + 'A'] = hazMalla(a.brazosA); malla[w + 'D'] = hazMalla(a.brazosD); }
     for (const k in D.veh || {}) { malla[k] = hazMalla(D.veh[k]); H.hayVeh = true; }
     for (const t in D.sold) { malla['s' + t + 0] = D.sold[t].map(hazMalla); malla['s' + t + 1] = D.sold1[t].map(hazMalla); malla['s' + t + 2] = D.sold2[t].map(hazMalla); }
-    bin = null; VI[0].S0 = mapaSombra([4096, 2048, 1024][LIG]); S1 = mapaSombra([2048, 1024, 1024][LIG]);
+    bin = null; VI[0].S0 = mapaSombra(TS(0)); S1 = mapaSombra(TS(1));
     bufP = g.createBuffer(); vaP = g.createVertexArray(); g.bindVertexArray(vaP); g.bindBuffer(g.ARRAY_BUFFER, bufP); g.bufferData(g.ARRAY_BUFFER, 16384 * 40, g.DYNAMIC_DRAW);
     g.vertexAttribPointer(0, 3, g.FLOAT, false, 40, 0); g.vertexAttribPointer(1, 3, g.FLOAT, false, 40, 12); g.vertexAttribPointer(2, 4, g.FLOAT, false, 40, 24); for (const i of [0, 1, 2]) g.enableVertexAttribArray(i); g.bindVertexArray(null);
-    muestras = Math.min([4, 2, 0][LIG], g.getParameter(g.MAX_SAMPLES)); avisa('Cargando el mapa...'); await H.mapa(id); g.bindFramebuffer(g.FRAMEBUFFER, null); H.ok = true;
+    muestras = MU(); avisa('Cargando el mapa...'); await H.mapa(id); g.bindFramebuffer(g.FRAMEBUFFER, null); H.ok = true;
   };
   function destinos(w, h) {
     if (fb.w === w && fb.h === h) return; for (const k in fb) { const o = fb[k]; if (o && o.f) { g.deleteFramebuffer(o.f); if (o.t) g.deleteTexture(o.t); if (o.r) o.r.forEach(r => g.deleteRenderbuffer(r)); } }
@@ -1576,7 +1620,7 @@ const MT = { hoja: 20, brick: 1, pavers: 2, stone: 2, metal: 3, wood: 4, planks:
     const tex = (w, h) => { const t = g.createTexture(), f = g.createFramebuffer(); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, F, w, h, 0, g.RGBA, tp, null); for (const p of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, p, g.LINEAR); for (const p of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, p, g.CLAMP_TO_EDGE);
       g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); return { t, f, w, h }; };
     fb.a = tex(w, h); fb.b = tex(w >> 2, h >> 2); fb.c = tex(w >> 2, h >> 2); g.bindTexture(g.TEXTURE_2D, fb.c.t); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_NEAREST); g.generateMipmap(g.TEXTURE_2D);
-    if (LIG < 2) { fb.e = tex(w >> 1, h >> 1); fb.g = tex(w >> 1, h >> 1); fb.r1 = tex(w >> 2, h >> 2); fb.r2 = tex(w >> 2, h >> 2); const t = g.createTexture(), f = g.createFramebuffer(); g.bindTexture(g.TEXTURE_2D, t); g.texStorage2D(g.TEXTURE_2D, 1, g.DEPTH_COMPONENT24, w, h); for (const p of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, p, g.NEAREST); for (const p of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, p, g.CLAMP_TO_EDGE);
+    if (H.ult) fb.p = tex(w, h); if (LIG < 2) { fb.e = tex(w >> 1, h >> 1); fb.g = tex(w >> 1, h >> 1); fb.r1 = tex(w >> 2, h >> 2); fb.r2 = tex(w >> 2, h >> 2); const t = g.createTexture(), f = g.createFramebuffer(); g.bindTexture(g.TEXTURE_2D, t); g.texStorage2D(g.TEXTURE_2D, 1, g.DEPTH_COMPONENT24, w, h); for (const p of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, p, g.NEAREST); for (const p of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, p, g.CLAMP_TO_EDGE);
       g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.TEXTURE_2D, t, 0); g.drawBuffers([g.NONE]); g.readBuffer(g.NONE); fb.d = { t, f, w, h }; }
   }
   function dib(u, m, modo, M, fr, mt) { if (u.uMt) g.uniform1i(u.uMt, mt || 0); g.uniform1f(u.uE, m.e); g.uniform1f(u.uUE, m.ue); g.uniform1i(u.uMode, modo); g.uniformMatrix4fv(u.uM, false, M); g.uniform4f(u.uFr, fr ? fr[0] : 0, fr ? fr[1] : 0, fr ? fr[2] : 0, fr ? 1 : 0); g.bindVertexArray(m.va); g.drawElements(g.TRIANGLES, m.n, m.ti, 0); }
@@ -1594,8 +1638,8 @@ const MT = { hoja: 20, brick: 1, pavers: 2, stone: 2, metal: 3, wood: 4, planks:
   H.limpia = () => { part = []; hoyos = []; est.clear(); };
   H.dibuja = (o) => {
     const { p, scoped, s, u, f, e, view, proj, nv, x0, an, dos } = o, ah = nv ? tAnt : performance.now(), dr = ah - tAnt; tAnt = ah; const dt = G.paused || nv ? 0 : Math.min(.05, dr / 1000);
-    if (dr < 1500 && !nv) { ms += (Math.min(dr, 300) - ms) * .04; if (++nms > (ms > 40 ? 25 : 90)) { nms = 0; if (ms > 21.5 && H.sc > .56) H.sc = Math.max(.55, H.sc - .1); else if (ms < 14 && H.sc < 1) H.sc = Math.min(1, H.sc + .05); } }
-    const enJuego = G.state !== 'menu' && p, w = an, h = cv.height; destinos(w, h); let { S0, L0, cs } = VI[nv]; if (!S0) S0 = VI[nv].S0 = mapaSombra([2048, 2048, 1024][LIG]);
+    if (dr < 1500 && !nv) { ms += (Math.min(dr, 300) - ms) * .04; if (++nms > (ms > 40 ? 25 : 90)) { nms = 0; const mi = H.ult ? .75 : .55; if (H.ult && H.sc <= mi + .01 && ms > 29 && G.state !== 'menu') { if (++lento === 8) say('Ultra va lento en este aparato: elige Alta en el menu de pausa', 6); } else if (lento < 8) lento = 0; if (ms > (H.ult ? 25 : 21.5) && H.sc > mi + .01) { if (prueba_) { espera = Math.min(40, espera * 2); prueba_ = 0; } H.sc = Math.max(mi, H.sc - .1); bien = 0; } else if (ms < 17.6 && H.sc < 1) { if (ms < 14 || ++bien >= espera) { bien = 0; prueba_ = 1; H.sc = Math.min(1, H.sc + .05); } } else bien = 0; } }
+    const enJuego = G.state !== 'menu' && p, w = an, h = cv.height; destinos(w, h); let { S0, L0, cs } = VI[nv]; if (!S0) S0 = VI[nv].S0 = mapaSombra(TS(2));
     // efectos nuevos: humo, polvo, marcas de bala, sangre, explosion
     let luz = [0, 0, 0, 0];
     for (const x of G.fx) if (!vistos.has(x)) {
@@ -1616,10 +1660,10 @@ const MT = { hoja: 20, brick: 1, pavers: 2, stone: 2, metal: 3, wood: 4, planks:
     // soldados
     const L = [], bocas = []; if (enJuego) for (const a of G.actors) { const q = pose(a, dt), ta = q.ta * (a.jefe ? 1.09 : 1); let ya = a.yaw, px = a.x, py = a.y, pz = a.z, pi = 0; if (!a.alive && a.caida !== undefined) ya += angDiff(a.caida + Math.PI + (q.rit - 1.1) * 1.8, a.yaw) * Math.min(1, a.dead_t * 4.5); else if (a.gol > 0 && a.alive) pi = Math.sin(a.gol / .22 * Math.PI) * .11 * Math.cos(angDiff(a.golD || 0, ya));
       if (a.veh) { const v = a.veh, c = Math.cos(v.yaw), z = Math.sin(v.yaw); ya = v.yaw; py = v.y + .33; px = v.x - .36 * c - .34 * z; pz = v.z + .36 * z - .34 * c; } const B = mTRS(px, py, pz, ya, pi, ta, ta, ta); q.B = B; const k = q.fr[2] > .5 ? q.fr[1] : q.fr[0]; q.gm = mMul(B, GM.subarray(k * 16, k * 16 + 16)); q.a = a; q.yo = a === p && a.alive && !p.veh && !repOn; if (!a.alive && a.dead_t > 30 && L.length > 40) continue; L.push(q);
-      const rx = a.x - e[0], rz = a.z - e[2], rd = Math.hypot(rx, rz) / (scoped ? 3.5 : 1); q.lod = rd < 9 ? 0 : rd < 26 ? 1 : 2; q.ve = !q.yo && rx * f[0] + rz * f[2] > -3 && Math.abs(rx * s[0] + rz * s[2]) < (rx * f[0] + rz * f[2]) / proj[0] * 1.15 + 3;
-      const V = q.V[nv]; if (q.ve && rd > 3) { if (!(ah < (V.tv || 0))) { V.tv = ah + rnd(90, 150); const ve = (px, y) => { const X = px - 0 + rx, Y = a.y + y - e[1], l = Math.hypot(X, Y, rz); return rayBoxes(e[0], e[1], e[2], X / l, Y / l, rz / l, l) > l - 1.2; }; V.tapa = !(ve(0, 1.6) || ve(0, .5) || ve(1.1, 1.2) || ve(-1.1, 1.2)); if (!V.tapa) V.vis = ah; } if (V.tapa && ah - (V.vis || 0) > 250) q.ve = false; }
+      const rx = a.x - e[0], rz = a.z - e[2], rd = Math.hypot(rx, rz) / (scoped ? 3.5 : 1) / (H.ult ? 1.7 : 1); q.lod = rd < 9 ? 0 : rd < 26 ? 1 : 2; q.ve = !q.yo && rx * f[0] + rz * f[2] > -3 && Math.abs(rx * s[0] + rz * s[2]) < (rx * f[0] + rz * f[2]) / proj[0] * 1.15 + 3;
+      const V = q.V[nv]; if (q.ve && rd > (H.ult ? 1.8 : 3)) { if (!(ah < (V.tv || 0))) { V.tv = ah + rnd(90, 150); const ve = (px, y) => { const X = px - 0 + rx, Y = a.y + y - e[1], l = Math.hypot(X, Y, rz); return rayBoxes(e[0], e[1], e[2], X / l, Y / l, rz / l, l) > l - 1.2; }; V.tapa = !(ve(0, 1.6) || ve(0, .5) || ve(1.1, 1.2) || ve(-1.1, 1.2)); if (!V.tapa) V.vis = ah; } if (V.tapa && ah - (V.vis || 0) > 250) q.ve = false; }
       if (a.shootT > 0 && a.alive && !q.yo) { const z = D.armas[a.cur].mz + .06, m = q.gm, b = [m[12] + m[8] * z + m[4] * .03, m[13] + m[9] * z + m[5] * .03, m[14] + m[10] * z + m[6] * .03]; bocas.push([b, .2]); luz = [b[0], b[1], b[2], 5]; } }
-    let cerca = 0; const tope = [5, 2, 0][LIG]; for (const q of L.filter(q => q.ve && !q.lod).sort((a, b) => Math.hypot(a.a.x - e[0], a.a.z - e[2]) - Math.hypot(b.a.x - e[0], b.a.z - e[2]))) if (++cerca > tope) q.lod = 1;
+    let cerca = 0; const tope = H.ult ? 9 : [5, 2, 0][LIG]; for (const q of L.filter(q => q.ve && !q.lod).sort((a, b) => Math.hypot(a.a.x - e[0], a.a.z - e[2]) - Math.hypot(b.a.x - e[0], b.a.z - e[2]))) if (++cerca > tope) q.lod = 1;
     if (G.flash > 0 && enJuego) luz = [e[0] + f[0] * .9 - s[0] * -.1, e[1] + f[1] * .9 - .05, e[2] + f[2] * .9, 7]; for (const x of G.fx) if (x.k === 'boom') luz = [x.x0, x.y0 + 1, x.z0, 260 * x.t]; else if (x.k === 'luz') luz = [x.x0, x.y0 + .5, x.z0, 700 * x.t];
     if (enJuego) for (const q of G.fuegos || []) { if (!luz[3]) luz = [q.x, q.y + 1, q.z, 14 + 3 * Math.sin(ah / 60)]; if (dt) for (let i = 0; i < 2; i++) { const a = rnd(0, 6.3), r = Math.sqrt(Math.random()) * 2.4; part.push({ p: [q.x + Math.cos(a) * r, q.y + .1, q.z + Math.sin(a) * r], v: [0, rnd(1, 2.4), 0], r: rnd(.25, .5), cr: -.3, t: 0, T: rnd(.35, .7), c: [6, 2.1, .35], a: .8, k: 1, fr: .5 }); if (Math.random() < .2) part.push({ p: [q.x + Math.cos(a) * r, q.y + 1, q.z + Math.sin(a) * r], v: [0, rnd(1, 2), 0], r: .4, cr: .7, t: 0, T: 1.6, c: [.05, .045, .04], a: .4, k: 0, fr: .3 }); } }
     g.vertexAttribI4ui(4, 0, 0, 0, 0); g.enable(g.DEPTH_TEST); g.disable(g.CULL_FACE); g.disable(g.BLEND); g.depthMask(true); g.depthFunc(g.LEQUAL);
@@ -1639,7 +1683,8 @@ if (!L0 || Math.hypot(e[0] - cs[0], e[2] - cs[1]) > 14) { cs = VI[nv].cs = [e[0]
     g.bindFramebuffer(g.FRAMEBUFFER, fb.ms.f); g.viewport(0, 0, w, h); g.clear(g.DEPTH_BUFFER_BIT); pon(3, g.TEXTURE_2D, S0.t); pon(4, g.TEXTURE_2D, S1.t);
     const E = H.env || M_.env, sc = 3.1, lin = c => c * c * (c * .3 + .7), SC = [E.sun_col[0] * sc, E.sun_col[1] * sc * .93, E.sun_col[2] * sc * .84], fog = [lin(E.fog[0]) * .95, lin(E.fog[1]) * .95, lin(E.fog[2]) * .98];
     const VPm = mMul(proj, view); U = usa(PR.m); g.uniformMatrix4fv(U.uVP, false, VPm); g.uniformMatrix4fv(U.uL0, false, L0); g.uniformMatrix4fv(U.uL1, false, L1); g.uniform3f(U.uEye, e[0], e[1], e[2]); g.uniform3f(U.uSun, ...sol); g.uniform3f(U.uSunC, ...SC);
-    g.uniform3f(U.uSkyA, E.sky[0] * .82, E.sky[1] * .86, E.sky[2] * .95); g.uniform3f(U.uGnd, E.gnd[0] * .62, E.gnd[1] * .58, E.gnd[2] * .52); g.uniform4f(U.uFog, fog[0], fog[1], fog[2], E.fog[3] * .9); g.uniform4f(U.uFl, ...luz); g.uniform4f(U.uMap, -HX, -HZ, HX * 2, HZ * 2); g.uniform1f(U.uWet, CLI() === 'lluvia' && !TECHADO[MAPA] ? 1.15 : MOJ[M_.id] || 0);
+    g.uniform3f(U.uSkyA, E.sky[0] * .82, E.sky[1] * .86, E.sky[2] * .95); g.uniform3f(U.uGnd, E.gnd[0] * .62, E.gnd[1] * .58, E.gnd[2] * .52); g.uniform4f(U.uFog, fog[0], fog[1], fog[2], E.fog[3] * .9); g.uniform4f(U.uFl, ...luz); g.uniform4f(U.uMap, -HX, -HZ, HX * 2, HZ * 2); if (H.ult) { const r = fb.vp && !dos; g.uniform1f(U.uSR, r ? 1 + ah / 1000 % 900 : 0); pon(10, g.TEXTURE_2D, r ? fb.p.t : T.negro); pon(11, g.TEXTURE_2D, r ? fb.d.t : T.negro); if (r) { g.uniformMatrix4fv(U.uVA, false, fb.vp); g.uniform4f(U.uPA, ...fb.pa); } }
+    g.uniform1f(U.uWet, CLI() === 'lluvia' && !TECHADO[MAPA] ? 1.15 : MOJ[M_.id] || 0);
     g.uniform4f(U.uTin, 0, 0, 0, 0); g.uniform3f(U.uVar, 1, 1, 1); g.uniform1i(U.uTm, 0); const osc = ['noche'].includes(CLI()) && enJuego, faro = enJuego && p.alive && p.veh && CLI() !== 'dia' && CLI() !== 'tarde'; if (faro) { const v = p.veh; g.uniform4f(U.uLi, v.x + Math.sin(v.yaw) * 1.5, 1.1, v.z + Math.cos(v.yaw) * 1.5, 22); g.uniform3f(U.uLd, Math.sin(v.yaw), -.06, Math.cos(v.yaw)); } else { g.uniform4f(U.uLi, e[0] - s[0] * .2, e[1] - .12, e[2] - s[2] * .2, osc && p.alive ? 11 : 0); g.uniform3f(U.uLd, ...f); }
     for (const q of L) if (q.ve) { g.uniform3f(U.uVar, ...(q.a.jefe ? [.42, .36, .36] : VARI[q.va])); for (const m of malla['s' + q.a.team + q.lod]) { if (q.a.civil && m.tex !== 'piel' && m.tex !== 'tela' && m.tex !== 'ojos') continue; if (m.tex === 'piel') g.uniform3f(U.uVar, 1, 1, 1); const t = q.a.civil && m.tex === 'tela' ? T.civil : m.tex === 'piel' ? T['piel_' + q.cara] : m.tex === 'tela' ? T['tela_' + q.a.team] : m.tex === 'ojos' ? T.ojos_A : T.blanco; pon(0, g.TEXTURE_2D, t); dib(U, m, 3, q.B, q.fr, m.tex === 'piel' ? 10 : m.tex === 'tela' ? 11 : m.tex === 'ojos' ? 13 : 12); if (m.tex === 'piel') g.uniform3f(U.uVar, ...(q.a.jefe ? [.42, .36, .36] : VARI[q.va])); } g.uniform3f(U.uVar, 1, 1, 1); if (q.n !== 'rodilla' && !q.a.veh && !q.a.civil && q.a.alive) { if (q.a.isPlayer) tinte(U, true); dib(U, malla[q.a.cur + (q.lod ? 'L' : '')], 2, q.gm); if (q.a.isPlayer) tinte(U, false); } }
     if (enJuego && G.armas) for (const q of G.armas) { const dx = q.x - e[0], dz = q.z - e[2], d = Math.hypot(dx, dz) / (scoped ? 3 : 1); if (d > 38 || (d > 3 && dx * f[0] + dz * f[2] < 0)) continue; dib(U, malla[q.k + (d < 4 && LIG < 2 ? '' : 'L')], 2, mMul(mTRS(q.x, q.y + (q.k === 'escudo' ? .05 : .035), q.z, q.g, q.k === 'escudo' ? 1.5 : Math.sin(q.ro) * .9, 1.12, 1.12, 1.12), q.k === 'escudo' ? IDENT : ACOST)); }
@@ -1648,7 +1693,7 @@ if (!L0 || Math.hypot(e[0] - cs[0], e[2] - cs[1]) > 14) { cs = VI[nv].cs = [e[0]
     if (enJuego) { pon(0, g.TEXTURE_2D, T.blanco); for (const n of G.nades || []) dib(U, malla[n.k], 2, mTRS(n.x, n.y, n.z, n.giro, n.giro * 1.3, 1.25, 1.25, 1.25)); for (const n of G.minas || []) dib(U, malla.mina, 2, mTRS(n.x, n.y + .03, n.z, 0, 0, 2.2, 1.1, 2.2)); }
     if (enJuego) { const b = G.bomb; if (b.state === 'planted' || b.state === 'dropped') { bomba(U, b); } }
     // mapa en sus dos mitades, objetos que se rompen y trozos; al final las marcas transparentes
-    const ve = ROT.filter(r => { if (!r.vivo) return false; const x = r.x - e[0], z = r.z - e[2], d = Math.hypot(x, z); return d < 4 || (d < (r.pieza !== undefined ? [150, 110, 80][LIG] : [70, 50, 35][LIG]) * (scoped ? 3 : 1) && (x * f[0] + z * f[2]) > d * .35 * Math.hypot(f[0], f[2]) - 1); });
+    const ve = ROT.filter(r => { if (!r.vivo) return false; const x = r.x - e[0], z = r.z - e[2], d = Math.hypot(x, z); return d < 4 || (d < (r.pieza !== undefined ? [150, 110, 80][LIG] : [70, 50, 35][LIG]) * (H.ult ? 1.4 : 1) * (scoped ? 3 : 1) && (x * f[0] + z * f[2]) > d * .35 * Math.hypot(f[0], f[2]) - 1); });
     if (!H.sinPre) { const z = usa(PR.s); g.uniformMatrix4fv(z.uVP, false, VPm); g.colorMask(false, false, false, false); pon(0, g.TEXTURE_2D, T.blanco);      // primero solo la profundidad: despues cada punto se ilumina una vez
       for (const m of mapa) if (!m.x) for (const l of [0, 1]) if (m.lado === 2 || m.lado === l) dib(z, m, 0, ML[l]);
       for (const r of ve) for (const m of partes(r)) if (!m.x) dib(z, m, 0, r.M); g.colorMask(true, true, true, true); U = usa(PR.m); }
@@ -1664,6 +1709,7 @@ if (!L0 || Math.hypot(e[0] - cs[0], e[2] - cs[1]) > 14) { cs = VI[nv].cs = [e[0]
       let A = usa(PR.a); const k = proj[11]; pon(8, g.TEXTURE_2D, fb.d.t); g.bindFramebuffer(g.FRAMEBUFFER, fb.e.f); g.viewport(0, 0, fb.e.w, fb.e.h); g.uniform4f(A.uP, proj[0], proj[5], -proj[10] / k, proj[14]); g.uniform2f(A.uR, 1 / fb.e.w, 1 / fb.e.h); g.drawArrays(g.TRIANGLES, 0, 3);
       A = usa(PR.d); g.bindFramebuffer(g.FRAMEBUFFER, fb.g.f); pon(0, g.TEXTURE_2D, fb.e.t); g.uniform2f(A.uR, 1 / fb.e.w, 1 / fb.e.h); g.drawArrays(g.TRIANGLES, 0, 3);
       usa(PR.x); g.bindFramebuffer(g.FRAMEBUFFER, fb.ms.f); g.viewport(0, 0, w, h); pon(0, g.TEXTURE_2D, fb.g.t); g.enable(g.BLEND); g.blendFunc(g.DST_COLOR, g.ZERO); g.drawArrays(g.TRIANGLES, 0, 3); g.disable(g.BLEND); g.enable(g.DEPTH_TEST); g.depthMask(true); pon(8, g.TEXTURE_2D, null);
+      if (H.ult && !dos) { g.bindFramebuffer(g.READ_FRAMEBUFFER, fb.ms.f); g.bindFramebuffer(g.DRAW_FRAMEBUFFER, fb.p.f); g.blitFramebuffer(0, 0, w, h, 0, 0, w, h, g.COLOR_BUFFER_BIT, g.NEAREST); g.bindFramebuffer(g.FRAMEBUFFER, fb.ms.f); fb.vp = VPm.slice(); fb.pa = [proj[0], proj[5], -proj[10] / k, proj[14]]; }      // imagen que reflejaran los charcos en el cuadro siguiente
     }
     // particulas y trazadoras
     const v = []; if (enJuego) {
@@ -1686,7 +1732,7 @@ if (!L0 || Math.hypot(e[0] - cs[0], e[2] - cs[1]) > 14) { cs = VI[nv].cs = [e[0]
       g.clear(g.DEPTH_BUFFER_BIT); const A = D.armas[p.cur], mel = W[p.cur].melee, gol = Math.sin((G.tajo || 0) / .3 * Math.PI), rl = p.reload > 0 ? Math.sin(Math.min(1, (W[p.cur].rel - p.reload) / W[p.cur].rel) * Math.PI) : p.tiro > 0 ? Math.sin(Math.min(1, p.tiro / .45) * Math.PI) : 0, ai = mel ? 0 : P.aim * (1 - rl), pr = mPersp(2 * Math.atan(Math.tan(Math.PI / 6) / 1.7778 * (dos ? 1.28 : 1)), w / h, .02, 30), VM = mMul(pr, view);
       const cam3 = new Float32Array([-s[0], -s[1], -s[2], 0, u[0], u[1], u[2], 0, f[0], f[1], f[2], 0, e[0], e[1], e[2], 1]), bz = Math.sin(p.walk) * .004 * P.moveK, by = Math.abs(Math.cos(p.walk)) * .005 * P.moveK + Math.sin(ah / 900) * .0012;
       const M = mMul(cam3, mTRS(A.vm[0] * (dos ? .72 : 1) * (1 - ai) + bz * (1 - ai), (A.vm[1] - by) * (1 - ai) - (A.alto + .004) * ai - rl * .09, A.vm[2] - ai * .06 - G.kick * .9 + (mel ? gol * .16 : 0), rl * .25 + (p.cur === 'cuchillo' ? .62 - gol * .5 : 0), rl * .5 - G.kick * .9 + (mel ? gol * .35 : 0) + (p.cur === 'cuchillo' ? .10 : 0), 1, 1, 1));
-      U = usa(PR.m); g.uniformMatrix4fv(U.uVP, false, VM); pon(0, g.TEXTURE_2D, T['tela_' + p.team]); g.uniform1f(U.uWet, -1); g.uniform3f(U.uVar, 1, 1, 1); dib(U, malla[p.cur + p.team], 3, M, null, 11); pon(0, g.TEXTURE_2D, T.blanco); g.enable(g.BLEND); g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA); tinte(U, true); dib(U, malla[p.cur], 2, M); tinte(U, false); g.disable(g.BLEND);
+      U = usa(PR.m); g.uniformMatrix4fv(U.uVP, false, VM); pon(0, g.TEXTURE_2D, T['tela_' + p.team]); g.uniform1f(U.uWet, -1); if (U.uSR) g.uniform1f(U.uSR, 0); g.uniform3f(U.uVar, 1, 1, 1); dib(U, malla[p.cur + p.team], 3, M, null, 11); pon(0, g.TEXTURE_2D, T.blanco); g.enable(g.BLEND); g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA); tinte(U, true); dib(U, malla[p.cur], 2, M); tinte(U, false); g.disable(g.BLEND);
       if (G.flash > 0 && !mel) { const z = A.mz + .05, b = [M[12] + M[8] * z + M[4] * .03, M[13] + M[9] * z + M[5] * .03, M[14] + M[10] * z + M[6] * .03], r = .055 + Math.random() * .03, q = Math.random() * 6, X = s.map((c, i) => (c * Math.cos(q) + u[i] * Math.sin(q)) * r), Y = s.map((c, i) => (-c * Math.sin(q) + u[i] * Math.cos(q)) * r), z2 = []; spr(z2, b, X, Y, 1, [14, 8, 3, 1]); sprites(z2, VM); }
     }
     // resplandor y color final
@@ -1722,7 +1768,7 @@ if (!L0 || Math.hypot(e[0] - cs[0], e[2] - cs[1]) > 14) { cs = VI[nv].cs = [e[0]
   }
   const tejas = new Map(), teja = (x, z) => { const k = Math.floor(x) * 4096 + Math.floor(z); let h = tejas.get(k); if (h === undefined) { h = 0; const X = Math.floor(x) + .5, Z = Math.floor(z) + .5; for (const b of BOXES) if (b[4] > h && Math.abs(X - b[0]) < b[2] / 2 && Math.abs(Z - b[1]) < b[3] / 2) h = b[4]; tejas.set(k, h); } return h; };
   const GOTAS = []; function lluvia(v, e, f, s, u, ah) {
-    if (CLI() !== 'lluvia' || TECHADO[MAPA]) return; const n = [620, 460, 220][LIG] || 160; while (GOTAS.length < n) GOTAS.push([Math.random() * 26, Math.random() * 12, Math.random() * 26, rnd(.85, 1.15)]); const w = (a, c, L) => ((a - c) % L + L) % L - L / 2;
+    if (CLI() !== 'lluvia' || TECHADO[MAPA]) return; const n = H.ult ? 1000 : [620, 460, 220][LIG] || 160; while (GOTAS.length < n) GOTAS.push([Math.random() * 26, Math.random() * 12, Math.random() * 26, rnd(.85, 1.15)]); const w = (a, c, L) => ((a - c) % L + L) % L - L / 2;
     for (let i = 0; i < n; i++) { const q = GOTAS[i], x = e[0] + w(q[0], e[0], 26), z = e[2] + w(q[2], e[2], 26), y0 = q[1] - ah / 1000 * 17 * q[3], y = e[1] + w(y0, e[1], 12), t = teja(x, z), dx = x - e[0], dz = z - e[2]; if (dx * f[0] + dz * f[2] < -.5 && Math.abs(f[1]) < .8) continue; if (y < t) { continue; } if (y < t + .5) { if (i % 2) spr(v, [x, t + .04, z], s.map(c => c * .05), u.map(c => c * .03), 0, [.55, .60, .66, .55]); continue; }
       const l = Math.hypot(dx, dz) || 1, a = Math.min(1, l / 2.5) * .5; spr(v, [x, y, z], [.02, .42, .012], [-dz / l * .008, 0, dx / l * .008], 2, [.50, .56, .64, a]); }
   }
@@ -1961,7 +2007,7 @@ const CLI = () => G.clima || 'dia', VISTA = () => TECHADO[MAPA] ? 1 : { noche: .
 function ponClima() { const k = (CLIMAS[SET.clima || 0] || CLIMAS[0])[0]; G.clima = k === 'auto' ? RUEDA[(Math.max(1, G.zona || 1) - 1) % RUEDA.length] : k; if (HD.ok) HD.luz(); }
 
 // ------------------------------------------------------------------ salir del juego sin perderse: al portal o al navegador
-function sal(a) { guardaPro(); const q = window.parent !== window ? window.parent.PORTAL : null; try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} if (q) { a === 'nav' ? q.navegador() : q.volver(); return; } location.href = a === 'nav' ? '../salir.html' : '../index.html'; }
+function sal(a) { guardaPro(); const q = window.parent !== window ? window.parent.PORTAL : null; try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} if (a === 'nav') { (q ? window.parent : window).location.href = new URL('../salir.html', location.href).href; return; } if (q) { q.volver(); return; } location.href = '../index.html'; }      // la direccion sale del propio juego: asi no depende de un portal viejo guardado por el navegador
 let vistaT = 0; function miraSalida(pads, dt) {               // mantener el boton Vista un segundo
   if (window.parent !== window) return; if (pads.some(p => p.hold && p.hold[8])) { vistaT += dt; if (vistaT > .9) { vistaT = -99; sal('nav'); } } else vistaT = 0;
 }
