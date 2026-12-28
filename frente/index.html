@@ -45,6 +45,12 @@
   .menu button.a.sel { background: #b0522a; } .menu button.d.sel { background: #2f63b0; }
   table { border-collapse: collapse; font-size: 2.2vh; margin-top: 1vh; }
   td { padding: .3vh 1.6vh; } td:first-child { text-align: right; color: #ffd34d; }
+  #cols { display: flex; gap: 1vh; align-items: flex-start; }
+  #cols div { display: flex; flex-direction: column; gap: .8vh; width: 27vh; } #cols h3 { margin: 0 0 .4vh; font-size: 2.6vh; color: #ffd34d; }
+  .menu #cols button { min-width: 0; width: 100%; padding: 1vh .6vh; font-size: 2.1vh; line-height: 1.25; } .menu #cols button.no { opacity: .45; } .menu #cols button.ya { background: #2c5a38; }
+  #m_main button { padding: .9vh 3vh; } #m_main h1 { font-size: 6.5vh; }
+  #ciego { left: 0; top: 0; right: 0; bottom: 0; background: #fff; opacity: 0; }
+  #nad { right: 3vw; bottom: 14vh; font-size: 2.4vh; text-align: right; text-shadow: 0 0 .6vh #000; }
   #padst { font-size: 2.2vh; color: #8fe388; }
 </style>
 </head>
@@ -61,6 +67,7 @@
   <div id="hitm"></div>
   <div id="scope"></div>
   <div id="hurt"></div>
+  <div id="ciego"></div><div id="nad"></div>
   <div id="money"></div><div id="life"></div><div id="wname"></div><div id="ammo"></div>
 </div>
 
@@ -70,6 +77,7 @@
   <div id="padst"></div>
   <button class="a" data-act="playA">Jugar como ASALTO (plantar la bomba)</button>
   <button class="d" data-act="playD">Jugar como GUARDIA (defender A y B)</button>
+  <button data-act="mapa"></button>
   <button data-act="diff"></button>
   <button data-act="sens"></button>
   <button data-act="qual"></button>
@@ -79,19 +87,16 @@
     <tr><td>RT</td><td>disparar</td><td>LT</td><td>apuntar fino / mira</td></tr>
     <tr><td>A</td><td>saltar</td><td>B</td><td>agacharse</td></tr>
     <tr><td>X</td><td>recargar; mantener: plantar o desactivar</td><td>Y</td><td>cambiar de arma</td></tr>
+    <tr><td>RB</td><td>lanzar granada o poner mina</td><td>LB</td><td>elegir granada</td></tr>
     <tr><td>Cruceta arriba</td><td>tienda (al empezar la ronda)</td><td>Menu (&#9776;)</td><td>pausa</td></tr>
   </table>
-  <p>Teclado: WASD, raton, clic, R recargar, E usar, Q arma, B tienda, Espacio saltar, C agacharse, Esc pausa.</p>
+  <p>Teclado: WASD, raton, clic, R recargar, E usar, Q arma, G granada, H elegir granada, B tienda, Espacio saltar, C agacharse, Esc pausa.</p>
 </div>
 
 <div class="menu" id="m_buy">
   <h2>TIENDA</h2>
   <p id="buy_money"></p>
-  <button data-act="b_vespa"></button>
-  <button data-act="b_toro"></button>
-  <button data-act="b_fenix"></button>
-  <button data-act="b_halcon"></button>
-  <button data-act="b_armor"></button>
+  <div id="cols"></div>
   <button data-act="b_close">Cerrar (B)</button>
 </div>
 
@@ -177,59 +182,68 @@ const BOXES = [
   [-21, 6, 2, 2, 1.4, CRATE], [21, 6, 2, 2, 1.4, CRATE], [-21, -17, 2, 2, 1.4, CRATE], [21, -17, 2, 2, 1.4, CRATE],
 ];
 const SITES = { A: [-14, 14], B: [14, 14] };
-const SITE_R = 5;
+
 const SPAWN = { A: [[-4.5, -21], [-1.5, -21], [1.5, -21], [4.5, -21]], D: [[-4.5, 21], [-1.5, 21], [1.5, 21], [4.5, 21]] };
-let HX = 24, HZ = 24, GW = 48, GH = 48, blocked, _par, _q;
+let HX = 24, HZ = 24, GW = 48, GH = 48, alt, _par, _q, caras = [];
+const NV = 3;                                               // alturas distintas por casilla (suelo, escalera, planta alta)
+const VIAS = { A: [], B: [] }, VIGILA = { A: [], B: [] };
+const VENT = { patio: 1.5, arena: 1.52, mercado: 1.05, oficinas: 1.09, puerto: .97, estacion: .93, polar: .93, almacen: 1.05 };      // cobertura de la guardia segun el mapa
+let ALTOS = [], MAPA = 'mercado', SITE_R = 5, humos = [];
+const MAPAS = [['puerto', 'Puerto'], ['mercado', 'Mercado'], ['polar', 'Base Polar'], ['estacion', 'Estacion'], ['patio', 'Patio (pequeno)'], ['almacen', 'Almacen (interior, 2 plantas)'], ['arena', 'Arena (muy pequeno)'], ['oficinas', 'Oficinas (2 plantas)']];
 function hazRejilla() {
-  GW = HX * 2; GH = HZ * 2; blocked = new Uint8Array(GW * GH); _par = new Int32Array(GW * GH); _q = new Int32Array(GW * GH);
-  for (const b of BOXES) {
-    if ((b[6] || 0) > 1.9 || b[4] < .3) continue;
-    for (let iz = 0; iz < GH; iz++) { if (Math.abs(iz - HZ + .5 - b[1]) >= b[3] / 2 + .5) continue; for (let ix = 0; ix < GW; ix++) if (Math.abs(ix - HX + .5 - b[0]) < b[2] / 2 + .5) blocked[iz * GW + ix] = 1; }
-  }
+  GW = HX * 2; GH = HZ * 2; const n = GW * GH * NV; alt = new Float32Array(n).fill(-1); _par = new Int32Array(n); _q = new Int32Array(n);
   caras = BOXES.map(b => [b[0] - b[2] / 2, b[6] || 0, b[1] - b[3] / 2, b[0] + b[2] / 2, b[4], b[1] + b[3] / 2]);
-}
-let caras = [];
-function ponMapa(D) {                                       // mapa Mercado de la version de PC
-  BOXES.length = 0; for (const b of D.cajas) BOXES.push([b[0], b[1], b[2], b[3], b[4], WALL, b[5]]);
-  HX = 63; HZ = 42; for (const k in SITES) SITES[k] = D.zonas[k];
-  SPAWN.A = [[-3, -35], [0, -35], [3, -35], [0, -32.5]]; SPAWN.D = [[-5, 36], [-1.7, 36], [1.7, 36], [5, 36]]; hazRejilla();
-  const c0 = cellOf(...freeNear(0, -35)), vis = new Uint8Array(GW * GH), pila = [c0[1] * GW + c0[0]]; vis[pila[0]] = 1;      // huecos sin salida: fuera
-  while (pila.length) { const c = pila.pop(), x = c % GW, z = (c / GW) | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Z = z + b, n = Z * GW + X; if (X >= 0 && Z >= 0 && X < GW && Z < GH && !vis[n] && !blocked[n]) { vis[n] = 1; pila.push(n); } } }
-  for (let i = 0; i < vis.length; i++) if (!vis[i]) blocked[i] = 1;
-  for (const l of [SPAWN.A, SPAWN.D]) for (const q of l) { const f = freeNear(q[0], q[1]); q[0] = f[0]; q[1] = f[1]; }
+  for (let iz = 0; iz < GH; iz++) for (let ix = 0; ix < GW; ix++) {
+    const x = ix - HX + .5, z = iz - HZ + .5, cer = [], hs = [0];
+    for (const b of BOXES) { const dx = Math.abs(x - b[0]) - b[2] / 2, dz = Math.abs(z - b[1]) - b[3] / 2; if (dx >= .5 || dz >= .5) continue; cer.push(b); if (dx < .05 && dz < .05 && b[4] < 5 && !hs.some(h => Math.abs(h - b[4]) < .05)) hs.push(b[4]); }
+    hs.sort((a, b) => a - b); let k = 0;
+    for (const h of hs) if (k < NV && !cer.some(b => (b[6] || 0) < h + 1.75 && b[4] > h + .55)) alt[(iz * GW + ix) * NV + k++] = h;
+  }
 }
 const cellOf = (x, z) => [clamp(Math.floor(x + HX), 0, GW - 1), clamp(Math.floor(z + HZ), 0, GH - 1)];
-function freeNear(x, z) {
-  let [ix, iz] = cellOf(x, z);
-  for (let r = 0; r < 8; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
-    const jx = ix + dx, jz = iz + dz;
-    if (jx >= 0 && jz >= 0 && jx < GW && jz < GH && !blocked[jz * GW + jx]) return [jx - HX + .5, jz - HZ + .5];
+function nodo(x, z, y) {                                      // casilla libre mas cercana, mejor a la misma altura
+  const [cx, cz] = cellOf(x, z); let otro = -1;
+  for (let r = 0; r < 9; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+    if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue; const X = cx + dx, Z = cz + dz; if (X < 0 || Z < 0 || X >= GW || Z >= GH) continue;
+    for (let l = 0; l < NV; l++) { const n = (Z * GW + X) * NV + l; if (alt[n] < 0) continue; if (Math.abs(alt[n] - (y || 0)) < .9) return n; if (otro < 0) otro = n; }
   }
-  return [x, z];
+  return otro;
 }
-function findPath(x0, z0, x1, z1) {
-  const s = freeNear(x0, z0), g = freeNear(x1, z1);
-  const [sx, sz] = cellOf(s[0], s[1]), [gx, gz] = cellOf(g[0], g[1]);
-  const S = sz * GW + sx, G = gz * GW + gx;
-  _par.fill(-1); _par[G] = G; let h = 0, t = 0; _q[t++] = G;        // se busca desde la meta: el camino sale ya ordenado
+const centro = n => { const c = (n / NV) | 0; return [c % GW - HX + .5, ((c / GW) | 0) - HZ + .5, alt[n]]; };
+function freeNear(x, z, y) { const n = nodo(x, z, y); return n < 0 ? [x, z, y || 0] : centro(n); }
+const DX8 = [1, -1, 0, 0, 1, 1, -1, -1], DZ8 = [0, 0, 1, -1, 1, -1, 1, -1];
+const pasa = (X, Z, h) => { for (let l = 0; l < NV; l++) { const a = alt[(Z * GW + X) * NV + l]; if (a >= 0 && Math.abs(a - h) <= .6) return true; } return false; };
+function recorre(G0, S) {                                     // recorrido en anchura desde G0; para al llegar a S
+  _par.fill(-1); _par[G0] = G0; let h = 0, t = 0; _q[t++] = G0;
   while (h < t) {
-    const c = _q[h++]; if (c === S) break;
-    const cx = c % GW, cz = (c / GW) | 0;
+    const c = _q[h++]; if (c === S) break; const ce = (c / NV) | 0, cx = ce % GW, cz = (ce / GW) | 0, y = alt[c];
     for (let k = 0; k < 8; k++) {
-      const dx = [1, -1, 0, 0, 1, 1, -1, -1][k], dz = [0, 0, 1, -1, 1, -1, 1, -1][k];
-      const nx = cx + dx, nz = cz + dz;
-      if (nx < 0 || nz < 0 || nx >= GW || nz >= GH) continue;
-      const n = nz * GW + nx;
-      if (blocked[n] || _par[n] >= 0) continue;
-      if (k > 3 && (blocked[cz * GW + nx] || blocked[nz * GW + cx])) continue;
-      _par[n] = c; _q[t++] = n;
+      const X = cx + DX8[k], Z = cz + DZ8[k]; if (X < 0 || Z < 0 || X >= GW || Z >= GH) continue;
+      if (k > 3 && !(pasa(X, cz, y) && pasa(cx, Z, y))) continue;
+      for (let l = 0; l < NV; l++) { const n = (Z * GW + X) * NV + l; if (alt[n] < 0 || _par[n] >= 0 || Math.abs(alt[n] - y) > .6) continue; _par[n] = c; _q[t++] = n; }
     }
   }
-  const out = [];
-  if (_par[S] < 0) return out;
-  let c = S, guard = 0;
-  while (c !== G && guard++ < 9000) { c = _par[c]; out.push([c % GW - HX + .5, ((c / GW) | 0) - HZ + .5]); }
+  return t;
+}
+function findPath(x0, z0, x1, z1, y0, y1) {
+  const S = nodo(x0, z0, y0), M = nodo(x1, z1, y1), out = []; if (S < 0 || M < 0) return out;
+  recorre(M, S); if (_par[S] < 0) return out;                 // se busca desde la meta: el camino sale ya ordenado
+  let c = S, guard = 0; while (c !== M && guard++ < 9000) { c = _par[c]; out.push(centro(c)); }
   return out;
+}
+function suelo(x, z, y) { let m = 0; for (const b of BOXES) if (b[4] <= y + .55 && b[4] > m && Math.abs(x - b[0]) < b[2] / 2 + .2 && Math.abs(z - b[1]) < b[3] / 2 + .2) m = b[4]; return m; }
+function normalEn(x, y, z) {
+  if (y < .03) return [0, 1, 0]; let m = .06, r = null;
+  for (const b of BOXES) { const dx = Math.abs(x - b[0]) - b[2] / 2, dz = Math.abs(z - b[1]) - b[3] / 2, dy = y - b[4], db = (b[6] || 0) - y; if (dx > .05 || dz > .05 || dy > .05 || db > .05) continue;
+    for (const [d, n] of [[dx, [Math.sign(x - b[0]), 0, 0]], [dz, [0, 0, Math.sign(z - b[1])]], [dy, [0, 1, 0]], [db, [0, -1, 0]]]) if (Math.abs(d) < m) { m = Math.abs(d); r = n; } } return r;
+}
+function ponMapa(D) {                                         // mapa de la version de PC
+  MAPA = D.id; BOXES.length = 0; let mx = 0, mz = 0;
+  for (const b of D.cajas) { BOXES.push([b[0], b[1], b[2], b[3], b[4], WALL, b[5]]); mx = Math.max(mx, Math.abs(b[0]) + b[2] / 2); mz = Math.max(mz, Math.abs(b[1]) + b[3] / 2); }
+  HX = Math.ceil(Math.min(64, mx)); HZ = Math.ceil(Math.min(44, mz)); SITE_R = D.radio; ALTOS = D.altos;
+  for (const k of 'AB') { SITES[k] = D.zonas[k]; VIAS[k] = D.vias[k]; VIGILA[k] = D.vigila[k]; }
+  hazRejilla(); const n0 = nodo(0, D.salida[0], 0); recorre(n0, -1); for (let i = 0; i < alt.length; i++) if (_par[i] < 0) alt[i] = -1;      // huecos sin salida: fuera
+  SPAWN.A = [-3, 0, 3, 5.5].map(x => freeNear(x, D.salida[0], 0)); SPAWN.D = [-5, -1.7, 1.7, 5].map(x => freeNear(x, D.salida[1], 0));
 }
 function rayBoxes(ox, oy, oz, dx, dy, dz, max) {           // distancia al primer muro o caja (o max)
   let best = max;
@@ -247,6 +261,7 @@ function rayBoxes(ox, oy, oz, dx, dy, dz, max) {           // distancia al prime
 function canSee(ax, ay, az, bx, by, bz) {
   const dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dy, dz);
   if (L < .01) return true;
+  for (const h of humos) { const k = clamp(((h.x - ax) * dx + (h.y + 1.2 - ay) * dy + (h.z - az) * dz) / (L * L), 0, 1); if (Math.hypot(ax + dx * k - h.x, ay + dy * k - h.y - 1.2, az + dz * k - h.z) < h.r * .8) return false; }
   return rayBoxes(ax, ay, az, dx / L, dy / L, dz / L, L) >= L - .01;
 }
 function rayActor(a, ox, oy, oz, dx, dy, dz, max) {        // devuelve [distancia, cabeza] o null
@@ -270,12 +285,28 @@ function rayActor(a, ox, oy, oz, dx, dy, dz, max) {        // devuelve [distanci
 
 // ------------------------------------------------------------------ armas
 const W = {
-  p9:     { n: 'Pistola P9', dmg: 27, rate: .17, mag: 12, res: 48, spread: .012, auto: false, price: 0, rel: 1.6, kick: .02 },
-  vespa:  { n: 'Vespa SMG', dmg: 21, rate: .075, mag: 30, res: 90, spread: .024, auto: true, price: 1200, rel: 2.0, kick: .012 },
-  toro:   { n: 'Toro 12', dmg: 15, rate: .8, mag: 6, res: 24, spread: .07, auto: false, price: 1500, rel: 2.6, kick: .07, pellets: 8 },
-  fenix:  { n: 'Fenix AR', dmg: 31, rate: .095, mag: 30, res: 90, spread: .013, auto: true, price: 2500, rel: 2.3, kick: .016 },
-  halcon: { n: 'Halcon .338', dmg: 115, rate: 1.25, mag: 5, res: 15, spread: .07, auto: false, price: 4000, rel: 3.0, kick: .09, scope: true },
+  cuchillo: { n: 'Cuchillo', tipo: 'knife', dmg: 55, rate: .45, auto: true, price: 0, v: 6.6, melee: true, spread: 0 },
+  p9:      { n: 'Pistola P9', tipo: 'pistol', dmg: 27, rate: .17, mag: 12, res: 48, spread: .012, auto: false, price: 200, rel: 1.6, kick: .02, v: 6.2 },
+  r7:      { n: 'R7 Rafaga', tipo: 'pistol', dmg: 19, rate: .09, mag: 18, res: 72, spread: .026, auto: true, price: 400, rel: 1.9, kick: .015, v: 6.2 },
+  auto9:   { n: 'P9 Auto', tipo: 'pistol', dmg: 17, rate: .07, mag: 20, res: 80, spread: .034, auto: true, price: 650, rel: 2.0, kick: .017, v: 6.2 },
+  m50:     { n: 'Magnum M50', tipo: 'pistol', dmg: 58, rate: .34, mag: 7, res: 35, spread: .01, auto: false, price: 700, rel: 2.0, kick: .055, v: 6.0, gran: 1 },
+  lince:   { n: 'Lince PDW', tipo: 'smg', dmg: 18, rate: .065, mag: 25, res: 100, spread: .03, auto: true, price: 900, rel: 1.9, kick: .011, v: 6.3 },
+  vespa:   { n: 'Vespa SMG', tipo: 'smg', dmg: 21, rate: .075, mag: 30, res: 120, spread: .024, auto: true, price: 1250, rel: 2.0, kick: .012, v: 6.1 },
+  vibora:  { n: 'Vibora 9', tipo: 'smg', dmg: 24, rate: .07, mag: 32, res: 96, spread: .02, auto: true, price: 1500, rel: 2.2, kick: .013, v: 6.0 },
+  bisonte: { n: 'Bisonte Corta', tipo: 'shotgun', dmg: 15, rate: .5, mag: 2, res: 24, spread: .1, auto: false, price: 750, rel: 2.1, kick: .08, pellets: 9, v: 6.0, gran: 1 },
+  toro:    { n: 'Toro 12', tipo: 'shotgun', dmg: 16, rate: .8, mag: 7, res: 28, spread: .07, auto: false, price: 1100, rel: 2.6, kick: .07, pellets: 8, v: 5.7, gran: 1 },
+  lanza:   { n: 'Lanzagranadas LG6', tipo: 'shotgun', dmg: 0, rate: .9, mag: 3, res: 6, spread: .004, auto: false, price: 3400, rel: 3.2, kick: .07, v: 5.2, gran: 1, lanza: true },
+  fenix:   { n: 'Fenix AR', tipo: 'rifle', dmg: 29, rate: .09, mag: 25, res: 100, spread: .013, auto: true, price: 2100, rel: 2.2, kick: .016, v: 5.6 },
+  kraken:  { n: 'Kraken AR', tipo: 'rifle', dmg: 34, rate: .1, mag: 30, res: 90, spread: .011, auto: true, price: 2700, rel: 2.3, kick: .015, v: 5.5 },
+  centauro:{ n: 'Centauro BP', tipo: 'rifle', dmg: 31, rate: .085, mag: 30, res: 90, spread: .009, auto: true, price: 3100, rel: 2.7, kick: .012, v: 5.6 },
+  coloso:  { n: 'Coloso LMG', tipo: 'rifle', dmg: 33, rate: .085, mag: 60, res: 120, spread: .018, auto: true, price: 4200, rel: 4.0, kick: .018, v: 4.8 },
+  ballesta:{ n: 'Ballesta', tipo: 'rifle', dmg: 104, rate: .3, mag: 1, res: 14, spread: .006, auto: false, price: 1700, rel: 1.4, kick: .014, v: 6.0, mudo: true },
+  aguila:  { n: 'Aguila DMR', tipo: 'sniper', dmg: 72, rate: .32, mag: 10, res: 30, spread: .05, auto: false, price: 3600, rel: 2.8, kick: .045, scope: true, v: 5.3, gran: 1 },
+  halcon:  { n: 'Halcon .338', tipo: 'sniper', dmg: 115, rate: 1.25, mag: 5, res: 20, spread: .07, auto: false, price: 4750, rel: 3.0, kick: .09, scope: true, v: 5.1, gran: 1 },
+  escudo:  { n: 'Escudo', tipo: 'shield', dmg: 30, rate: .7, auto: false, price: 900, v: 4.3, melee: true, spread: 0 },
 };
+const NAD = { frag: { n: 'Granada', price: 300, max: 2 }, humo: { n: 'Humo', price: 300, max: 1 }, flash: { n: 'Cegadora', price: 200, max: 2 }, fuego: { n: 'Incendiaria', price: 500, max: 1 }, mina: { n: 'Mina', price: 600, max: 1 } };
+const TIENDA = [['Pistolas', ['p9', 'r7', 'auto9', 'm50']], ['Subfusiles', ['lince', 'vespa', 'vibora']], ['Escopetas', ['bisonte', 'toro', 'lanza']], ['Fusiles', ['fenix', 'kraken', 'centauro', 'coloso']], ['Precision', ['ballesta', 'aguila', 'halcon']], ['Equipo', ['armor', 'escudo', 'frag', 'humo', 'flash', 'fuego', 'mina']]];
 const ARMOR_PRICE = 650;
 
 // ------------------------------------------------------------------ estado del juego
@@ -283,15 +314,15 @@ const NAMES = ['Lince', 'Puma', 'Condor', 'Jaguar', 'Zorro', 'Lobo', 'Buho', 'To
 const G = { state: 'menu', paused: false, actors: [], player: null, score: { A: 0, D: 0 }, round: 0, t: 0, phase: 0,
             bomb: { state: 'none', x: 0, z: 0, carrier: null, timer: 0, site: 'A' }, plan: 'A', fx: [], feed: [],
             center: '', centerT: 0, spec: 0, hurt: 0, hitm: 0, kick: 0, flash: 0, defuser: null, time: 0 };
-const WIN_ROUNDS = 5, ROUND_T = 100, BOMB_T = 35, FREEZE_T = 6;
+const WIN_ROUNDS = 5, ROUND_T = 100, BOMB_T = 35, FREEZE_T = 10;
 
 function mkActor(team, name, isPlayer) {
   return { team, name, isPlayer, x: 0, y: 0, z: 0, vy: 0, yaw: 0, pitch: 0, hp: 100, armor: 0, alive: true, crouch: false,
-           money: 800, prim: null, cur: 'p9', ammo: {}, cool: 0, reload: 0, kills: 0, deaths: 0, dead_t: 0,
+           money: 800, prim: null, sec: 'p9', escudo: false, nad: {}, nadSel: null, ciego: 0, tiro: 0, via: null, camY: 0, cur: 'p9', ammo: {}, cool: 0, reload: 0, kills: 0, deaths: 0, dead_t: 0,
            path: [], goal: null, goalT: 0, target: null, react: 0, think: Math.random() * .2, burst: 0, strafe: 0, strafeT: 0,
            alert: 0, alertYaw: 0, prog: 0, stuck: 0, lx: 0, lz: 0, walk: 0, shootT: 0, hold: null };
 }
-function giveAmmo(a) { for (const k of ['p9', a.prim]) if (k) a.ammo[k] = { mag: W[k].mag, res: W[k].res }; }
+function giveAmmo(a) { for (const k of [a.sec, a.prim]) if (k) a.ammo[k] = { mag: W[k].mag, res: W[k].res }; }
 function startMatch(side) {
   G.actors = []; G.score = { A: 0, D: 0 }; G.round = 0; G.feed = []; if (HD.ok) HD.limpia();
   const other = side === 'A' ? 'D' : 'A';
@@ -302,17 +333,17 @@ function startMatch(side) {
   showMenu(null); newRound();
 }
 function newRound() {
-  G.round++; G.state = 'freeze'; G.phase = FREEZE_T; G.t = ROUND_T; G.fx = []; G.defuser = null;
+  G.round++; G.state = 'freeze'; G.phase = FREEZE_T; G.t = ROUND_T; G.fx = []; G.defuser = null; G.nades = []; G.minas = []; G.fuegos = []; humos = []; G.ciego = 0;
   G.plan = Math.random() < .5 ? 'A' : 'B';
   const cnt = { A: 0, D: 0 };
   for (const a of G.actors) {
     const sp = SPAWN[a.team][cnt[a.team]++];
-    a.x = sp[0]; a.z = sp[1]; a.y = 0; a.vy = 0; a.yaw = a.team === 'A' ? 0 : Math.PI; a.pitch = 0;
-    if (!a.alive) { a.prim = null; a.armor = 0; }
+    a.x = sp[0]; a.z = sp[1]; a.y = 0; a.camY = 0; a.ciego = 0; a.tiro = 0; a.via = undefined; a.vy = 0; a.yaw = a.team === 'A' ? 0 : Math.PI; a.pitch = 0;
+    if (!a.alive) { a.prim = null; a.armor = 0; a.sec = 'p9'; a.escudo = false; a.nad = {}; a.nadSel = null; }
     a.hp = 100; a.alive = true; a.crouch = false; a.cool = 0; a.reload = 0; a.path = []; a.goal = null; a.target = null;
     a.prog = 0; a.alert = 0; a.dead_t = 0; a.hold = null; a.rota = 0; a.holdSite = null;
     if (!a.isPlayer) botBuy(a);
-    a.cur = a.prim || 'p9'; giveAmmo(a);
+    a.cur = a.prim || a.sec; giveAmmo(a);
   }
   const att = G.actors.filter(a => a.team === 'A');
   const c = att[Math.floor(Math.random() * att.length)];
@@ -322,9 +353,11 @@ function newRound() {
 function botBuy(a) {
   if (!a.prim) {
     const r = Math.random();
-    const pick = a.money >= 4000 && r < .15 ? 'halcon' : a.money >= 2500 ? 'fenix' : a.money >= 1500 && r < .3 ? 'toro' : a.money >= 1200 ? 'vespa' : null;
+    const q = a.money >= 5200 && r < .18 ? ['halcon', 'aguila', 'coloso'] : a.money >= 2500 ? ['fenix', 'fenix', 'kraken', 'centauro'] : a.money >= 1500 && r < .3 ? ['toro', 'bisonte'] : a.money >= 1250 ? ['vespa', 'lince', 'vibora'] : a.money >= 1000 ? ['lince', 'bisonte'] : [];
+    const s = q.filter(k => W[k].price <= a.money), pick = s.length ? s[Math.floor(Math.random() * s.length)] : null;
     if (pick) { a.prim = pick; a.money -= W[pick].price; }
   }
+  if (a.money >= 900 && Math.random() < .35) { a.nad.frag = 1; a.money -= 300; }
   if (a.armor < 50 && a.money >= ARMOR_PRICE + 300) { a.armor = 100; a.money -= ARMOR_PRICE; }
 }
 function say(t, secs) { G.center = t; G.centerT = secs || 2.5; }
@@ -338,12 +371,13 @@ function moveActor(a, dx, dz) {
   const R = .4;
   for (const ax of [0, 1]) {
     let nx = a.x + (ax === 0 ? dx : 0), nz = a.z + (ax === 1 ? dz : 0), hit = false;
-    for (const b of BOXES) if ((b[6] || 0) < 1.9 && b[4] > .3 && Math.abs(nx - b[0]) < b[2] / 2 + R && Math.abs(nz - b[1]) < b[3] / 2 + R) { hit = true; break; }
+    for (const b of BOXES) if ((b[6] || 0) < a.y + 1.75 && b[4] > a.y + .55 && Math.abs(nx - b[0]) < b[2] / 2 + R && Math.abs(nz - b[1]) < b[3] / 2 + R) { hit = true; break; }
     if (!hit) { a.x = nx; a.z = nz; }
   }
 }
 function damage(v, dmg, head, by, wname) {
   if (!v.alive || G.state !== 'live') return;
+  if (v.cur === 'escudo' && by && by !== v && Math.abs(angDiff(Math.atan2(by.x - v.x, by.z - v.z), v.yaw)) < .95) { dmg *= .12; if (v.isPlayer) snd('click', .8); }
   let d = dmg * (head ? 3 : 1);
   if (v.armor > 0) { d *= .62; v.armor = Math.max(0, v.armor - dmg * .5); }
   if (v.isPlayer) { d *= .5; G.hurt = 1; snd('hurt', 1); }       // el jugador aguanta el doble
@@ -354,20 +388,22 @@ function damage(v, dmg, head, by, wname) {
     if (G.defuser === v) G.defuser = null;
     if (by && by !== v) { by.kills++; by.money = Math.min(16000, by.money + 300); }
     feed((by ? by.name : '') + '  [' + wname + (head ? ' +CABEZA' : '') + ']  ' + v.name);
-    if (G.bomb.carrier === v) { G.bomb.carrier = null; G.bomb.state = 'dropped'; G.bomb.x = v.x; G.bomb.z = v.z; }
+    if (G.bomb.carrier === v) { G.bomb.carrier = null; G.bomb.state = 'dropped'; G.bomb.x = v.x; G.bomb.z = v.z; G.bomb.y = suelo(v.x, v.z, v.y); }
     if (v.isPlayer) say('HAS CAIDO', 2);
   }
 }
 function fire(a) {
   const w = W[a.cur], am = a.ammo[a.cur];
   if (a.cool > 0 || a.reload > 0) return false;
+  if (w.melee) return tajo(a, w);
   if (am.mag <= 0) { startReload(a); return false; }
   am.mag--; a.cool = w.rate; a.shootT = .08;
   const ex = a.x, ey = eyeY(a), ez = a.z;
   const dist = Math.hypot(ex - cam.x, ez - cam.z);
-  snd(a.cur === 'toro' || a.cur === 'halcon' ? 'big' : 'shot', a.isPlayer ? 1 : clamp(1 - dist / 55, 0, 1) * .8);
-  for (const o of G.actors) if (!o.isPlayer && o.alive && o.team !== a.team && Math.hypot(o.x - a.x, o.z - a.z) < 30)
+  snd(w.mudo ? 'click' : w.gran ? 'big' : 'shot', a.isPlayer ? 1 : clamp(1 - dist / 55, 0, 1) * .8);
+  if (!w.mudo) for (const o of G.actors) if (!o.isPlayer && o.alive && o.team !== a.team && Math.hypot(o.x - a.x, o.z - a.z) < 30)
     { o.alert = G.time + 3; o.alertYaw = Math.atan2(a.x - o.x, a.z - o.z); }
+  if (w.lanza) { nuevaNade(a, 'frag', 24, a.pitch + .05, true); G.kick += w.kick; P.rumble = .12; if (am.mag <= 0) startReload(a); return true; }
   const n = w.pellets || 1;
   for (let i = 0; i < n; i++) {
     let sp = w.spread;
@@ -389,13 +425,62 @@ function fire(a) {
   if (am.mag <= 0) startReload(a);
   return true;
 }
+function tajo(a, w) {                                         // cuchillo (por la espalda, mortal) y golpe de escudo
+  a.cool = w.rate; a.shootT = 0; if (a.isPlayer) { G.tajo = .3; snd('shot', .12); }
+  for (const o of G.actors) { if (!o.alive || o.team === a.team) continue; const d = Math.hypot(o.x - a.x, o.z - a.z), an = Math.atan2(o.x - a.x, o.z - a.z);
+    if (d > 2.1 || Math.abs(o.y - a.y) > 1.6 || Math.abs(angDiff(an, a.yaw)) > .7) continue;
+    damage(o, w.dmg, w.tipo === 'knife' && Math.abs(angDiff(an, o.yaw)) < 1, a, w.n); G.fx.push({ k: 'bl', x0: o.x, y0: o.y + 1.3, z0: o.z, t: .1 }); if (a.isPlayer) { G.hitm = 1; P.rumble = .12; } break; }
+  return true;
+}
+// ------------------------------------------------------------------ granadas, humo, fuego y minas
+function nuevaNade(a, k, v, pit, choque) {
+  const c = Math.cos(pit), e = eyeY(a) - .1, f = [Math.sin(a.yaw) * c, Math.sin(pit), Math.cos(a.yaw) * c];
+  const l = Math.min(.5, rayBoxes(a.x, e, a.z, f[0], f[1], f[2], .6) * .7);
+  G.nades.push({ k, x: a.x + f[0] * l, y: e + f[1] * l, z: a.z + f[2] * l, vx: f[0] * v, vy: f[1] * v + (choque ? 0 : 2.2), vz: f[2] * v, t: k === 'frag' ? 2.1 : k === 'flash' ? 1.5 : 1.7, by: a, choque: choque || k === 'fuego', giro: 0 });
+}
+function usaNade(a, k) {
+  if (!(a.nad[k] > 0) || a.tiro > 0) return; a.nad[k]--; a.tiro = .45; a.cool = Math.max(a.cool, .45); snd('click', .6);
+  if (k === 'mina') { G.minas.push({ x: a.x + Math.sin(a.yaw) * .6, z: a.z + Math.cos(a.yaw) * .6, y: suelo(a.x, a.z, a.y), team: a.team, by: a, t: 1.4 }); feedYo(a, 'Mina colocada'); }
+  else nuevaNade(a, k, 15.5, a.pitch);
+  if (!(a.nad[k] > 0)) a.nadSel = Object.keys(NAD).find(q => a.nad[q] > 0) || null;
+}
+function feedYo(a, t) { if (a.isPlayer) feed(t); }
+function estalla(x, y, z, by, dmg, R, n) {
+  G.fx.push({ k: 'boom', x0: x, y0: y + .4, z0: z, t: .5, chica: true }); snd('boom', clamp(1.1 - Math.hypot(x - cam.x, z - cam.z) / 60, .05, 1));
+  for (const o of G.actors) { if (!o.alive || (o.team === by.team && o !== by)) continue; const dx = o.x - x, dy = o.y + 1 - y, dz = o.z - z, d = Math.hypot(dx, dy, dz); if (d > R) continue;
+    if (d > .8 && rayBoxes(x, y + .3, z, dx / d, (dy - .3) / d, dz / d, d) < d - .25) continue; damage(o, dmg * Math.pow(1 - d / R, .8), false, by, n); if (by.isPlayer && o !== by) G.hitm = 1; }
+}
+function ciega(x, y, z, by) {
+  snd('big', clamp(1 - Math.hypot(x - cam.x, z - cam.z) / 50, .05, 1)); G.fx.push({ k: 'luz', x0: x, y0: y + .5, z0: z, t: .12 });
+  for (const o of G.actors) { if (!o.alive || (o.team === by.team && o !== by)) continue; const e = eyeY(o), dx = o.x - x, dy = e - y - .2, dz = o.z - z, d = Math.hypot(dx, dy, dz); if (d > 26 || rayBoxes(x, y + .2, z, dx / d, dy / d, dz / d, d) < d - .2) continue;
+    const f = (Math.abs(angDiff(Math.atan2(-dx, -dz), o.yaw)) < 1.2 ? 1 : .3) * (1.1 - d / 32); if (o.isPlayer) G.ciego = Math.max(G.ciego, 3 * f); else o.ciego = G.time + 3 * f; }
+}
+function tickNades(dt) {
+  for (const n of G.nades) {
+    n.t -= dt; n.giro += dt * 9; n.vy -= 14 * dt; const v = Math.hypot(n.vx, n.vy, n.vz), d = v * dt; let fin = n.t <= 0;
+    if (v > .05) { const ux = n.vx / v, uy = n.vy / v, uz = n.vz / v, r = rayBoxes(n.x, n.y, n.z, ux, uy, uz, d + .04);
+      if (r < d + .04) { const l = Math.max(0, r - .02); n.x += ux * l; n.y += uy * l; n.z += uz * l; const q = normalEn(n.x + ux * .02, n.y + uy * .02, n.z + uz * .02) || [0, 1, 0], k = (n.vx * q[0] + n.vy * q[1] + n.vz * q[2]);
+        if (n.choque && (n.k === 'frag' || q[1] > .5)) fin = true; n.vx = (n.vx - 1.45 * k * q[0]) * .72; n.vy = (n.vy - 1.45 * k * q[1]) * .72; n.vz = (n.vz - 1.45 * k * q[2]) * .72; n.x += q[0] * .03; n.y += q[1] * .03; n.z += q[2] * .03; if (Math.abs(k) > 2 && !fin) snd('click', .25); }
+      else { n.x += n.vx * dt; n.y += n.vy * dt; n.z += n.vz * dt; } }
+    if (n.choque && n.k === 'frag' && !fin) for (const o of G.actors) if (o.alive && o.team !== n.by.team && Math.hypot(o.x - n.x, o.y + 1 - n.y, o.z - n.z) < .9) fin = true;
+    if (!fin) continue; n.fin = true; const s = suelo(n.x, n.z, n.y);
+    if (n.k === 'frag') estalla(n.x, n.y, n.z, n.by, 118, 7.5, n.choque ? W.lanza.n : NAD.frag.n);
+    else if (n.k === 'flash') ciega(n.x, n.y, n.z, n.by);
+    else if (n.k === 'humo') { humos.push({ x: n.x, y: s, z: n.z, r: .5, t: 15 }); snd('shot', .2); }
+    else if (n.k === 'fuego') { G.fuegos.push({ x: n.x, y: s, z: n.z, t: 7, by: n.by }); snd('big', .4); }
+  }
+  G.nades = G.nades.filter(n => !n.fin);
+  for (const h of humos) { h.t -= dt; h.r = Math.min(3.7, h.r + dt * 4) * (h.t < 1.5 ? .985 : 1); } if (humos.some(h => h.t <= 0)) humos = humos.filter(h => h.t > 0);
+  for (const f of G.fuegos) { f.t -= dt; for (const o of G.actors) if (o.alive && (o.team !== f.by.team || o === f.by) && Math.hypot(o.x - f.x, o.z - f.z) < 2.7 && Math.abs(o.y - f.y) < 1.2) damage(o, 30 * dt, false, f.by, NAD.fuego.n); } G.fuegos = G.fuegos.filter(f => f.t > 0);
+  for (const m of G.minas) { m.t -= dt; if (m.t <= 0 && G.actors.some(o => o.alive && o.team !== m.team && Math.hypot(o.x - m.x, o.z - m.z) < 1.5 && Math.abs(o.y - m.y) < 1)) { m.fin = true; estalla(m.x, m.y + .1, m.z, m.by, 125, 5.5, NAD.mina.n); } } G.minas = G.minas.filter(m => !m.fin);
+}
 function startReload(a) {
   const am = a.ammo[a.cur], w = W[a.cur];
-  if (a.reload > 0 || am.mag >= w.mag || am.res <= 0) return;
+  if (!am || a.reload > 0 || am.mag >= w.mag || am.res <= 0) return;
   a.reload = w.rel; if (a.isPlayer) snd('click', .7);
 }
 function tickReload(a, dt) {
-  a.cool = Math.max(0, a.cool - dt); a.shootT = Math.max(0, a.shootT - dt);
+  a.tiro = Math.max(0, a.tiro - dt); a.cool = Math.max(0, a.cool - dt); a.shootT = Math.max(0, a.shootT - dt);
   if (a.reload > 0) {
     a.reload -= dt;
     if (a.reload <= 0) { const am = a.ammo[a.cur], t = Math.min(W[a.cur].mag - am.mag, am.res); am.mag += t; am.res -= t; if (a.isPlayer) snd('click', .9); }
@@ -405,8 +490,12 @@ function tickReload(a, dt) {
 // ------------------------------------------------------------------ bots
 function botGoal(a) {
   const b = G.bomb;
+  if (a.team === 'A' && b.state === 'carried') {              // cada grupo entra por una ruta distinta
+    if (a.via === undefined) { const v = VIAS[G.plan]; a.via = v.length ? v[Math.floor(Math.random() * v.length)].slice() : null; }
+    while (a.via && a.via.length) { const q = a.via[0]; if (Math.hypot(a.x - q[0], a.z - q[1]) < 2.5) a.via.shift(); else return q; }
+  }
   if (a.team === 'A') {
-    if (b.state === 'dropped') return [b.x, b.z];
+    if (b.state === 'dropped') return [b.x, b.z, b.y];
     if (b.state === 'planted') { if (!a.hold) a.hold = [b.x + rnd(-6, 6), b.z + rnd(-6, 6)]; return a.hold; }
     const s = SITES[G.plan];
     if (b.carrier === a) return s;
@@ -414,8 +503,12 @@ function botGoal(a) {
     return a.hold;
   }
   if (b.state === 'planted') return [b.x, b.z];
-  if (!a.hold) { const k = G.actors.filter(o => o.team === 'D').indexOf(a) % 2 ? 'A' : 'B'; const s = SITES[k]; a.hold = [s[0] + rnd(-5, 5), s[1] + rnd(-3, 6)]; a.holdSite = k; }
+  if (!a.hold) { const k = G.actors.filter(o => o.team === 'D').indexOf(a) % 2 ? 'A' : 'B'; const s = SITES[k]; a.hold = [s[0] + rnd(-5, 5), s[1] + rnd(-3, 6)]; a.holdSite = k; if (ALTOS.length && Math.random() < .3) a.hold = ALTOS[Math.floor(Math.random() * ALTOS.length)].slice(); }
   return a.hold;
+}
+function miraA(a) {                                           // la guardia reparte la vista entre las entradas de su zona
+  const v = VIGILA[a.holdSite] || []; if (!v.length) return Math.atan2(-a.x * .55, -16);
+  const q = v[Math.floor(G.time / 3.2 + Math.abs(a.hold[0]) * 7) % v.length]; return Math.atan2(q[0] - a.x, q[1] - a.z);
 }
 function botTick(a, dt) {
   const D = DIFFS[SET.diff];
@@ -427,10 +520,11 @@ function botTick(a, dt) {
     const ey = eyeY(a);
     for (const o of foes(a)) {
       const d = Math.hypot(o.x - a.x, o.z - a.z);
-      if (d > (a.cur === 'halcon' ? 55 : G.time - (G.vivoT || 0) < 9 ? 30 : 42) || d >= bd) continue;
+      if (d > (W[a.cur].scope ? 55 : G.time - (G.vivoT || 0) < 9 ? 30 : 42) || d >= bd) continue;
       if (o !== a.target && d > 4 && G.time > a.alert && Math.abs(angDiff(Math.atan2(o.x - a.x, o.z - a.z), a.yaw)) > 1.0) continue;
       if (canSee(a.x, ey, a.z, o.x, o.y + 1.1, o.z)) { best = o; bd = d; }
     }
+    if (G.time < a.ciego) best = null;
     if (best && best !== a.target) a.react = D.react * rnd(.8, 1.4) * (a.team === 'D' && !a.path.length ? .7 : 1);
     if (best && a.team === 'D' && G.bomb.state !== 'planted') { const k = Math.hypot(best.x - SITES.A[0], best.z - SITES.A[1]) < Math.hypot(best.x - SITES.B[0], best.z - SITES.B[1]) ? 'A' : 'B';
       if (Math.hypot(best.x - SITES[k][0], best.z - SITES[k][1]) < 26) for (const o of G.actors) if (o.team === 'D' && !o.isPlayer && o.alive && o !== a && o.holdSite !== k && !o.rota) { o.rota = rnd(1, 2.5); o.rotaK = k; } }
@@ -443,6 +537,7 @@ function botTick(a, dt) {
     const t = a.target, want = Math.atan2(t.x - a.x, t.z - a.z);
     a.yaw += clamp(angDiff(want, a.yaw), -9 * dt, 9 * dt);
     a.prog = 0; if (G.defuser === a) G.defuser = null;
+    if (a.nad.frag > 0 && a.react > 0 && Math.random() < dt * .8) { const d = Math.hypot(t.x - a.x, t.z - a.z); if (d > 9 && d < 24) { a.nad.frag = 0; a.cool = .6; const y = a.yaw; a.yaw = want; nuevaNade(a, 'frag', 15.5, .5 * Math.asin(clamp(14 * d * .8 / 240, 0, 1)) - .06); a.yaw = y; } }
     a.strafeT -= dt;
     if (a.strafeT <= 0) { a.strafe = [-1, 0, 1][Math.floor(Math.random() * 3)]; a.strafeT = rnd(.4, 1); a.crouch = a.strafe === 0 && Math.random() < .4; }
     if (a.strafe) { moveActor(a, -Math.cos(a.yaw) * a.strafe * 2.4 * dt, Math.sin(a.yaw) * a.strafe * 2.4 * dt); moving = true; }
@@ -455,9 +550,9 @@ function botTick(a, dt) {
         if (w.auto && a.burst > rnd(4, 8)) { a.burst = 0; a.cool += rnd(.25, .5); }
         const d = Math.hypot(t.x - a.x, t.z - a.z), ey = eyeY(a);
         const dist = Math.hypot(a.x - cam.x, a.z - cam.z);
-        snd(a.cur === 'toro' || a.cur === 'halcon' ? 'big' : 'shot', clamp(1 - dist / 55, 0, 1) * .8);
-        const fijo = q => q.team === 'D' && !q.isPlayer && !q.path.length && b.state !== 'planted';
-        const p = D.acc * (fijo(a) ? 1.22 : 1) * (fijo(t) ? .78 : 1) * Math.max(.25, 1 - d / 70) * (t.crouch ? .8 : 1) * (a.cur === 'halcon' ? 1.6 : 1) * (a.cur === 'toro' ? (d < 12 ? 1.8 : .5) : 1);
+        snd(w.gran ? 'big' : 'shot', clamp(1 - dist / 55, 0, 1) * .8);
+        const vm = VENT[MAPA] || 1, fijo = q => q.team === 'D' && !q.isPlayer && !q.path.length && b.state !== 'planted';
+        const p = D.acc * (fijo(a) ? 1.22 * vm : 1) * (fijo(t) ? .78 / vm : 1) * Math.max(.25, 1 - d / 70) * (t.crouch ? .8 : 1) * (a.cur === 'halcon' ? 1.6 : a.cur === 'aguila' ? .8 : 1) * (w.pellets ? (d < 12 ? 1.8 : .5) : 1);
         const hit = Math.random() < p && canSee(a.x, ey, a.z, t.x, t.y + 1.1, t.z);
         const ty = t.y + (hit ? 1.2 : rnd(.2, 2.2)), ox = hit ? 0 : rnd(-.8, .8);
         G.fx.push({ k: 'tr', x0: a.x, y0: ey - .1, z0: a.z, x1: t.x + ox, y1: ty, z1: t.z + ox, t: .07 });
@@ -469,7 +564,7 @@ function botTick(a, dt) {
   } else {
     a.crouch = false;
     if (G.time < a.alert && !a.path.length) a.yaw += clamp(angDiff(a.alertYaw, a.yaw), -6 * dt, 6 * dt);
-    else if (a.team === 'D' && !a.path.length && a.hold && b.state !== 'planted') { a.yaw += clamp(angDiff(Math.atan2(-a.x * .55, -16) + Math.sin(G.time * .9 + a.hold[0] * 3) * .75, a.yaw), -3 * dt, 3 * dt); }
+    else if (a.team === 'D' && !a.path.length && a.hold && b.state !== 'planted') { a.yaw += clamp(angDiff(miraA(a) + Math.sin(G.time * 1.3 + a.hold[0] * 3) * .35, a.yaw), -3 * dt, 3 * dt); }
     const am = a.ammo[a.cur]; if (am.mag < W[a.cur].mag * .4) startReload(a);
     // objetivos con la bomba
     if (a.team === 'A' && b.carrier === a && b.state === 'carried' && inSite(a.x, a.z) === G.plan && G.state === 'live') {
@@ -483,7 +578,7 @@ function botTick(a, dt) {
       const g = botGoal(a);
       a.goalT -= dt;
       if (!a.goal || Math.hypot(g[0] - a.goal[0], g[1] - a.goal[1]) > 1.5 || (a.goalT <= 0 && !a.path.length && Math.hypot(g[0] - a.x, g[1] - a.z) > 1.5)) {
-        a.goal = [g[0], g[1]]; a.goalT = 2; a.path = findPath(a.x, a.z, g[0], g[1]);
+        a.goal = [g[0], g[1]]; a.goalT = 2; a.path = findPath(a.x, a.z, g[0], g[1], a.y, g[2] || 0);
       }
       if (a.path.length) {
         const wp = a.path[0], dx = wp[0] - a.x, dz = wp[1] - a.z, L = Math.hypot(dx, dz);
@@ -493,15 +588,15 @@ function botTick(a, dt) {
           a.yaw += clamp(angDiff(Math.atan2(dx, dz), a.yaw), -7 * dt, 7 * dt);
         }
         a.stuck += dt;
-        if (a.stuck > 1.2) { if (Math.hypot(a.x - a.lx, a.z - a.lz) < .5) { a.goal = null; const f = freeNear(a.x, a.z); a.x = f[0]; a.z = f[1]; } a.stuck = 0; a.lx = a.x; a.lz = a.z; }
+        if (a.stuck > 1.2) { if (Math.hypot(a.x - a.lx, a.z - a.lz) < .5) { a.goal = null; const f = freeNear(a.x, a.z, a.y); if (Math.abs(f[2] - a.y) < .7) { a.x = f[0]; a.z = f[1]; } } a.stuck = 0; a.lx = a.x; a.lz = a.z; }
       }
     }
   }
   if (moving) a.walk += dt * 9;
-  if (b.state === 'dropped' && a.team === 'A' && Math.hypot(a.x - b.x, a.z - b.z) < 1) { b.state = 'carried'; b.carrier = a; }
+  if (b.state === 'dropped' && a.team === 'A' && Math.hypot(a.x - b.x, a.z - b.z) < 1.2) { b.state = 'carried'; b.carrier = a; }
 }
 function plant(a) {
-  const b = G.bomb; b.state = 'planted'; b.x = a.x; b.z = a.z; b.carrier = null; b.timer = BOMB_T; b.site = inSite(a.x, a.z) || 'A';
+  const b = G.bomb; b.state = 'planted'; b.x = a.x; b.z = a.z; b.y = suelo(a.x, a.z, a.y); b.carrier = null; b.timer = BOMB_T; b.site = inSite(a.x, a.z) || 'A';
   a.prog = 0; a.money += 300; say('BOMBA PLANTADA EN ' + b.site, 2.5); snd('beep', 1);
   for (const o of G.actors) { o.hold = null; o.goal = null; }
 }
@@ -568,11 +663,13 @@ function refreshMenu() {
   for (const b of document.querySelectorAll('[data-act=qual]')) b.textContent = 'Calidad: ' + QUALS[SET.qual][0];
   const p = G.player;
   if (p) {
-    $('buy_money').textContent = 'Tienes $' + p.money + '   -   Arma principal: ' + (p.prim ? W[p.prim].n : 'ninguna');
-    for (const k of ['vespa', 'toro', 'fenix', 'halcon'])
-      document.querySelector('[data-act=b_' + k + ']').textContent = W[k].n + '   $' + W[k].price + (p.prim === k ? '   (la llevas)' : '');
-    document.querySelector('[data-act=b_armor]').textContent = 'Chaleco   $' + ARMOR_PRICE + (p.armor >= 100 ? '   (puesto)' : '');
+    $('buy_money').textContent = 'Tienes $' + p.money + '   -   Arma principal: ' + (p.prim ? W[p.prim].n : 'ninguna') + '   -   Pistola: ' + W[p.sec].n;
+    for (const b of $('cols').querySelectorAll('button')) {
+      const k = b.dataset.act.slice(2), it = k === 'armor' ? { n: 'Chaleco', price: ARMOR_PRICE } : W[k] || NAD[k], ya = k === 'armor' ? p.armor >= 100 : k === 'escudo' ? p.escudo : NAD[k] ? (p.nad[k] || 0) >= NAD[k].max : p.prim === k || p.sec === k;
+      b.innerHTML = it.n + (NAD[k] && p.nad[k] ? ' x' + p.nad[k] : '') + '<br>' + (ya ? 'LO TIENES' : '$' + it.price); b.classList.toggle('no', !ya && p.money < it.price); b.classList.toggle('ya', !!ya);
+    }
   }
+  for (const b of document.querySelectorAll('[data-act=mapa]')) { b.textContent = 'Mapa: ' + (MAPAS.find(m => m[0] === (SET.mapa || 'mercado')) || MAPAS[1])[1] + (HD.cargando ? '  (cargando...)' : ''); b.style.display = HD.ok ? '' : 'none'; }
   if (!curMenu) return;
   const bs = curMenu.querySelectorAll('button');
   bs.forEach((b, i) => b.classList.toggle('sel', i === menuI));
@@ -580,7 +677,8 @@ function refreshMenu() {
 function act(name) {
   audioOn();
   const p = G.player;
-  if (name === 'playA' || name === 'playD') startMatch(name === 'playA' ? 'A' : 'D');
+  if (name === 'playA' || name === 'playD') { if (HD.cargando) HD.luego = name; else startMatch(name === 'playA' ? 'A' : 'D'); }
+  else if (name === 'mapa') { const i = MAPAS.findIndex(m => m[0] === (SET.mapa || 'mercado')); SET.mapa = MAPAS[(i + 1) % MAPAS.length][0]; saveSet(); cambiaMapa(); }
   else if (name === 'diff') { SET.diff = (SET.diff + 1) % 3; saveSet(); }
   else if (name === 'sens') { SET.sens = (SET.sens + 1) % 5; saveSet(); }
   else if (name === 'qual') { SET.qual = (SET.qual + 1) % 3; saveSet(); resize(); }
@@ -592,10 +690,18 @@ function act(name) {
   else if (name === 'b_armor') { if (p.armor < 100 && p.money >= ARMOR_PRICE) { p.money -= ARMOR_PRICE; p.armor = 100; snd('click', 1); } }
   else if (name.startsWith('b_')) {
     const k = name.slice(2);
-    if (p.prim !== k && p.money >= W[k].price) { p.money -= W[k].price; p.prim = k; p.cur = k; p.reload = 0; giveAmmo(p); snd('click', 1); }
+    if (NAD[k]) { if ((p.nad[k] || 0) < NAD[k].max && p.money >= NAD[k].price) { p.money -= NAD[k].price; p.nad[k] = (p.nad[k] || 0) + 1; p.nadSel = p.nadSel || k; snd('click', 1); } }
+    else if (k === 'escudo') { if (!p.escudo && p.money >= W[k].price) { p.money -= W[k].price; p.escudo = true; snd('click', 1); } }
+    else if (p.prim !== k && p.sec !== k && p.money >= W[k].price) { p.money -= W[k].price; if (W[k].tipo === 'pistol') p.sec = k; else p.prim = k; p.cur = k; p.reload = 0; p.ammo[k] = { mag: W[k].mag, res: W[k].res }; snd('click', 1); }
   }
   refreshMenu();
 }
+async function cambiaMapa() {                                 // baja el mapa elegido; si se pide jugar antes, empieza al terminar
+  if (!HD.ok || HD.cargando) return; HD.cargando = true; refreshMenu();
+  try { while (MAPA !== SET.mapa) await HD.mapa(SET.mapa); } catch (e) { SET.mapa = MAPA; saveSet(); console.warn('Mapa: ' + (e && e.message)); }
+  HD.cargando = false; refreshMenu(); const l = HD.luego; HD.luego = null; if (l) act(l);
+}
+$('cols').innerHTML = TIENDA.map(([n, l]) => '<div><h3>' + n + '</h3>' + l.map(k => '<button data-act="b_' + k + '"></button>').join('') + '</div>').join('');
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) act(b.dataset.act); });
 function menuInput(pad, dt) {
   const bs = curMenu.querySelectorAll('button');
@@ -604,7 +710,12 @@ function menuInput(pad, dt) {
   if (pad.e[12] || press.ArrowUp || press.KeyW) dir = -1;
   if (pad.e[13] || press.ArrowDown || press.KeyS) dir = 1;
   if (!dir && navT <= 0 && Math.abs(pad.ly) > .6) { dir = Math.sign(pad.ly); navT = .22; }
-  if (dir) { menuI = (menuI + dir + bs.length) % bs.length; refreshMenu(); snd('click', .3); }
+  let lat = pad.e[14] || press.ArrowLeft || press.KeyA ? -1 : pad.e[15] || press.ArrowRight || press.KeyD ? 1 : 0;
+  if (!lat && !dir && navT <= 0 && Math.abs(pad.lx) > .6) { lat = Math.sign(pad.lx); navT = .22; }
+  if (lat && curMenu.id === 'm_buy') {
+    const cols = [...$('cols').children].map(d => [...d.querySelectorAll('button')]), b = bs[menuI]; let ci = cols.findIndex(q => q.includes(b)), f = ci < 0 ? 0 : cols[ci].indexOf(b);
+    ci = ci < 0 ? 0 : (ci + lat + cols.length) % cols.length; menuI = [...bs].indexOf(cols[ci][Math.min(f, cols[ci].length - 1)]); refreshMenu(); snd('click', .3);
+  } else if (dir) { menuI = (menuI + dir + bs.length) % bs.length; refreshMenu(); snd('click', .3); }
   if (pad.e[0] || press.Enter || press.Space) act(bs[menuI].dataset.act);
   else if (pad.e[1] || pad.e[9] || press.Escape) {
     if (curMenu.id === 'm_buy') showMenu(null);
@@ -614,12 +725,13 @@ function menuInput(pad, dt) {
 
 // ------------------------------------------------------------------ jugador
 const cam = { x: 0, y: 1.6, z: 0, yaw: 0, pitch: 0, fov: 1.25 };
+const puedeComprar = p => G.state === 'freeze' || (G.state === 'live' && G.time - G.vivoT < 15 && Math.hypot(p.x - SPAWN[p.team][1][0], p.z - SPAWN[p.team][1][1]) < 10);
 function playerTick(pad, dt) {
   const p = G.player;
   P.pad = pad.on;
   // pausa y tienda
   if (pad.e[9] || press.Escape) { G.paused = true; showMenu('m_pause'); return; }
-  if ((pad.e[12] || press.KeyB) && G.state === 'freeze' && p.alive) { showMenu('m_buy'); return; }
+  if ((pad.e[12] || press.KeyB) && p.alive && puedeComprar(p)) { showMenu('m_buy'); return; }
   if (!p.alive) { if (pad.e[0] || press.Mouse0 || press.Space) G.spec++; return; }
   tickReload(p, dt);
   // mirar
@@ -658,18 +770,27 @@ function playerTick(pad, dt) {
     if (useKind === 'plant' && p.prog >= 3) plant(p);
     if (useKind === 'defuse' && p.prog >= 5) defuse(p);
   } else p.prog = 0;
-  const sp = (p.crouch ? 2.3 : 5.2) * (P.aim > .5 ? .6 : 1);
+  const sp = (p.crouch ? 2.3 : 5.2 * W[p.cur].v / 5.7) * (P.aim > .5 ? .6 : 1);
   P.moveK = can && !busy ? Math.min(1, L) : 0;
   if (can && !busy && L > .01) {
     const f = [Math.sin(p.yaw), Math.cos(p.yaw)], r = [-Math.cos(p.yaw), Math.sin(p.yaw)];
     moveActor(p, (f[0] * iz + r[0] * ix) * sp * dt, (f[1] * iz + r[1] * ix) * sp * dt);
     p.walk += dt * 9 * L;
   }
-  if ((pad.e[0] || press.Space) && p.y <= 0 && can) { p.vy = 6.4; p.crouch = false; }
-  p.vy -= 20 * dt; p.y += p.vy * dt; if (p.y <= 0) { p.y = 0; p.vy = 0; }
+  const h = suelo(p.x, p.z, p.y), pisa = p.vy <= 0 && p.y - h < (p.suelto ? .02 : .4);
+  if (pisa) { p.y = h; p.vy = 0; p.suelto = false; }
+  if ((pad.e[0] || press.Space) && pisa && can) { p.vy = 6.4; p.crouch = false; p.suelto = true; }
+  if (!pisa || p.vy > 0) {
+    p.suelto = true; p.vy -= 20 * dt; p.y += p.vy * dt; if (p.y <= h && p.vy <= 0) { p.y = h; p.vy = 0; p.suelto = false; }
+    if (p.vy > 0) for (const q of BOXES) if ((q[6] || 0) > p.y + 1 && q[6] < p.y + 1.85 && Math.abs(p.x - q[0]) < q[2] / 2 + .3 && Math.abs(p.z - q[1]) < q[3] / 2 + .3) { p.vy = 0; break; }
+  }
+  p.camY += (p.y - p.camY) * Math.min(1, dt * (p.suelto ? 60 : 16));
   if (b.state === 'dropped' && p.team === 'A' && Math.hypot(p.x - b.x, p.z - b.z) < 1.1) { b.state = 'carried'; b.carrier = p; say('LLEVAS LA BOMBA', 2); }
   // armas
-  if ((pad.e[3] || press.KeyQ) && p.prim) { p.cur = p.cur === 'p9' ? p.prim : 'p9'; p.reload = 0; p.cool = .35; snd('click', .6); }
+  if (pad.e[3] || press.KeyQ) { const l = [p.prim, p.sec, 'cuchillo', p.escudo && 'escudo'].filter(Boolean); p.cur = l[(l.indexOf(p.cur) + 1) % l.length]; p.reload = 0; p.cool = .35; p.tiro = .3; snd('click', .6); }
+  const tengo = Object.keys(NAD).filter(k => p.nad[k] > 0); if (!tengo.includes(p.nadSel)) p.nadSel = tengo[0] || null;
+  if ((pad.e[4] || press.KeyH) && tengo.length > 1) { p.nadSel = tengo[(tengo.indexOf(p.nadSel) + 1) % tengo.length]; snd('click', .4); }
+  if ((pad.e[5] || press.KeyG) && p.nadSel && can && !busy && G.state === 'live') usaNade(p, p.nadSel);
   if (pad.e[2] || press.KeyR) { if (!useKind) startReload(p); }
   const trig = pad.rt > .35 || mfire;
   if (trig && can && !busy && G.state !== 'post') { if (W[p.cur].auto || !P.fire) fire(p); }
@@ -802,15 +923,15 @@ function render() {
   gl.clearColor(FOG[0], FOG[1], FOG[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   // camara: ojos del jugador, o detras de un companero si ha caido, o vuelta por el mapa en el menu
   let scoped = false;
-  if (G.state === 'menu' || !p) { const t = performance.now() / 9000; const r = HD.ok ? 24 : 30; cam.x = Math.sin(t) * r; cam.z = Math.cos(t) * r; cam.y = HD.ok ? 9.5 : 16; cam.yaw = t + Math.PI; cam.pitch = HD.ok ? -.26 : -.5; cam.fov = 1.2; }
+  if (G.state === 'menu' || !p) { const t = performance.now() / 9000; const r = HD.ok ? Math.min(24, Math.min(HX, HZ) * .62) : 30; cam.x = Math.sin(t) * r; cam.z = Math.cos(t) * r; cam.y = HD.ok ? 9.5 : 16; cam.yaw = t + Math.PI; cam.pitch = HD.ok ? -.26 : -.5; cam.fov = 1.2; }
   else if (p.alive) {
     scoped = W[p.cur].scope && P.aim > .8;
-    cam.x = p.x; cam.z = p.z; cam.y = eyeY(p) + Math.sin(p.walk) * .02 * P.moveK; cam.yaw = p.yaw; cam.pitch = p.pitch + G.kick;
+    cam.x = p.x; cam.z = p.z; cam.y = eyeY(p) - p.y + p.camY + Math.sin(p.walk) * .02 * P.moveK; cam.yaw = p.yaw; cam.pitch = p.pitch + G.kick;
     cam.fov = scoped ? .35 : 1.25 - P.aim * .3;
   } else {
     const mates = G.actors.filter(a => a.alive && a.team === p.team), m = mates.length ? mates[G.spec % mates.length] : null;
-    if (m) { cam.yaw = m.yaw; cam.pitch = -.25; cam.x = m.x - Math.sin(m.yaw) * 3; cam.z = m.z - Math.cos(m.yaw) * 3; cam.y = 2.6;
-             const d = rayBoxes(m.x, 2, m.z, -Math.sin(m.yaw), .2, -Math.cos(m.yaw), 3); cam.x = m.x - Math.sin(m.yaw) * (d - .3); cam.z = m.z - Math.cos(m.yaw) * (d - .3); }
+    if (m) { cam.yaw = m.yaw; cam.pitch = -.25; cam.x = m.x - Math.sin(m.yaw) * 3; cam.z = m.z - Math.cos(m.yaw) * 3; cam.y = m.y + 2.6;
+             const d = rayBoxes(m.x, m.y + 2, m.z, -Math.sin(m.yaw), .2, -Math.cos(m.yaw), 3); cam.x = m.x - Math.sin(m.yaw) * (d - .3); cam.z = m.z - Math.cos(m.yaw) * (d - .3); }
     else { cam.x = p.x; cam.z = p.z; cam.y = 7; cam.pitch = -1.2; }
     cam.fov = 1.25;
   }
@@ -862,7 +983,7 @@ function render() {
 
 // ------------------------------------------------------------------ dibujo de alta calidad (WebGL2): mapa, armas y soldados de la version de PC
 const HD = (() => {
-  const H = { ok: false, sc: 1, err: '' };
+  const H = { ok: false, cargando: false, luego: null, sc: 1, err: '' };
   const g = gl; let D, bin, malla = {}, T = {}, PR = {}, fb = {}, hu, GM, mapa = [], est = new Map(), part = [], hoyos = [], vistos = new WeakSet(), tAnt = 0, ms = 16, nms = 0, sombraLista = false;
   const V0 = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
@@ -898,7 +1019,7 @@ void main() {
   } else if (uMode == 0) { al *= .86 + .28 * texture(uNo, vW.xy * .5 + vW.zz * .37).g; }
   else if (uMode == 2) {
     float m = vU.x, k = vU.y; float grano = texture(uNo, vL.zy * 5.).g;
-    al *= m > .5 && m < 1.5 ? .2 : .6; if (k > 1.5) al = al * 1.5 + .006;
+    al *= m > .5 && m < 1.5 ? .15 : m < .5 ? .4 : .55; if (k > 1.5) al = al * 1.5 + .006;
     if (m < .5) { al *= .8 + .4 * grano; gl = .16; br = 22.; } else if (m < 1.5) { al *= .75 + .4 * texture(uNo, vL.zy * vec2(1.5, 9.)).r; gl = .22; br = 30.; f0 = .12; }
     else if (m < 2.5) { al *= .55 + .9 * texture(uNo, vL.yz * vec2(16., 1.6)).r; gl = .22; br = 34.; } else { gl = 1.2; br = 140.; f0 = .3; }
   } else if (uMode == 3) { vec4 t = texture(uT, vU); al *= t.rgb; gl = .05; br = 14.; }
@@ -916,7 +1037,7 @@ void main() {
   vec3 amb = mix(uGnd, uSkyA, N.y * .5 + .5) * ao;
   amb += uSunC * .045 * ao * (1. - techo) * max(dot(G, normalize(vec3(-uSun.x, .25, -uSun.z))), 0.);
   vec3 HV = normalize(V + uSun); float fr = f0 + (1. - f0) * pow(1. - max(dot(N, V), 0.), 5.);
-  vec3 sp = uSunC * s * nl * gl * pow(max(dot(N, HV), 0.), br) * (uMode == 2 ? br * .022 : br * .1) + mix(uGnd, uSkyA * 1.5, smoothstep(-.2, .5, reflect(-V, N).y)) * fr * gl * (uMode == 2 ? .9 : 1.6) * ao;
+  vec3 sp = uSunC * s * nl * gl * pow(max(dot(N, HV), 0.), br) * (uMode == 2 ? br * .022 : br * .1) + mix(uGnd, uSkyA * 1.5, smoothstep(-.2, .5, reflect(-V, N).y)) * fr * gl * (uMode == 2 ? .5 : 1.6) * ao;
   vec3 c = al * (uSunC * nl * s + amb) + sp;
   vec3 lf = uFl.xyz - vW; float l2 = dot(lf, lf); c += al * vec3(1., .72, .36) * uFl.w * (.35 + .65 * max(dot(N, lf / sqrt(l2 + .001)), 0.)) / (.6 + l2);
   float f = 1. - exp(-max(d - 6., 0.) * uFog.a); c = mix(c, uFog.rgb + uSunC * .10 * pow(max(dot(-V, uSun), 0.), 6.), f);
@@ -969,8 +1090,8 @@ void main() { vec3 c = texture(uT, q).rgb + texture(uB, q).rgb * .55; c *= 1.0;
       const jb = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, jb); g.bufferData(g.ARRAY_BUFFER, new Uint8Array(bin, d.j, d.nv * 4), g.STATIC_DRAW); g.vertexAttribIPointer(4, 4, g.UNSIGNED_BYTE, 4, 0); g.enableVertexAttribArray(4);
       const wb = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, wb); g.bufferData(g.ARRAY_BUFFER, new Uint8Array(bin, d.w, d.nv * 4), g.STATIC_DRAW); g.vertexAttribPointer(5, 4, g.UNSIGNED_BYTE, true, 4, 0); g.enableVertexAttribArray(5);
     }
-    g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, ib); g.bufferData(g.ELEMENT_ARRAY_BUFFER, new Uint32Array(bin, d.i, d.ni), g.STATIC_DRAW); g.bindVertexArray(null);
-    return { va, n: d.ni, e: 1 / d.esc, ue: 1 / d.uvs, tex: d.tex };
+    g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, ib); g.bufferData(g.ELEMENT_ARRAY_BUFFER, d.c ? new Uint16Array(bin, d.i, d.ni) : new Uint32Array(bin, d.i, d.ni), g.STATIC_DRAW); g.bindVertexArray(null);
+    return { va, bufs: [vb, ib], ti: d.c ? g.UNSIGNED_SHORT : g.UNSIGNED_INT, n: d.ni, e: 1 / d.esc, ue: 1 / d.uvs, tex: d.tex };
   }
   function textura(img, an) {
     const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, true); g.texImage2D(g.TEXTURE_2D, 0, g.SRGB8_ALPHA8, g.RGBA, g.UNSIGNED_BYTE, img); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false);
@@ -1015,28 +1136,33 @@ void main() { vec3 c = texture(uT, q).rgb + texture(uB, q).rgb * .55; c *= 1.0;
     const d = v => v[0] * cx + v[1] * cy + v[2] * cz;
     return new Float32Array([s[0] / r, u[0] / r, f[0] / z, 0, s[1] / r, u[1] / r, f[1] / z, 0, s[2] / r, u[2] / r, f[2] / z, 0, -d(s) / r, -d(u) / r, -d(f) / z, 1]);
   }
-  H.carga = async avisa => {
+  const baja = async (f, k) => { const r = await fetch('datos/' + f); if (!r.ok) throw new Error('falta ' + f); return r[k](); };
+  let an, M_ = null;                                        // D: armas y soldados; M_: mapa actual
+  H.mapa = async id => {
+    const [j, b] = await Promise.all([baja('mapa_' + id + '.json', 'json'), baja('mapa_' + id + '.bin', 'arrayBuffer')]);
+    const nom = Object.keys(j.mapa).filter(k => k !== 'liso' && k !== 'xs' && !T[k]), im = await Promise.all(nom.map(k => imagen('datos/' + k + (j.png.includes(k) ? '.png' : '.jpg'))));
+    for (const m of mapa) { g.deleteVertexArray(m.va); m.bufs.forEach(q => g.deleteBuffer(q)); if (m.k[0] === 'x' && T[m.k]) { g.deleteTexture(T[m.k]); delete T[m.k]; } }
+    nom.forEach((k, i) => T[k] = textura(im[i], an)); mapa = []; bin = b; for (const k in j.mapa) { const m = hazMalla(j.mapa[k]); m.k = k; mapa.push(m); } mapa.sort((a, b) => (a.k[0] === 'x') - (b.k[0] === 'x')); bin = null;
+    M_ = j; ponMapa(j); if (T.ao) g.deleteTexture(T.ao); T.ao = oclusion();
+    const v = j.env.sun, l = Math.hypot(v[0], v[1], v[2]); sol = [-v[0] / l, v[1] / l, v[2] / l]; L0 = luzMat(0, 2, 0, Math.hypot(HX, HZ) * .98, 120); sombraLista = false; H.limpia();
+  };
+  H.carga = async (avisa, id) => {
     if (!(window.WebGL2RenderingContext && g instanceof WebGL2RenderingContext)) throw new Error('sin WebGL2');
-    const [j, b] = await Promise.all([fetch('datos/datos.json').then(r => { if (!r.ok) throw new Error('datos'); return r.json(); }), fetch('datos/datos.bin').then(r => { if (!r.ok) throw new Error('datos'); return r.arrayBuffer(); })]);
-    D = j; bin = b; avisa('Cargando texturas...');
-    const nom = Object.keys(D.mapa).filter(k => k !== 'liso' && k !== 'xs').concat(['tela_A', 'tela_D', 'ojos_A', 'piel_0', 'piel_1', 'piel_2', 'piel_3']);
-    const im = await Promise.all(nom.map(k => imagen('datos/' + (D.png.includes(k) ? k + '.png' : k + '.jpg')))); avisa('Preparando graficos...');
+    [D, bin] = await Promise.all([baja('comun.json', 'json'), baja('comun.bin', 'arrayBuffer')]); avisa('Cargando texturas...');
+    const nom = ['tela_A', 'tela_D', 'ojos_A', 'piel_0', 'piel_1', 'piel_2', 'piel_3'], im = await Promise.all(nom.map(k => imagen('datos/' + k + '.jpg'))); avisa('Preparando graficos...');
     PR = { m: prog2(V0, F1), s: prog2(V0, FS_), c: prog2(VQ, FC), p: prog2(VP, FP), b: prog2(VQ, FB), t: prog2(VQ, FT) };
-    const an = g.getExtension('EXT_texture_filter_anisotropic'); floatOK = !!g.getExtension('EXT_color_buffer_float') || !!g.getExtension('EXT_color_buffer_half_float'); g.getExtension('OES_texture_float_linear');
+    an = g.getExtension('EXT_texture_filter_anisotropic'); floatOK = !!g.getExtension('EXT_color_buffer_float') || !!g.getExtension('EXT_color_buffer_half_float'); g.getExtension('OES_texture_float_linear');
     nom.forEach((k, i) => T[k] = textura(im[i], an));
     T.blanco = g.createTexture(); g.bindTexture(g.TEXTURE_2D, T.blanco); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, 1, 1, 0, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255])); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.NEAREST);
     T.ruido = ruido();
     hu = g.createTexture(); g.bindTexture(g.TEXTURE_2D, hu); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA32F, D.nh * 3, D.nf, 0, g.RGBA, g.FLOAT, new Float32Array(bin, D.huesos, D.nh * 12 * D.nf)); for (const p of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, p, g.NEAREST);
-    GM = new Float32Array(bin, D.gun, 16 * D.nf);
-    for (const k in D.mapa) { const m = hazMalla(D.mapa[k]); m.k = k; mapa.push(m); } mapa.sort((a, b) => (a.k[0] === 'x') - (b.k[0] === 'x'));
+    GM = new Float32Array(bin, D.gun, 16 * D.nf).slice();
     for (const w in D.armas) { const a = D.armas[w]; malla[w] = hazMalla(a.arma); malla[w + 'A'] = hazMalla(a.brazosA); malla[w + 'D'] = hazMalla(a.brazosD); }
     for (const t in D.sold) malla['s' + t] = D.sold[t].map(hazMalla);
-    ponMapa(D); T.ao = oclusion();
-    const v = D.env.sun, l = Math.hypot(v[0], v[1], v[2]); sol = [-v[0] / l, v[1] / l, v[2] / l];
-    S0 = mapaSombra(4096); S1 = mapaSombra(2048); L0 = luzMat(0, 2, 0, 72, 120);
-    bufP = g.createBuffer(); vaP = g.createVertexArray(); g.bindVertexArray(vaP); g.bindBuffer(g.ARRAY_BUFFER, bufP); g.bufferData(g.ARRAY_BUFFER, 4096 * 40, g.DYNAMIC_DRAW);
+    bin = null; S0 = mapaSombra(4096); S1 = mapaSombra(2048);
+    bufP = g.createBuffer(); vaP = g.createVertexArray(); g.bindVertexArray(vaP); g.bindBuffer(g.ARRAY_BUFFER, bufP); g.bufferData(g.ARRAY_BUFFER, 8192 * 40, g.DYNAMIC_DRAW);
     g.vertexAttribPointer(0, 3, g.FLOAT, false, 40, 0); g.vertexAttribPointer(1, 3, g.FLOAT, false, 40, 12); g.vertexAttribPointer(2, 4, g.FLOAT, false, 40, 24); for (const i of [0, 1, 2]) g.enableVertexAttribArray(i); g.bindVertexArray(null);
-    muestras = Math.min(4, g.getParameter(g.MAX_SAMPLES)); g.bindFramebuffer(g.FRAMEBUFFER, null); bin = null; H.ok = true;
+    muestras = Math.min(4, g.getParameter(g.MAX_SAMPLES)); avisa('Cargando el mapa...'); await H.mapa(id); g.bindFramebuffer(g.FRAMEBUFFER, null); H.ok = true;
   };
   function destinos(w, h) {
     if (fb.w === w && fb.h === h) return; for (const k in fb) { const o = fb[k]; if (o && o.f) { g.deleteFramebuffer(o.f); if (o.t) g.deleteTexture(o.t); if (o.r) o.r.forEach(r => g.deleteRenderbuffer(r)); } }
@@ -1050,11 +1176,11 @@ void main() { vec3 c = texture(uT, q).rgb + texture(uB, q).rgb * .55; c *= 1.0;
       g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); return { t, f, w, h }; };
     fb.a = tex(w, h); fb.b = tex(w >> 2, h >> 2); fb.c = tex(w >> 2, h >> 2);
   }
-  function dib(u, m, modo, M, fr) { g.uniform1f(u.uE, m.e); g.uniform1f(u.uUE, m.ue); g.uniform1i(u.uMode, modo); g.uniformMatrix4fv(u.uM, false, M); g.uniform4f(u.uFr, fr ? fr[0] : 0, fr ? fr[1] : 0, fr ? fr[2] : 0, fr ? 1 : 0); g.bindVertexArray(m.va); g.drawElements(g.TRIANGLES, m.n, g.UNSIGNED_INT, 0); }
+  function dib(u, m, modo, M, fr) { g.uniform1f(u.uE, m.e); g.uniform1f(u.uUE, m.ue); g.uniform1i(u.uMode, modo); g.uniformMatrix4fv(u.uM, false, M); g.uniform4f(u.uFr, fr ? fr[0] : 0, fr ? fr[1] : 0, fr ? fr[2] : 0, fr ? 1 : 0); g.bindVertexArray(m.va); g.drawElements(g.TRIANGLES, m.n, m.ti, 0); }
   function pose(a, dt) {                                   // cuadro de animacion de cada soldado, con mezcla al cambiar
     let s = est.get(a); if (!s) est.set(a, s = { n: '', t: Math.random() * 2, mez: 1, de: 0, x: a.x, z: a.z, v: 0, cara: est.size % 4, fr: [0, 0, 0] });
     const v = dt > 0 ? Math.hypot(a.x - s.x, a.z - s.z) / dt : 0; if (v < 12) s.v += (v - s.v) * Math.min(1, dt * 10); s.x = a.x; s.z = a.z;
-    const pre = a.cur === 'p9' ? 'p' : 'r', n = !a.alive ? 'muere' : (a.prog > .1 && (a.isPlayer ? P.useKind : G.bomb.state !== 'none')) ? 'rodilla' : s.v > .8 ? pre + 'corre' : a.crouch ? pre + 'agacha' : pre + 'quieto';
+    const pre = W[a.cur].tipo === 'pistol' || W[a.cur].melee ? 'p' : 'r', n = !a.alive ? 'muere' : (a.prog > .1 && (a.isPlayer ? P.useKind : G.bomb.state !== 'none')) ? 'rodilla' : s.v > .8 ? pre + 'corre' : a.crouch ? pre + 'agacha' : pre + 'quieto';
     if (n !== s.n) { s.de = s.fr[2] > .5 ? s.fr[1] : s.fr[0]; s.mez = s.n ? 0 : 1; s.n = n; s.t = n === 'muere' ? 0 : s.t; }
     const A = D.anim[n]; s.t += dt * (n.endsWith('corre') ? clamp(s.v / 4.6, .6, 1.35) : 1); s.mez = Math.min(1, s.mez + dt * 7); let q = s.t * A[2];
     if (n === 'muere') { q = Math.min(q, A[1] - 1.001); s.fr = [A[0] + Math.floor(q), A[0] + Math.floor(q) + 1, q % 1]; } else { q %= A[1]; const i = Math.floor(q); s.fr = [A[0] + i, A[0] + (i + 1) % A[1], q - i]; }
@@ -1062,11 +1188,6 @@ void main() { vec3 c = texture(uT, q).rgb + texture(uB, q).rgb * .55; c *= 1.0;
     return s;
   }
   function spr(v, p, X, Y, tipo, c) { for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) v.push(p[0] + X[0] * a + Y[0] * b, p[1] + X[1] * a + Y[1] * b, p[2] + X[2] * a + Y[2] * b, a, b, tipo, c[0], c[1], c[2], c[3]); }
-  function normal(x, y, z) {
-    if (y < .03) return [0, 1, 0]; let m = .06, r = null;
-    for (const b of BOXES) { const dx = Math.abs(x - b[0]) - b[2] / 2, dz = Math.abs(z - b[1]) - b[3] / 2, dy = y - b[4]; if (dx > .05 || dz > .05 || dy > .05 || y < (b[6] || 0) - .05) continue;
-      for (const [d, n] of [[dx, [Math.sign(x - b[0]), 0, 0]], [dz, [0, 0, Math.sign(z - b[1])]], [dy, [0, 1, 0]]]) if (Math.abs(d) < m) { m = Math.abs(d); r = n; } } return r;
-  }
   H.limpia = () => { part = []; hoyos = []; est.clear(); };
   H.dibuja = (o) => {
     const { p, scoped, s, u, f, e, view, proj } = o, ah = performance.now(), dr = ah - tAnt; tAnt = ah; const dt = G.paused ? 0 : Math.min(.05, dr / 1000);
@@ -1076,17 +1197,19 @@ void main() { vec3 c = texture(uT, q).rgb + texture(uB, q).rgb * .55; c *= 1.0;
     let luz = [0, 0, 0, 0];
     for (const x of G.fx) if (!vistos.has(x)) {
       vistos.add(x); const P0 = [x.x0, x.y0, x.z0];
-      if (x.k === 'sp') { const n = normal(...P0); if (n) { hoyos.push({ p: [P0[0] + n[0] * .012, P0[1] + n[1] * .012, P0[2] + n[2] * .012], n, r: rnd(.03, .045) }); if (hoyos.length > 90) hoyos.shift(); }
+      if (x.k === 'sp') { const n = normalEn(...P0); if (n) { hoyos.push({ p: [P0[0] + n[0] * .012, P0[1] + n[1] * .012, P0[2] + n[2] * .012], n, r: rnd(.03, .045) }); if (hoyos.length > 90) hoyos.shift(); }
         const q = n || [0, 1, 0]; for (let i = 0; i < 4; i++) part.push({ p: P0.slice(), v: [q[0] * rnd(.3, 1.4) + rnd(-.4, .4), q[1] * rnd(.3, 1.4) + rnd(0, .6), q[2] * rnd(.3, 1.4) + rnd(-.4, .4)], r: rnd(.05, .11), cr: .55, t: 0, T: rnd(.45, .9), c: [.42, .36, .27], a: .5, k: 0 });
         for (let i = 0; i < 3; i++) part.push({ p: P0.slice(), v: [q[0] * 3 + rnd(-2, 2), q[1] * 3 + rnd(-1, 3), q[2] * 3 + rnd(-2, 2)], r: .02, cr: 0, t: 0, T: rnd(.1, .25), c: [9, 5, 1.6], a: 1, k: 1, gr: 9 }); }
       else if (x.k === 'bl') for (let i = 0; i < 7; i++) part.push({ p: P0.slice(), v: [rnd(-1, 1), rnd(-.4, 1.2), rnd(-1, 1)], r: rnd(.03, .08), cr: .35, t: 0, T: rnd(.25, .5), c: [.16, .008, .006], a: .8, k: 0, gr: 3 });
+      else if (x.k === 'boom' && x.chica) { for (let i = 0; i < 14; i++) part.push({ p: P0.slice(), v: [rnd(-6, 6), rnd(0, 6), rnd(-6, 6)], r: rnd(.4, .9), cr: 2, t: 0, T: rnd(.25, .5), c: [9, 3.4, .7], a: 1, k: 1, fr: 4 }); for (let i = 0; i < 16; i++) part.push({ p: P0.slice(), v: [rnd(-3, 3), rnd(.5, 4), rnd(-3, 3)], r: rnd(.5, 1.1), cr: 1.1, t: 0, T: rnd(1, 2.2), c: [.08, .07, .06], a: .7, k: 0, fr: 2 }); }
       else if (x.k === 'boom') { for (let i = 0; i < 26; i++) part.push({ p: P0.slice(), v: [rnd(-9, 9), rnd(0, 9), rnd(-9, 9)], r: rnd(.7, 1.6), cr: 3, t: 0, T: rnd(.35, .8), c: [9, 3.4, .7], a: 1, k: 1, fr: 3 }); for (let i = 0; i < 26; i++) part.push({ p: P0.slice(), v: [rnd(-5, 5), rnd(1, 7), rnd(-5, 5)], r: rnd(1, 2), cr: 1.6, t: 0, T: rnd(1.6, 3.4), c: [.07, .06, .055], a: .75, k: 0, fr: 1.6 }); }
     }
     for (const q of part) { q.t += dt; q.r += q.cr * dt; if (q.gr) q.v[1] -= q.gr * dt; const k = Math.exp(-(q.fr || 2) * dt); for (let i = 0; i < 3; i++) { q.p[i] += q.v[i] * dt; q.v[i] *= k; } } part = part.filter(q => q.t < q.T);
     // soldados
     const L = [], bocas = []; if (enJuego) for (const a of G.actors) { const q = pose(a, dt), B = mTRS(a.x, a.y, a.z, a.yaw, 0, 1, 1, 1); q.B = B; const k = q.fr[2] > .5 ? q.fr[1] : q.fr[0]; q.gm = mMul(B, GM.subarray(k * 16, k * 16 + 16)); q.a = a; q.yo = a === p && a.alive; L.push(q);
       if (a.shootT > 0 && a.alive && !q.yo) { const z = D.armas[a.cur].mz + .06, m = q.gm, b = [m[12] + m[8] * z + m[4] * .03, m[13] + m[9] * z + m[5] * .03, m[14] + m[10] * z + m[6] * .03]; bocas.push([b, .2]); luz = [b[0], b[1], b[2], 5]; } }
-    if (G.flash > 0 && enJuego) luz = [e[0] + f[0] * .9 - s[0] * -.1, e[1] + f[1] * .9 - .05, e[2] + f[2] * .9, 7]; for (const x of G.fx) if (x.k === 'boom') luz = [x.x0, 2, x.z0, 260 * x.t];
+    if (G.flash > 0 && enJuego) luz = [e[0] + f[0] * .9 - s[0] * -.1, e[1] + f[1] * .9 - .05, e[2] + f[2] * .9, 7]; for (const x of G.fx) if (x.k === 'boom') luz = [x.x0, x.y0 + 1, x.z0, 260 * x.t]; else if (x.k === 'luz') luz = [x.x0, x.y0 + .5, x.z0, 700 * x.t];
+    if (enJuego) for (const q of G.fuegos || []) { if (!luz[3]) luz = [q.x, q.y + 1, q.z, 14 + 3 * Math.sin(ah / 60)]; if (dt) for (let i = 0; i < 2; i++) { const a = rnd(0, 6.3), r = Math.sqrt(Math.random()) * 2.4; part.push({ p: [q.x + Math.cos(a) * r, q.y + .1, q.z + Math.sin(a) * r], v: [0, rnd(1, 2.4), 0], r: rnd(.25, .5), cr: -.3, t: 0, T: rnd(.35, .7), c: [6, 2.1, .35], a: .8, k: 1, fr: .5 }); if (Math.random() < .2) part.push({ p: [q.x + Math.cos(a) * r, q.y + 1, q.z + Math.sin(a) * r], v: [0, rnd(1, 2), 0], r: .4, cr: .7, t: 0, T: 1.6, c: [.05, .045, .04], a: .4, k: 0, fr: .3 }); } }
     g.vertexAttribI4ui(4, 0, 0, 0, 0); g.enable(g.DEPTH_TEST); g.disable(g.CULL_FACE); g.disable(g.BLEND); g.depthMask(true); g.depthFunc(g.LEQUAL);
     pon(1, g.TEXTURE_2D, T.ruido); pon(2, g.TEXTURE_2D, T.ao); pon(5, g.TEXTURE_2D, hu); pon(3, g.TEXTURE_2D, null); pon(4, g.TEXTURE_2D, null);
     // sombras: la del mapa se calcula una sola vez
@@ -1098,12 +1221,13 @@ void main() { vec3 c = texture(uT, q).rgb + texture(uB, q).rgb * .55; c *= 1.0;
     g.disable(g.POLYGON_OFFSET_FILL);
     // escena
     g.bindFramebuffer(g.FRAMEBUFFER, fb.ms.f); g.viewport(0, 0, w, h); g.clear(g.DEPTH_BUFFER_BIT); pon(3, g.TEXTURE_2D, S0.t); pon(4, g.TEXTURE_2D, S1.t);
-    const E = D.env, sc = 3.1, lin = c => c * c * (c * .3 + .7), SC = [E.sun_col[0] * sc, E.sun_col[1] * sc * .93, E.sun_col[2] * sc * .84], fog = [lin(E.fog[0]) * .95, lin(E.fog[1]) * .95, lin(E.fog[2]) * .98];
+    const E = M_.env, sc = 3.1, lin = c => c * c * (c * .3 + .7), SC = [E.sun_col[0] * sc, E.sun_col[1] * sc * .93, E.sun_col[2] * sc * .84], fog = [lin(E.fog[0]) * .95, lin(E.fog[1]) * .95, lin(E.fog[2]) * .98];
     const VPm = mMul(proj, view); U = usa(PR.m); g.uniformMatrix4fv(U.uVP, false, VPm); g.uniformMatrix4fv(U.uL0, false, L0); g.uniformMatrix4fv(U.uL1, false, L1); g.uniform3f(U.uEye, e[0], e[1], e[2]); g.uniform3f(U.uSun, ...sol); g.uniform3f(U.uSunC, ...SC);
     g.uniform3f(U.uSkyA, E.sky[0] * .82, E.sky[1] * .86, E.sky[2] * .95); g.uniform3f(U.uGnd, E.gnd[0] * .62, E.gnd[1] * .58, E.gnd[2] * .52); g.uniform4f(U.uFog, fog[0], fog[1], fog[2], E.fog[3] * .9); g.uniform4f(U.uFl, ...luz); g.uniform4f(U.uMap, -HX, -HZ, HX * 2, HZ * 2);
     for (const q of L) if (!q.yo) { for (const m of malla['s' + q.a.team]) { const t = m.tex === 'piel' ? T['piel_' + q.cara] : m.tex === 'tela' ? T['tela_' + q.a.team] : m.tex === 'ojos' ? T.ojos_A : T.blanco; pon(0, g.TEXTURE_2D, t); dib(U, m, 3, q.B, q.fr); } if (q.n !== 'rodilla') dib(U, malla[q.a.cur], 2, q.gm); }
+    if (enJuego) { pon(0, g.TEXTURE_2D, T.blanco); for (const n of G.nades || []) dib(U, malla[n.k], 2, mTRS(n.x, n.y, n.z, n.giro, n.giro * 1.3, 1.25, 1.25, 1.25)); for (const n of G.minas || []) dib(U, malla.mina, 2, mTRS(n.x, n.y + .03, n.z, 0, 0, 2.2, 1.1, 2.2)); }
     if (enJuego) { const b = G.bomb; if (b.state === 'planted' || b.state === 'dropped') { bomba(U, b); } }
-    for (const m of mapa) { const x = m.k[0] === 'x'; g.uniform1f(U.uB1, { wood: .009, brick: .03, plaster: .022, pavers: .035 }[m.k] || 0); if (x) { g.enable(g.POLYGON_OFFSET_FILL); g.polygonOffset(-1, -2); g.enable(g.BLEND); g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA); g.depthMask(false); } pon(0, g.TEXTURE_2D, T[m.k] || T.blanco); dib(U, m, m.k === 'liso' ? 0 : 1, IDENT); if (x) { g.disable(g.POLYGON_OFFSET_FILL); g.disable(g.BLEND); g.depthMask(true); } }
+    for (const m of mapa) { const x = m.k[0] === 'x'; g.uniform1f(U.uB1, { wood: .009, planks: .009, asphalt: .006, concrete: .008, snow: .012, sand: .008, sandstone: .012, gravel: .012, stone: .03, metal: .006, brick: .03, plaster: .022, pavers: .035 }[m.k] || 0); if (x) { g.enable(g.POLYGON_OFFSET_FILL); g.polygonOffset(-1, -2); g.enable(g.BLEND); g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA); g.depthMask(false); } pon(0, g.TEXTURE_2D, T[m.k] || T.blanco); dib(U, m, m.k === 'liso' ? 0 : 1, IDENT); if (x) { g.disable(g.POLYGON_OFFSET_FILL); g.disable(g.BLEND); g.depthMask(true); } }
     // cielo
     const tf = 1 / proj[5], ta = 1 / proj[0]; let C = usa(PR.c); g.bindVertexArray(null); g.uniform3f(C.uX, s[0] * ta, s[1] * ta, s[2] * ta); g.uniform3f(C.uY, u[0] * tf, u[1] * tf, u[2] * tf); g.uniform3f(C.uZ, ...f); g.uniform3f(C.uSun, ...sol); g.uniform3f(C.uSunC, ...SC); g.uniform4f(C.uFog, ...fog, 0); g.uniform1f(C.uTi, ah / 1000); g.drawArrays(g.TRIANGLES, 0, 3);
     // particulas y trazadoras
@@ -1111,20 +1235,22 @@ void main() { vec3 c = texture(uT, q).rgb + texture(uB, q).rgb * .55; c *= 1.0;
       for (const q of hoyos) { const X = q.n[1] ? [1, 0, 0] : [q.n[2], 0, -q.n[0]], Y = q.n[1] ? [0, 0, 1] : [0, 1, 0]; spr(v, q.p, X.map(c => c * q.r), Y.map(c => c * q.r), 3, [.012, .011, .01, .92]); }
       part.sort((a, b) => a.k - b.k || Math.hypot(b.p[0] - e[0], b.p[2] - e[2]) - Math.hypot(a.p[0] - e[0], a.p[2] - e[2]));
       for (const q of part) { const k = 1 - q.t / q.T; spr(v, q.p, s.map(c => c * q.r), u.map(c => c * q.r), q.k, [...q.c, q.a * (q.k ? k : Math.min(1, k * 1.6) * Math.min(1, q.t * 14))]); }
+      for (const q of humos) for (let i = 0; i < 26; i++) { const a = i * 2.4 + ah / 9000, r = q.r * .72 * Math.sqrt((i + .5) / 26), y = q.y + .5 + ((i * 7) % 13) / 13 * q.r * .85; spr(v, [q.x + Math.cos(a) * r, y, q.z + Math.sin(a) * r], s.map(c => c * q.r * .52), u.map(c => c * q.r * .52), 0, [.42 + (i % 5) * .015, .43 + (i % 5) * .015, .45 + (i % 5) * .015, Math.min(1, q.t * .6)]); }
+      for (const m of G.minas || []) if (m.t > 0 || (ah / 700) % 1 < .12) spr(v, [m.x, m.y + .12, m.z], s.map(c => c * .07), u.map(c => c * .07), 1, [8, .5, .3, 1]);
       for (const x of G.fx) if (x.k === 'tr') { const a = [x.x0, x.y0, x.z0], d = [x.x1 - x.x0, x.y1 - x.y0, x.z1 - x.z0], c = [(x.x0 + x.x1) / 2, (x.y0 + x.y1) / 2, (x.z0 + x.z1) / 2], l = Math.hypot(...d) || 1, z = [c[0] - e[0], c[1] - e[1], c[2] - e[2]];
         let n = [d[1] * z[2] - d[2] * z[1], d[2] * z[0] - d[0] * z[2], d[0] * z[1] - d[1] * z[0]]; const nl = Math.hypot(...n) || 1; n = n.map(q => q / nl * .016); spr(v, c, d.map(q => q / 2), n, 2, [5, 3.2, 1.3, .8]); }
       for (const [b, r] of bocas) spr(v, b, s.map(c => c * r), u.map(c => c * r), 1, [14, 8, 3, 1]);
-      if (G.bomb.state === 'planted' && (G.time * (G.bomb.timer < 10 ? 6 : 2.5)) % 1 < .3) spr(v, [G.bomb.x, .3, G.bomb.z], s.map(c => c * .16), u.map(c => c * .16), 1, [10, .6, .3, 1]);
+      if (G.bomb.state === 'planted' && (G.time * (G.bomb.timer < 10 ? 6 : 2.5)) % 1 < .3) spr(v, [G.bomb.x, (G.bomb.y || 0) + .3, G.bomb.z], s.map(c => c * .16), u.map(c => c * .16), 1, [10, .6, .3, 1]);
     }
-    const sprites = (v, M) => { if (!v.length) return; if (v.length > 40960) v.length = 40920; const Q = usa(PR.p); g.uniformMatrix4fv(Q.uVP, false, M); g.bindVertexArray(vaP); g.bindBuffer(g.ARRAY_BUFFER, bufP); g.bufferSubData(g.ARRAY_BUFFER, 0, new Float32Array(v)); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.depthMask(false); g.drawArrays(g.TRIANGLES, 0, v.length / 10); g.depthMask(true); g.disable(g.BLEND); };
+    const sprites = (v, M) => { if (!v.length) return; if (v.length > 81900) v.length = 81900; const Q = usa(PR.p); g.uniformMatrix4fv(Q.uVP, false, M); g.bindVertexArray(vaP); g.bindBuffer(g.ARRAY_BUFFER, bufP); g.bufferSubData(g.ARRAY_BUFFER, 0, new Float32Array(v)); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.depthMask(false); g.drawArrays(g.TRIANGLES, 0, v.length / 10); g.depthMask(true); g.disable(g.BLEND); };
     sprites(v, VPm);
     // arma en primera persona, con su propia lente como en la PC
     if (enJuego && p.alive && !scoped) {
-      g.clear(g.DEPTH_BUFFER_BIT); const A = D.armas[p.cur], rl = p.reload > 0 ? Math.sin(Math.min(1, (W[p.cur].rel - p.reload) / W[p.cur].rel) * Math.PI) : 0, ai = P.aim * (1 - rl), pr = mPersp(2 * Math.atan(Math.tan(Math.PI / 6) / 1.7778), w / h, .02, 30), VM = mMul(pr, view);
+      g.clear(g.DEPTH_BUFFER_BIT); const A = D.armas[p.cur], mel = W[p.cur].melee, gol = Math.sin((G.tajo || 0) / .3 * Math.PI), rl = p.reload > 0 ? Math.sin(Math.min(1, (W[p.cur].rel - p.reload) / W[p.cur].rel) * Math.PI) : p.tiro > 0 ? Math.sin(Math.min(1, p.tiro / .45) * Math.PI) : 0, ai = mel ? 0 : P.aim * (1 - rl), pr = mPersp(2 * Math.atan(Math.tan(Math.PI / 6) / 1.7778), w / h, .02, 30), VM = mMul(pr, view);
       const cam3 = new Float32Array([-s[0], -s[1], -s[2], 0, u[0], u[1], u[2], 0, f[0], f[1], f[2], 0, e[0], e[1], e[2], 1]), bz = Math.sin(p.walk) * .004 * P.moveK, by = Math.abs(Math.cos(p.walk)) * .005 * P.moveK + Math.sin(ah / 900) * .0012;
-      const M = mMul(cam3, mTRS(A.vm[0] * (1 - ai) + bz * (1 - ai), (A.vm[1] - by) * (1 - ai) - (A.alto + .004) * ai - rl * .09, A.vm[2] - ai * .06 - G.kick * .9, rl * .25, rl * .5 - G.kick * .9, 1, 1, 1));
+      const M = mMul(cam3, mTRS(A.vm[0] * (1 - ai) + bz * (1 - ai), (A.vm[1] - by) * (1 - ai) - (A.alto + .004) * ai - rl * .09, A.vm[2] - ai * .06 - G.kick * .9 + (mel ? gol * .16 : 0), rl * .25, rl * .5 - G.kick * .9 + (mel ? gol * .35 : 0), 1, 1, 1));
       U = usa(PR.m); g.uniformMatrix4fv(U.uVP, false, VM); pon(0, g.TEXTURE_2D, T.blanco); dib(U, malla[p.cur], 2, M); dib(U, malla[p.cur + p.team], 0, M);
-      if (G.flash > 0) { const z = A.mz + .05, b = [M[12] + M[8] * z + M[4] * .03, M[13] + M[9] * z + M[5] * .03, M[14] + M[10] * z + M[6] * .03], r = .055 + Math.random() * .03, q = Math.random() * 6, X = s.map((c, i) => (c * Math.cos(q) + u[i] * Math.sin(q)) * r), Y = s.map((c, i) => (-c * Math.sin(q) + u[i] * Math.cos(q)) * r), z2 = []; spr(z2, b, X, Y, 1, [14, 8, 3, 1]); sprites(z2, VM); }
+      if (G.flash > 0 && !mel) { const z = A.mz + .05, b = [M[12] + M[8] * z + M[4] * .03, M[13] + M[9] * z + M[5] * .03, M[14] + M[10] * z + M[6] * .03], r = .055 + Math.random() * .03, q = Math.random() * 6, X = s.map((c, i) => (c * Math.cos(q) + u[i] * Math.sin(q)) * r), Y = s.map((c, i) => (-c * Math.sin(q) + u[i] * Math.cos(q)) * r), z2 = []; spr(z2, b, X, Y, 1, [14, 8, 3, 1]); sprites(z2, VM); }
     }
     // resplandor y color final
     g.bindVertexArray(null); g.bindFramebuffer(g.READ_FRAMEBUFFER, fb.ms.f); g.bindFramebuffer(g.DRAW_FRAMEBUFFER, fb.a.f); g.blitFramebuffer(0, 0, w, h, 0, 0, w, h, g.COLOR_BUFFER_BIT, g.NEAREST);
@@ -1136,7 +1262,7 @@ void main() { vec3 c = texture(uT, q).rgb + texture(uB, q).rgb * .55; c *= 1.0;
     if (!cubo) { const v = [], n = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]; for (const a of n) { const t = a[0] ? [0, 1, 0] : [1, 0, 0], r = [a[1] * t[2] - a[2] * t[1], a[2] * t[0] - a[0] * t[2], a[0] * t[1] - a[1] * t[0]]; for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) v.push(...[0, 1, 2].map(k => (a[k] + t[k] * i + r[k] * j) / 2), ...a); }
       cubo = g.createVertexArray(); g.bindVertexArray(cubo); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array(v), g.STATIC_DRAW); g.vertexAttribPointer(0, 3, g.FLOAT, false, 24, 0); g.vertexAttribPointer(1, 3, g.FLOAT, false, 24, 12); g.enableVertexAttribArray(0); g.enableVertexAttribArray(1); }
     g.bindVertexArray(cubo); g.uniform1f(U.uE, 1); g.uniform1f(U.uUE, 1); g.uniform1i(U.uMode, 0); g.uniform4f(U.uFr, 0, 0, 0, 0);
-    for (const [x, y, z, a, h, c, r] of [[0, .09, 0, .36, .18, .26, [.23, .24, .18]], [-.1, .2, 0, .07, .07, .24, [.62, .16, .1]], [-.02, .2, 0, .07, .07, .24, [.62, .16, .1]], [.06, .2, 0, .07, .07, .24, [.62, .16, .1]], [.13, .2, 0, .06, .05, .14, [.05, .05, .06]]]) { g.vertexAttrib4f(3, ...r, 1); g.uniformMatrix4fv(U.uM, false, mTRS(b.x + x, y, b.z + z, 0, 0, a, h, c)); g.drawArrays(g.TRIANGLES, 0, 36); }
+    for (const [x, y, z, a, h, c, r] of [[0, .09, 0, .36, .18, .26, [.23, .24, .18]], [-.1, .2, 0, .07, .07, .24, [.62, .16, .1]], [-.02, .2, 0, .07, .07, .24, [.62, .16, .1]], [.06, .2, 0, .07, .07, .24, [.62, .16, .1]], [.13, .2, 0, .06, .05, .14, [.05, .05, .06]]]) { g.vertexAttrib4f(3, ...r, 1); g.uniformMatrix4fv(U.uM, false, mTRS(b.x + x, y + (b.y || 0), b.z + z, 0, 0, a, h, c)); g.drawArrays(g.TRIANGLES, 0, 36); }
   }
   H.info = () => ({ ok: H.ok, sc: H.sc, ms: +ms.toFixed(1), muestras, floatOK, hoyos: hoyos.length, part: part.length, err: g.getError() });
   return H;
@@ -1149,7 +1275,7 @@ function hud(dt) {
   const p = G.player, show = G.state !== 'menu' && p;
   $('hud').style.display = show ? 'block' : 'none';
   if (!show) return;
-  $('hurt').style.opacity = G.hurt * .7; $('hitm').style.opacity = G.hitm;
+  $('hurt').style.opacity = G.hurt * .7; $('ciego').style.opacity = Math.min(1, (G.ciego || 0) * .9); $('hitm').style.opacity = G.hitm;
   const scoped = p.alive && W[p.cur].scope && P.aim > .8;
   $('scope').style.display = scoped ? 'block' : 'none';
   const sp = p.alive ? (1.2 + (W[p.cur].spread * 60 + P.moveK * 1.5) * (1 - P.aim * .5)) : 0, cb = $('cross').children, L = 1.3;
@@ -1163,6 +1289,7 @@ function hud(dt) {
   let sub = 'Ronda ' + G.round + '  -  gana quien llegue a ' + WIN_ROUNDS;
   if (b.state === 'planted') sub = 'BOMBA PLANTADA EN ' + b.site;
   else if (G.state === 'freeze') sub = 'Preparate: ' + Math.ceil(G.phase) + '   -   Cruceta arriba (o B en teclado): tienda';
+  else if (puedeComprar(p) && p.alive) sub = 'Aun puedes comprar: cruceta arriba';
   else if (b.carrier === p) sub = 'LLEVAS LA BOMBA: plantala en A o B (manten X)';
   else if (me === 'A' && b.state === 'dropped') sub = 'La bomba esta en el suelo: recogela';
   $('sub').textContent = sub;
@@ -1172,6 +1299,7 @@ function hud(dt) {
   const am = p.ammo[p.cur];
   $('ammo').textContent = p.alive && am ? am.mag + ' / ' + am.res : '';
   $('wname').textContent = p.alive ? W[p.cur].n + (p.reload > 0 ? '  (recargando)' : '') : 'Observando a tu equipo (A: cambiar)';
+  $('nad').textContent = p.alive && p.nadSel ? NAD[p.nadSel].n + ' x' + p.nad[p.nadSel] + '  (RB' + (Object.keys(NAD).filter(k => p.nad[k] > 0).length > 1 ? ', LB cambia' : '') + ')' : '';
   $('feed').innerHTML = ''; for (const f of G.feed) { const d = document.createElement('div'); d.textContent = f[0]; $('feed').appendChild(d); }
   $('center').textContent = G.centerT > 0 ? G.center : '';
   let hint = '', pr = 0;
@@ -1180,7 +1308,7 @@ function hud(dt) {
   // minimapa (norte arriba, con la x invertida para que coincida con lo que ves)
   const S = 330, S2 = 224, k = Math.min(S / (HX * 2 + 2), S2 / (HZ * 2 + 2)), X = x => S / 2 - x * k, Z = z => S2 / 2 - z * k;
   mini.clearRect(0, 0, S, S2); mini.fillStyle = '#8d8a82';
-  for (const q of BOXES) mini.fillRect(X(q[0] + q[2] / 2), Z(q[1] + q[3] / 2), q[2] * k, q[3] * k);
+  for (const q of BOXES) if ((q[6] || 0) < 1.9 && q[4] > .7) mini.fillRect(X(q[0] + q[2] / 2), Z(q[1] + q[3] / 2), q[2] * k, q[3] * k);
   mini.font = 'bold 18px sans-serif'; mini.fillStyle = '#ffd34d';
   for (const s in SITES) mini.fillText(s, X(SITES[s][0]) - 5, Z(SITES[s][1]) + 5);
   for (const a of G.actors) {
@@ -1205,7 +1333,7 @@ function frame(now) {
   for (const k in press) delete press[k];
   if (G.state !== 'menu' && !G.paused && !(curMenu && curMenu.id === 'm_over')) {
     G.time += dt;
-    G.kick *= Math.pow(.0005, dt); G.flash -= dt; G.hurt = Math.max(0, G.hurt - dt * 1.6); G.hitm = Math.max(0, G.hitm - dt * 4); G.centerT -= dt;
+    G.kick *= Math.pow(.0005, dt); G.flash -= dt; G.tajo = Math.max(0, (G.tajo || 0) - dt); G.ciego = Math.max(0, (G.ciego || 0) - dt); G.hurt = Math.max(0, G.hurt - dt * 1.6); G.hitm = Math.max(0, G.hitm - dt * 4); G.centerT -= dt;
     for (const f of G.feed) f[1] -= dt; G.feed = G.feed.filter(f => f[1] > 0);
     for (const x of G.fx) x.t -= dt; G.fx = G.fx.filter(x => x.t > 0);
     for (const a of G.actors) if (!a.alive) a.dead_t += dt;
@@ -1217,8 +1345,8 @@ function frame(now) {
       const b = G.bomb;
       if (b.state === 'planted') { b.timer -= dt; beepT -= dt; if (beepT <= 0) { beepT = b.timer < 10 ? .3 : 1; snd('beep', clamp(1 - Math.hypot(b.x - cam.x, b.z - cam.z) / 45, .05, 1)); } }
       else G.t -= dt;
-      for (const a of G.actors) if (a.alive && !a.isPlayer) botTick(a, dt);
-      checkEnd();
+      for (const a of G.actors) if (a.alive && !a.isPlayer) { botTick(a, dt); const h = suelo(a.x, a.z, a.y) - a.y; a.y += clamp(h, -8 * dt, 5 * dt); }
+      tickNades(dt); checkEnd();
     } else if (G.state === 'post') {
       G.phase -= dt;
       for (const a of G.actors) if (a.alive && !a.isPlayer) tickReload(a, dt);
@@ -1236,7 +1364,7 @@ function frame(now) {
 }
 async function boot() {
   const av = document.createElement('div'); av.style.cssText = 'position:fixed;left:0;right:0;top:46%;text-align:center;font-size:3.4vh;color:#f2efe8'; av.textContent = 'Cargando el mapa y los soldados...'; document.body.appendChild(av);
-  hazRejilla(); try { await HD.carga(x => { av.textContent = x; }); } catch (e) { HD.ok = false; HD.err = String(e && e.message || e); console.warn('Graficos sencillos: ' + HD.err); }
+  hazRejilla(); try { await HD.carga(x => { av.textContent = x; }, (MAPAS.find(m => m[0] === SET.mapa) || MAPAS[1])[0]); SET.mapa = MAPA; } catch (e) { HD.ok = false; HD.err = String(e && e.message || e); console.warn('Graficos sencillos: ' + HD.err); }
   av.remove(); if (gl) { gl.bindVertexArray && gl.bindVertexArray(null); gl.activeTexture(gl.TEXTURE0); }
   try { if (!gl) throw new Error('sin WebGL'); initGL(); }
   catch (e) { glOK = false; document.body.insertAdjacentHTML('beforeend', '<div class="menu" style="display:flex"><h2>No se puede dibujar</h2><p>Este navegador no ofrece WebGL: ' + String(e.message).slice(0, 200) + '</p></div>'); return; }
@@ -1244,7 +1372,7 @@ async function boot() {
 }
 // para pruebas: estado resumido
 window.ftDebug = () => ({ state: G.state, round: G.round, score: G.score, bomb: G.bomb.state, alive: G.actors.map(a => a.name + ':' + a.team + ':' + (a.alive ? Math.round(a.hp) : 'x')), fps: 0 });
-window.ftHD = HD; window.ftCam = cam; window.ftMapa = () => ({ BOXES, SITES, SPAWN, HX, HZ, blocked, GW, GH, findPath }); window.ftG = G; window.ftP = P; window.ftAct = act;
+window.ftHD = HD; window.ftCam = cam; window.ftMapa = () => ({ BOXES, SITES, SPAWN, HX, HZ, alt, GW, GH, NV, MAPA, W, NAD, VIAS, findPath, freeNear, suelo, humos, nodo, SET }); window.ftG = G; window.ftP = P; window.ftAct = act;
 if (window.claude && window.claude.hot) { try { window.claude.hot.snapshot(() => ({ set: SET })); } catch (e) {} }
 if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(d => { try { if (d && d.set) Object.assign(SET, d.set); } catch (e) {} boot(); });
 else boot();
