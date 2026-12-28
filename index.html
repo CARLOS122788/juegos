@@ -81,7 +81,7 @@ function jugar() {
   if (!j.en) { avisa('Este juego tiene su propia página: ábrela con el botón blanco (ratón, toque o Tab y Enter).'); return; }
   try { localStorage.setItem('portal-ultimo', j.id); } catch (e) {}
   try { const r = document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {}
-  marco.src = j.en + (j.en.includes('?') ? '&' : '?') + 'v=1798491262'; marco.style.display = $('salir').style.display = 'block'; $('portal').style.visibility = 'hidden'; jugando = true;
+  marco.src = j.en + (j.en.includes('?') ? '&' : '?') + 'v=1798491900'; marco.style.display = $('salir').style.display = 'block'; $('portal').style.visibility = 'hidden'; jugando = true;
   avisa('Abriendo ' + j.n + '. Mantén el botón Vista para salir al navegador.');
 }
 function volver() { if (!jugando) return; jugando = false; marco.src = 'about:blank'; marco.style.display = $('salir').style.display = 'none'; $('portal').style.visibility = ''; window.focus(); elige(cual); }
@@ -97,15 +97,18 @@ addEventListener('keydown', e => {
   else if (e.key === 'Enter' && !e.target.closest('a,button')) jugar(); else return;
   if (e.key !== 'Enter') e.preventDefault();
 });
-let MANDOS = {}; const leeMandos = () => { try { MANDOS = JSON.parse(localStorage.getItem('ft_mandos') || '{}') || {}; } catch (e) {} }; leeMandos(); setInterval(leeMandos, 2000);
+try { if (localStorage.getItem('ft_mandos_v') !== '2') { localStorage.removeItem('ft_mandos'); localStorage.setItem('ft_mandos_v', '2'); } } catch (e) {}      // una sola vez: borra botones cambiados por accidente
+let fab = 0; let MANDOS = {}; const leeMandos = () => { try { MANDOS = JSON.parse(localStorage.getItem('ft_mandos') || '{}') || {}; } catch (e) {} }; leeMandos(); setInterval(leeMandos, 2000);
 let antes = {}, vista = 0, suelta = 0;
 (function mira(t) {
   requestAnimationFrame(mira);
   let l = []; try { l = [...navigator.getGamepads()].filter(g => g && g.connected); } catch (e) {}
   // los mandos que no son de Xbox usan los botones que se configuraron en Frente Tactico
-  const v = i => l.some(g => { const f = MANDOS[g.id] && MANDOS[g.id].b[i]; if (!f) return !MANDOS[g.id] && g.buttons[i] && g.buttons[i].pressed; if (f.b !== undefined) return g.buttons[f.b] && g.buttons[f.b].pressed; const e = g.axes[f.a]; return f.h !== undefined ? Math.abs(e - f.h) < .3 : (e - f.r) / (f.t - f.r) > .5; });
+  const v = i => l.some(g => { const f = g.mapping !== 'standard' && MANDOS[g.id] && MANDOS[g.id].b[i]; if (!f) return g.buttons[i] && g.buttons[i].pressed; if (f.b !== undefined) return g.buttons[f.b] && g.buttons[f.b].pressed; const e = g.axes[f.a]; return f.h !== undefined ? Math.abs(e - f.h) < .3 : (e - f.r) / (f.t - f.r) > .5; });
   const x = l.reduce((m, g) => Math.abs(g.axes[0]) > Math.abs(m) && Math.abs(g.axes[0]) <= 1 ? g.axes[0] : m, 0);
   if (jugando) { $('salir').style.display = l.length ? 'none' : 'block'; if (v(8)) { if (!vista) vista = t; if (t - vista > 900) { vista = 0; navegador(); } } else vista = 0; antes = {}; return; }
+  const dos = l.filter(g => g.mapping === 'standard' && g.buttons[10] && g.buttons[11] && g.buttons[10].pressed && g.buttons[11].pressed);      // los dos sticks 3 segundos: botones de fabrica
+  if (!dos.length) fab = 0; else if (!fab) fab = t || 1; else if (fab > 0 && t - fab > 3000) { fab = -1; for (const g of dos) delete MANDOS[g.id]; try { localStorage.setItem('ft_mandos', JSON.stringify(MANDOS)); } catch (e) {} avisa('Botones de fábrica restaurados.'); }
   if (l.length) $('mando').textContent = l[0].mapping === 'standard' ? 'Mando conectado' : 'Mando conectado (botones sin identificar)';
   const h = { d: v(15) || x > .6, i: v(14) || x < -.6, a: v(0), b: v(1), w: v(8) };
   if (h.d && !antes.d) elige(cual + 1);

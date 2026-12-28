@@ -2148,6 +2148,7 @@ let vistaT = 0; function miraSalida(pads, dt) {               // mantener el bot
 }
 
 // ------------------------------------------------------------------ mandos de cualquier marca: se reconocen solos o se configuran boton a boton
+try { if (localStorage.getItem('ft_mandos_v') !== '2') { localStorage.removeItem('ft_mandos'); localStorage.setItem('ft_mandos_v', '2'); } } catch (e) {}      // una sola vez: borra botones cambiados por accidente
 let MANDOS = {}; try { MANDOS = JSON.parse(localStorage.getItem('ft_mandos') || '{}') || {}; } catch (e) {}
 const marca = id => /054c|playstation|dualshock|dualsense|^wireless controller/i.test(id) ? 'ps' : /057e|nintendo|joy-?con|switch|^pro controller/i.test(id) ? 'nin' : /045e|xbox|xinput/i.test(id) ? 'xbox' : 'otro';
 const MARCAS = { ps: 'PlayStation', nin: 'Nintendo', xbox: 'Xbox', otro: 'generico' };
@@ -2189,14 +2190,14 @@ const PASOS = [['b', 0, 'el boton de ABAJO (A / Cruz): saltar y aceptar'], ['b',
 let CONF = null;
 // los dos sticks apretados 3 segundos: botones de fabrica, aunque esten movidos (mira los botones reales del mando)
 let fabT = 0; function deFabrica(dt) {
-  let l = []; try { l = [...navigator.getGamepads()].filter(g => g && g.connected && MANDOS[g.id] && g.mapping === 'standard' && g.buttons[10] && g.buttons[11] && g.buttons[10].pressed && g.buttons[11].pressed); } catch (e) {}
+  let l = []; try { l = [...navigator.getGamepads()].filter(g => g && g.connected && g.mapping === 'standard' && g.buttons[10] && g.buttons[11] && g.buttons[10].pressed && g.buttons[11].pressed); } catch (e) {}
   if (CONF || !l.length) { fabT = 0; return; } fabT += dt; if (fabT < 3) return; fabT = 0; for (const g of l) delete MANDOS[g.id];
   try { localStorage.setItem('ft_mandos', JSON.stringify(MANDOS)); } catch (e) {} for (const j of JUG) j.prev = Array(17).fill(true); snd('toma', 1); if (curMenu && curMenu.id === 'm_mando') pintaMando('Listo: botones de fabrica.');
   const d = document.body.appendChild(document.createElement('div')); d.textContent = 'BOTONES DE FABRICA RESTAURADOS'; d.style.cssText = 'position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:200;background:#123d1c;color:#fff;font:bold 4vh sans-serif;padding:3vh 5vh;border-radius:1vh'; setTimeout(() => d.remove(), 3000);
 }
 function pintaMando(t) { const l = crudos(); $('mando_t').textContent = t || (l.length ? 'Conectado: ' + l.map(g => 'mando ' + MARCAS[marca(g.id)] + (MANDOS[g.id] ? ' (configurado por ti)' : g.mapping === 'standard' ? ' (listo para jugar)' : crudoDe(g) ? ' (reconocido; si un boton no coincide, usa Configurar)' : ' (sin reconocer: configuralo)')).join('  y  ') : 'No hay ningun mando. Conectalo por cable o Bluetooth y pulsa uno de sus botones.'); }
 function empiezaMando() { CONF = { i: -1, g: null, esp: 0, t: 0, m: { b: Array(17).fill(null), a: [null, null, null, null] } }; $('mando_ops').style.display = 'none'; }
-function finMando(ok) { const c = CONF; CONF = null; $('mando_ops').style.display = 'flex'; if (ok && c.m.b[0]) { MANDOS[c.g] = c.m; try { localStorage.setItem('ft_mandos', JSON.stringify(MANDOS)); } catch (e) {} for (const j of JUG) j.prev = Array(17).fill(true); pintaMando('Guardado. Este mando ya queda listo para siempre en este aparato.'); } else pintaMando(ok ? 'No se guardo: falta el boton de aceptar.' : 'Cancelado, todo sigue como estaba.'); refreshMenu(); }
+function finMando(ok) { const c = CONF; CONF = null; $('mando_ops').style.display = 'flex'; const us = c.m.b.slice(0, 16).filter(Boolean).map(f => JSON.stringify(f)), mal = us.length < 8 || new Set(us).size < us.length; if (ok && c.m.b[0] && !mal) { MANDOS[c.g] = c.m; try { localStorage.setItem('ft_mandos', JSON.stringify(MANDOS)); } catch (e) {} for (const j of JUG) j.prev = Array(17).fill(true); pintaMando('Guardado. Este mando ya queda listo para siempre en este aparato.'); } else pintaMando(ok ? 'No se guardo: faltan botones o hay alguno repetido. Todo sigue como estaba.' : 'Cancelado, todo sigue como estaba.'); refreshMenu(); }
 function tickMando(dt) {                                      // un paso por boton; 9 segundos sin tocar nada lo salta
   if (press.Escape) return finMando(false); const c = CONF, l = crudos(); let g = l.find(g => g.id === c.g && g.index === c.ix); const quieto = g => g.buttons.every(b => !b.pressed && b.value < .3) && g.axes.every((v, i) => !c.r || Math.abs(v - c.r[i]) < .3);
   if (c.i < 0) { $('mando_t').textContent = 'Suelta todo y pulsa cualquier boton del mando que quieras configurar  (Esc cancela)'; if (!c.lim) { c.lim = l.every(g => g.buttons.every(b => !b.pressed)); if (c.lim) c.rs = l.map(g => [g.index, [...g.axes]]); return; } g = l.find(g => g.buttons.some(b => b.pressed)); if (!g) return; c.g = g.id; c.ix = g.index; const q = c.rs.find(r => r[0] === g.index); c.r = q ? q[1] : [...g.axes]; c.i = 0; c.esp = 1; return; }
