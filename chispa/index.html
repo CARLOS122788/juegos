@@ -50,7 +50,7 @@
   var propios=navigator.getGamepads?navigator.getGamepads.bind(navigator):function(){return [];};
   function lista(f){var r=[],l;try{l=f();}catch(e){l=[];}for(var i=0;l&&i<l.length;i++)if(l[i])r.push(l[i]);return r;}
   if(window.parent!==window){
-    try{Object.defineProperty(navigator,'getGamepads',{configurable:true,value:function(){var r=lista(function(){return window.parent.navigator.getGamepads();});return r.length?r:lista(propios);}});}catch(e){}
+    try{Object.defineProperty(navigator,'getGamepads',{configurable:true,value:function(){var r=lista(function(){return window.parent.navigator.getGamepads();});var o=lista(propios);return o.length>r.length?o:r;}});}catch(e){}
     document.hasFocus=function(){return true;};
   }
   var P=CanvasRenderingContext2D.prototype;
