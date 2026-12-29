@@ -1388,7 +1388,7 @@ function vista(nv, x0, an) {
   } else if (p.alive) {
     scoped = wq(p).scope && P.aim > .8;
     cam.x = p.x; cam.z = p.z; cam.y = eyeY(p) - p.y + p.camY + Math.sin(p.walk) * .02 * P.moveK; cam.yaw = p.yaw; cam.pitch = p.pitch + G.kick;
-    cam.fov = scoped ? .35 : (nJ > 1 ? 1.4 : 1.25) - P.aim * (wq(p).zoom ? .74 : .3);
+    cam.fov = scoped ? .35 : (nJ > 1 ? 1.4 : 1.35) - P.aim * ((wq(p).zoom ? .74 : .3) + (nJ > 1 ? 0 : .1));      // angulo mas abierto: se ve mas escena y nada parece tan encima; al apuntar acerca lo mismo que antes
   } else {
     const mates = G.actors.filter(a => a.alive && !a.civil && (a.bando === p.bando || (JA.rep || RENACE()) && a === JA.quien)), m = mates.length ? mates[G.spec % mates.length] : null;
     if (m) { cam.yaw = m.yaw; cam.pitch = -.25; cam.x = m.x - Math.sin(m.yaw) * 3; cam.z = m.z - Math.cos(m.yaw) * 3; cam.y = m.y + 2.6;
@@ -1469,7 +1469,7 @@ void main() {
   const F1 = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DShadow;
 in vec3 vW, vN, vL, vB; in vec2 vU; in vec4 vC; out vec4 o;
-uniform sampler2D uT, uNo, uAO, uNm; uniform sampler2DShadow uS0, uS1; uniform mat4 uL0, uL1; uniform vec3 uEye, uSun, uSunC, uSkyA, uGnd; uniform vec4 uFog, uFl; uniform vec4 uMap; uniform int uMode, uMt; uniform float uWet; uniform vec4 uTin, uLi; uniform vec3 uTi2, uVar, uLd; uniform int uTm;
+uniform sampler2D uT, uNo, uAO, uNm; uniform sampler2DShadow uS0, uS1; uniform mat4 uL0, uL1; uniform vec3 uEye, uSun, uSunC, uSkyA, uGnd; uniform vec4 uFog, uFl; uniform vec4 uMap; uniform int uMode, uMt; uniform float uWet, uSg; uniform vec4 uTin, uLi; uniform vec3 uTi2, uVar, uLd; uniform int uTm;
 vec3 lin(vec3 c) { return c * c * (c * .3 + .7); }
 float som(sampler2DShadow s, mat4 L, vec3 p, float t) {
   vec4 q = L * vec4(p, 1.); vec3 c = q.xyz * .5 + .5; if (c.x < .002 || c.y < .002 || c.x > .998 || c.y > .998 || c.z > 1.) return 1.;
@@ -1501,14 +1501,14 @@ void main() {
   vec3 N = dot(vN, vN) < .01 ? normalize(cross(dFdx(vW), dFdy(vW)) + vec3(0., 1e-7, 0.)) : normalize(vN), E = uEye - vW; float d = length(E); vec3 V = E / d; if (dot(N, V) < 0. && uMode != 3) N = -N;
   vec3 G = N, al = lin(vC.rgb), luz3 = vec3(0.); float ao = 1., bump = 0., h = 0., al4 = 1., m = 0., som_ = 1., reb = 0., ru = .8, met = 0., f0 = .04, piel = 0.; float cer = 1. - smoothstep(1., 5., d);
   if (uMode == 1) {                                         // 1 ladrillo, 2 adoquin, 3 chapa, 4 madera, 5 muro liso, 6 suelo, 7 nieve, 0 carteles y manchas
-    vec4 t = texture(uT, vU); if (t.a * vC.a < .02) discard; al4 = t.a * vC.a; vec2 uq = vU; vec3 tl = t.rgb; vec4 no = texture(uNo, vW.xz * .055 + vW.y * vec2(.035, .065));
+    vec4 t = texture(uT, vU, uSg); if (t.a * vC.a < .02) discard; al4 = t.a * vC.a; vec2 uq = vU; vec3 tl = t.rgb; vec4 no = texture(uNo, vW.xz * .055 + vW.y * vec2(.035, .065));
     vec3 px = dFdx(vW), py = dFdy(vW); vec2 ux = dFdx(vU), uy = dFdy(vU);
     if (uMt > 0) {                                           // caras con la foto estirada (cantos y tejados): se vuelve a poner a su tamano
       vec3 e1 = cross(py, G), e2 = cross(G, px); float de = abs(dot(px, e1)) + 1e-12, d1 = length(e1 * ux.x + e2 * uy.x) / de, d2 = length(e1 * ux.y + e2 * uy.y) / de, hi = max(d1, d2);
-      if (min(d1, d2) < hi * .22) { vec3 q = abs(G); uq = (q.y > .6 ? vW.xz : q.x > q.z ? vW.zy : vW.xy) * clamp(hi, .18, .9); ux = dFdx(uq); uy = dFdy(uq); t = texture(uT, uq); tl = t.rgb; }
+      if (min(d1, d2) < hi * .22) { vec3 q = abs(G); uq = (q.y > .6 ? vW.xz : q.x > q.z ? vW.zy : vW.xy) * clamp(hi, .18, .9); ux = dFdx(uq); uy = dFdy(uq); t = texture(uT, uq, uSg); tl = t.rgb; }
     }
     if (uMt > 0) {
-      vec3 nm = texture(uNm, uq).rgb; ru = nm.b; vec2 q = (nm.rg - .5) * 2.; float mu = uMt == 3 ? 1.1 : uMt == 7 ? .8 : 1.35; q *= mu;
+      vec3 nm = texture(uNm, uq, uSg * .5).rgb; ru = nm.b; vec2 q = (nm.rg - .5) * 2.; float mu = uMt == 3 ? 1.1 : uMt == 7 ? .8 : 1.35; q *= mu;
       vec3 p1 = cross(py, G), p2 = cross(G, px), T_ = p1 * ux.x + p2 * uy.x, B_ = p1 * ux.y + p2 * uy.y; float im = inversesqrt(max(dot(T_, T_), dot(B_, B_)) + 1e-20) * sign(dot(px, p1) + 1e-30); N = normalize(G + (T_ * q.x + B_ * q.y) * im); if (dot(N, V) < .02) N = normalize(N + V * (.02 - dot(N, V)));
       float hueco = clamp(1. - dot(q, q) * .55, .40, 1.); tl *= hueco;
       if (uMt >= 5) { vec2 u2 = mat2(.24, .13, -.13, .24) * uq + .37; vec3 t2 = texture(uT, u2).rgb; tl *= pow(clamp(t2 / .72, .35, 1.4), vec3(uMt == 7 ? .3 : .75)); tl *= .96; }
@@ -1539,7 +1539,7 @@ void main() {
     // sin foto: 0 pintura, 1 bidon, 2 barro, 3 plastico, 10 piel, 11 tela, 12 correaje y mochila, 13 ojos
     vec3 ln = abs(uMode == 0 ? cross(dFdx(vL), dFdy(vL)) : cross(dFdx(vB), dFdy(vB))), pb = uMode == 0 ? vL : vB; vec2 uv = ln.x > ln.y && ln.x > ln.z ? pb.zy : ln.y > ln.z ? pb.zx : pb.xy; float gr = dot(al, vec3(.3, .6, .1));
     float g1 = texture(uNo, uv * .33).r, g2 = texture(uNo, uv * 1.7 + .4).r, g3 = texture(uNo, uv * 6.3).g;
-    { vec4 t = texture(uT, vU); if (uMt == 20 && t.a < .4) discard; if (!(uMt == 30 && abs(vC.a - .902) < .02)) al *= t.rgb; gr = dot(al, vec3(.3, .6, .1)); }
+    { vec4 t = texture(uT, vU, uSg * .3); if (uMt == 20 && t.a < .4) discard; if (!(uMt == 30 && abs(vC.a - .902) < .02)) al *= t.rgb; gr = dot(al, vec3(.3, .6, .1)); }
     if (uMt == 13) { ru = .08; f0 = .05; }
     else if (uMt == 10) { ru = .46 + .12 * g3; f0 = .03; piel = 1.; al = mix(vec3(gr), al, .84) * (.90 + .2 * g2); h = texture(uNo, uv * 26.).g; bump = .0004 * cer; }
     else if (uMt == 11 || uMt == 14) { if (uMt == 14) { al = vec3(.36, .075, .010); gr = .13; }                                    // algodon (14: mono naranja de los rehenes): trama, arrugas y polvo
@@ -1674,10 +1674,10 @@ precision highp float; in vec2 q; out vec4 o; uniform sampler2D uT; uniform high
 void main() { vec3 c = vec3(0.); if (uK > .5) { float z = step(.99998, texture(uPz, q).r); vec2 e = (q - uC) * vec2(uAs, 1.); c = min(texture(uT, q).rgb, vec3(4.)) * z * exp(-dot(e, e) * 5.); }
   else { vec2 d = (uC - q) * (uAs < 0. ? .055 : .012); vec2 p = q; float w = 1., W = 0.; for (int i = 0; i < 14; i++) { c += texture(uT, p).rgb * w; W += w; w *= .94; p += d; } c /= W; } o = vec4(c, 1.); }`;
   const FT = `#version 300 es
-precision highp float; in vec2 q; out vec4 o; uniform sampler2D uT, uB, uRa; uniform float uRk, uEx;
+precision highp float; in vec2 q; out vec4 o; uniform sampler2D uT, uB, uRa; uniform float uRk, uEx, uBl;
 vec3 ap(vec2 u) { vec3 c = min(texture(uT, u).rgb, vec3(20.)); return c / (1. + max(c.r, max(c.g, c.b))); }
 void main() { vec3 c = ap(q); c = c / max(1. - max(c.r, max(c.g, c.b)), .03);
-  vec3 me = textureLod(uB, vec2(.5), 12.).rgb; c += texture(uB, q).rgb * .17 + texture(uRa, q).rgb * uRk;
+  vec3 me = textureLod(uB, vec2(.5), 12.).rgb; c += texture(uB, q).rgb * uBl + texture(uRa, q).rgb * uRk;
   c *= clamp(pow(.20 / (dot(me, vec3(.3, .6, .1)) + .02), .5), .55, 1.35) * uEx;
   c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14); c = pow(clamp(c, 0., 1.), vec3(1. / 2.2));
   float l = dot(c, vec3(.3, .59, .11)); c = mix(vec3(l), c, 1.02); c = mix(c, c * c * (3. - 2. * c), .26); c += mix(vec3(-.006, .001, .012), vec3(.012, .004, -.012), smoothstep(.1, .8, l)); vec2 v = q - .5; c *= 1. - dot(v, v) * .46;
@@ -1687,14 +1687,14 @@ void main() { vec3 c = ap(q); c = c / max(1. - max(c.r, max(c.g, c.b)), .03);
 precision highp float; in vec2 q; out vec4 o; uniform sampler2D uT; uniform vec2 uR; uniform float uTi, uNi;
 #define Y(x, y) textureLod(uT, q + vec2(x, y) * uR, 0.).a
 void main() { vec4 C = textureLod(uT, q, 0.); float m = C.a, n = Y(0, 1), s = Y(0, -1), e = Y(1, 0), w = Y(-1, 0), hi = max(m, max(max(n, s), max(e, w))), lo = min(m, min(min(n, s), min(e, w))), ra = hi - lo; vec3 c = C.rgb;
-  if (ra > max(.035, hi * .10)) {
+  if (ra > (uNi > 1.5 ? max(.12, hi * .24) : max(.035, hi * .10))) {
     float ne = Y(1, 1), nw = Y(-1, 1), se = Y(1, -1), sw = Y(-1, -1); bool H = abs(nw + sw - 2. * w) + 2. * abs(n + s - 2. * m) + abs(ne + se - 2. * e) >= abs(nw + ne - 2. * n) + 2. * abs(w + e - 2. * m) + abs(sw + se - 2. * s);
     float a = H ? s : w, b = H ? n : e, ga = abs(a - m), gb = abs(b - m), g = max(ga, gb) * .25, st = H ? uR.y : uR.x, me; if (ga >= gb) { st = -st; me = (a + m) * .5; } else me = (b + m) * .5;
     vec2 u = q + (H ? vec2(0., st * .5) : vec2(st * .5, 0.)), d = H ? vec2(uR.x, 0.) : vec2(0., uR.y), p1 = u - d, p2 = u + d; float l1 = textureLod(uT, p1, 0.).a - me, l2 = textureLod(uT, p2, 0.).a - me; bool f1 = abs(l1) >= g, f2 = abs(l2) >= g;
     for (int i = 0; i < 7 && !(f1 && f2); i++) { float k = i < 3 ? 1. : i < 5 ? 2. : 4.; if (!f1) { p1 -= d * k; l1 = textureLod(uT, p1, 0.).a - me; f1 = abs(l1) >= g; } if (!f2) { p2 += d * k; l2 = textureLod(uT, p2, 0.).a - me; f2 = abs(l2) >= g; } }
     float d1 = H ? q.x - p1.x : q.y - p1.y, d2 = H ? p2.x - q.x : p2.y - q.y, of = ((d1 < d2 ? l1 : l2) < 0.) != (m < me) ? .5 - min(d1, d2) / (d1 + d2) : 0.;
-    float sb = clamp(abs((2. * (n + s + e + w) + ne + nw + se + sw) / 12. - m) / ra, 0., 1.); sb = sb * sb * (3. - 2. * sb); of = max(of, sb * sb * .75); c = textureLod(uT, q + (H ? vec2(0., of * st) : vec2(of * st, 0.)), 0.).rgb; }
-  else if (uNi > .5) { vec3 v = textureLod(uT, q + vec2(uR.x, 0.), 0.).rgb + textureLod(uT, q - vec2(uR.x, 0.), 0.).rgb + textureLod(uT, q + vec2(0., uR.y), 0.).rgb + textureLod(uT, q - vec2(0., uR.y), 0.).rgb; c = clamp(c + (c - v * .25) * .45 * uNi, 0., 1.); }
+    float sb = clamp(abs((2. * (n + s + e + w) + ne + nw + se + sw) / 12. - m) / ra, 0., 1.); sb = sb * sb * (3. - 2. * sb); of = uNi > 1.5 ? of * .6 : max(of, sb * sb * .75); c = textureLod(uT, q + (H ? vec2(0., of * st) : vec2(of * st, 0.)), 0.).rgb; }
+  else if (uNi > .5) { vec3 v = textureLod(uT, q + vec2(uR.x, 0.), 0.).rgb + textureLod(uT, q - vec2(uR.x, 0.), 0.).rgb + textureLod(uT, q + vec2(0., uR.y), 0.).rgb + textureLod(uT, q - vec2(0., uR.y), 0.).rgb; vec3 h = (c - v * .25) * .45 * uNi; if (uNi > 1.5) { float y0 = dot(c, vec3(.299, .587, .114)), y1 = y0 + dot(h, vec3(.299, .587, .114)), a = lo * lo, b = hi * hi, z = .10 * (b - a) + .006; h = vec3(clamp(y1, a - z, b + z) - y0); } c = clamp(c + h, 0., 1.); }      // afila la luz sin pasarse de los vecinos: asi no sale un cerco claro contra el fondo
   c += (fract(sin(dot(gl_FragCoord.xy + uTi, vec2(12.9898, 78.233))) * 43758.5453) - .5) * (1.5 + 3. * (1. - m)) / 255.; o = vec4(c, 1.); }`;
   // suma varios cuadros seguidos, cada uno movido una fraccion de punto: lo lejano deja de parpadear y se recupera detalle aunque por dentro se dibuje a menos
   const FH = `#version 300 es
@@ -2009,8 +2009,8 @@ const MT = { hoja: 20, brick: 1, pavers: 2, stone: 2, metal: 3, wood: 4, planks:
   H.limpia = () => { crat.clear(); chorros = []; part = []; hoyos = []; est.clear(); };
   H.dibuja = (o) => {
     const { p, scoped, s, u, f, e, view, proj: pj, nv, x0, an, dos } = o, ah = nv ? tAnt : performance.now(), dr = ah - tAnt; tAnt = ah; const dt = G.paused || nv ? 0 : Math.min(.1, dr / 1000);
-    if (dr < 1500 && !nv) { if (LIG === 1 && !H.ult && G.state !== 'menu' && !baja_ && (H.sc <= .71 || ah < terco)) { if (tp0) { if (++tpn > 70) { if (ms > tp0 * .93) { H.tope = 1; tpn = -1e9; } tp0 = 0; } } else if (H.tope === 1 && tpn >= 0 && ms > 30) { if (++tpn > 80) { tp0 = ms; tpn = 0; H.tope = .8333; } } else if (tpn > 0) tpn = 0; }      // ultimo recurso en consola: lienzo de 1600x900; si no ayuda, vuelve a 1080
-      ms += (Math.min(dr, 300) - ms) * .04; if (++nms > (ms > 40 ? baja_ ? 60 : 25 : 90)) { nms = 0; const mi = LIG ? .7 : .84, ma = LIG === 1 && !H.ult ? 1.17 : 1; if (H.ult && H.sc <= mi + .01 && ms > 29 && G.state !== 'menu') { if (++lento === 8) say('Ultra va lento en este aparato: elige Alta en el menú de pausa', 6); } else if (lento < 8) lento = 0; if (baja_) { if (ms > baja_ * .92) { H.sc = antes_; terco = ah + 90000; } baja_ = 0; bien = 0; }      // bajar no ayudo: lo que frena no es el dibujo, asi que se queda nitido
+    if (dr < 1500 && !nv) { if (LIG === 1 && !H.ult && G.state !== 'menu' && !baja_ && (H.sc <= .79 || ah < terco)) { if (tp0) { if (++tpn > 70) { if (ms > tp0 * .93) { H.tope = 1; tpn = -1e9; } tp0 = 0; } } else if (H.tope === 1 && tpn >= 0 && ms > 30) { if (++tpn > 80) { tp0 = ms; tpn = 0; H.tope = .8333; } } else if (tpn > 0) tpn = 0; }      // ultimo recurso en consola: lienzo de 1600x900; si no ayuda, vuelve a 1080
+      ms += (Math.min(dr, 300) - ms) * .04; if (++nms > (ms > 40 ? baja_ ? 60 : 25 : 90)) { nms = 0; const mi = LIG === 1 ? .78 : LIG ? .7 : .84, ma = LIG === 1 && !H.ult ? 1.17 : 1; if (H.ult && H.sc <= mi + .01 && ms > 29 && G.state !== 'menu') { if (++lento === 8) say('Ultra va lento en este aparato: elige Alta en el menú de pausa', 6); } else if (lento < 8) lento = 0; if (baja_) { if (ms > baja_ * .92) { H.sc = antes_; terco = ah + 90000; } baja_ = 0; bien = 0; }      // bajar no ayudo: lo que frena no es el dibujo, asi que se queda nitido
       else if (ms > (H.ult ? 25 : 21.5) && H.sc > mi + .01 && ah > terco) { if (prueba_) { espera = Math.min(40, espera * 2); prueba_ = 0; } baja_ = ms; antes_ = H.sc; H.sc = Math.max(mi, H.sc - .2); bien = 0; } else if (ms < 17.6 && H.sc < ma) { if (ms < 14 || ++bien >= espera) { bien = 0; prueba_ = 1; H.sc = Math.min(ma, H.sc + .05); } } else bien = 0; } }
     const enJuego = G.state !== 'menu' && p, cw = an, ch = cv.height, w = Math.max(160, Math.round(an * H.esc)), h = Math.max(120, Math.round(ch * H.esc)); destinos(w, h);
     const suma = LIG < 2 && floatOK && !H.sinAO && !H.sinSuma, proj = pj.slice(), nj = suma ? (VI[nv].nj = ((VI[nv].nj || 0) + 1) % 16) + 1 : 0, hal = (i, b) => { let f = 1, r = 0; while (i) { f /= b; r += f * (i % b); i = i / b | 0; } return r - .5; }, jx = suma ? hal(nj, 2) / w : 0, jy = suma ? hal(nj, 3) / h : 0; proj[8] = -2 * jx; proj[9] = -2 * jy;
@@ -2039,7 +2039,7 @@ const MT = { hoja: 20, brick: 1, pavers: 2, stone: 2, metal: 3, wood: 4, planks:
     // soldados
     const L = [], bocas = []; if (enJuego) for (const a of G.actors) { const q = pose(a, dt), ta = q.ta * (a.jefe ? 1.09 : 1); let ya = a.yaw, px = a.x, py = a.y + (q.alz || 0), pz = a.z, pi = 0; if (!a.alive && a.caida !== undefined) ya += angDiff(q.gy, a.yaw) * Math.min(1, a.dead_t * 4.5); else if (a.gol > 0 && a.alive) pi = Math.sin(a.gol / .22 * Math.PI) * .11 * Math.cos(angDiff(a.golD || 0, ya));
       if (a.veh) { const v = a.veh, c = Math.cos(v.yaw), z = Math.sin(v.yaw); ya = v.yaw; py = v.y + .33; px = v.x - .36 * c - .34 * z; pz = v.z + .36 * z - .34 * c; } const B = mTRS(px, py, pz, ya, pi, ta, ta, ta); q.B = B; q.gm = mMul(B, armaDe(q)); q.a = a; q.yo = a === p && a.alive && !p.veh && !repOn; if (!a.alive && a.dead_t > 30 && L.length > 40) continue; L.push(q);
-      const rx = a.x - e[0], rz = a.z - e[2], rd = Math.hypot(rx, rz) / (scoped ? 3.5 : 1) / (H.ult ? 1.7 : 1); q.lod = rd < 11 ? 0 : rd < 34 ? 1 : 2; q.ve = !q.yo && (Math.hypot(rx, rz) > .55 || !a.alive) && rx * f[0] + rz * f[2] > -3 && Math.abs(rx * s[0] + rz * s[2]) < (rx * f[0] + rz * f[2]) / proj[0] * 1.15 + 3;
+      const rx = a.x - e[0], rz = a.z - e[2], rd = Math.hypot(rx, rz) / (scoped ? 3.5 : 1) / (H.ult ? 1.7 : 1); q.lod = rd < 11 ? 0 : rd < [60, 46, 34][LIG] ? 1 : 2; q.ve = !q.yo && (Math.hypot(rx, rz) > .55 || !a.alive) && rx * f[0] + rz * f[2] > -3 && Math.abs(rx * s[0] + rz * s[2]) < (rx * f[0] + rz * f[2]) / proj[0] * 1.15 + 3;
       const V = q.V[nv]; if (q.ve && rd > (H.ult ? 1.8 : 3)) { if (!(ah < (V.tv || 0))) { V.tv = ah + rnd(90, 150); const ve = (px, y) => { const X = px - 0 + rx, Y = a.y + y - e[1], l = Math.hypot(X, Y, rz); return rayBoxes(e[0], e[1], e[2], X / l, Y / l, rz / l, l) > l - 1.2; }; V.tapa = !(ve(0, 1.6) || ve(0, .5) || ve(1.1, 1.2) || ve(-1.1, 1.2)); if (!V.tapa) V.vis = ah; } if (V.tapa && ah - (V.vis || 0) > 250) q.ve = false; }
       if (a.shootT > 0 && a.alive && !q.yo) { const z = D.armas[a.cur].mz + .06, m = q.gm, b = [m[12] + m[8] * z + m[4] * .03, m[13] + m[9] * z + m[5] * .03, m[14] + m[10] * z + m[6] * .03]; bocas.push([b, .2]); luz = [b[0], b[1], b[2], 5]; } }
     let cerca = 0; const tope = H.ult ? 9 : [5, 2, 0][LIG]; for (const q of L.filter(q => q.ve && !q.lod).sort((a, b) => Math.hypot(a.a.x - e[0], a.a.z - e[2]) - Math.hypot(b.a.x - e[0], b.a.z - e[2]))) if (++cerca > tope) q.lod = 1;
@@ -2063,7 +2063,8 @@ if (!L0 || Math.hypot(e[0] - cs[0], e[2] - cs[1]) > 14) { cs = VI[nv].cs = [e[0]
     g.bindFramebuffer(g.FRAMEBUFFER, fb.ms.f); g.viewport(0, 0, w, h); g.clear(g.DEPTH_BUFFER_BIT); pon(3, g.TEXTURE_2D, S0.t); pon(4, g.TEXTURE_2D, S1.t);
     const E = H.env || M_.env, sc = 3.1, lin = c => c * c * (c * .3 + .7), SC = [E.sun_col[0] * sc, E.sun_col[1] * sc * .93, E.sun_col[2] * sc * .84], fog = [lin(E.fog[0]) * .95, lin(E.fog[1]) * .95, lin(E.fog[2]) * .98];
     const VPm = mMul(proj, view); U = usa(PR.m); g.uniformMatrix4fv(U.uVP, false, VPm); g.uniformMatrix4fv(U.uL0, false, L0); g.uniformMatrix4fv(U.uL1, false, L1); g.uniform3f(U.uEye, e[0], e[1], e[2]); g.uniform3f(U.uSun, ...sol); g.uniform3f(U.uSunC, ...SC);
-    g.uniform3f(U.uSkyA, E.sky[0] * .82, E.sky[1] * .86, E.sky[2] * .95); g.uniform3f(U.uGnd, E.gnd[0] * .62, E.gnd[1] * .58, E.gnd[2] * .52); g.uniform4f(U.uFog, fog[0], fog[1], fog[2], E.fog[3] * (CLI() === 'dia' ? .6 : .9)); g.uniform4f(U.uFl, ...luz); g.uniform4f(U.uMap, -HX, -HZ, HX * 2, HZ * 2); if (H.ult) { const r = fb.vp && !dos; g.uniform1f(U.uSR, r ? 1 + ah / 1000 % 900 : 0); pon(10, g.TEXTURE_2D, r ? fb.p.t : T.negro); pon(11, g.TEXTURE_2D, r ? fb.d.t : T.negro); if (r) { g.uniformMatrix4fv(U.uVA, false, fb.vp); g.uniform4f(U.uPA, ...fb.pa); } }
+    g.uniform3f(U.uSkyA, E.sky[0] * .82, E.sky[1] * .86, E.sky[2] * .95); g.uniform3f(U.uGnd, E.gnd[0] * .62, E.gnd[1] * .58, E.gnd[2] * .52); g.uniform4f(U.uFog, fog[0], fog[1], fog[2], E.fog[3] * (CLI() === 'dia' ? .15 : CLI() === 'niebla' ? .9 : .5)); g.uniform4f(U.uFl, ...luz); g.uniform4f(U.uMap, -HX, -HZ, HX * 2, HZ * 2); if (H.ult) { const r = fb.vp && !dos; g.uniform1f(U.uSR, r ? 1 + ah / 1000 % 900 : 0); pon(10, g.TEXTURE_2D, r ? fb.p.t : T.negro); pon(11, g.TEXTURE_2D, r ? fb.d.t : T.negro); if (r) { g.uniformMatrix4fv(U.uVA, false, fb.vp); g.uniform4f(U.uPA, ...fb.pa); } }
+    g.uniform1f(U.uSg, suma ? Math.max(-1.3, Math.log2(Math.max(.4, H.esc)) - .2) : 0);      // al sumar cuadros se puede leer la textura mas fina: lo lejano no se emborrona aunque baje la resolucion
     g.uniform1f(U.uWet, CLI() === 'lluvia' && !TECHADO[MAPA] ? 1.15 : MOJ[M_.id] || 0);
     g.uniform4f(U.uTin, 0, 0, 0, 0); g.uniform3f(U.uVar, 1, 1, 1); g.uniform1i(U.uTm, 0); const osc = ['noche'].includes(CLI()) && enJuego; NL = CLI() === 'noche' ? .34 : 1; const faro = enJuego && p.alive && p.veh && CLI() !== 'dia' && CLI() !== 'tarde'; if (faro) { const v = p.veh; g.uniform4f(U.uLi, v.x + Math.sin(v.yaw) * 1.5, 1.1, v.z + Math.cos(v.yaw) * 1.5, 4.5); g.uniform3f(U.uLd, Math.sin(v.yaw), -.06, Math.cos(v.yaw)); } else { g.uniform4f(U.uLi, e[0] - s[0] * .2, e[1] - .12, e[2] - s[2] * .2, osc && p.alive ? 2.1 : 0); g.uniform3f(U.uLd, ...f); }
     for (const q of L) if (q.ve) { g.uniform3f(U.uVar, ...tono(q)); for (const m of malla['s' + q.a.team + q.lod]) { if (q.a.civil && m.tex !== 'piel' && m.tex !== 'tela' && m.tex !== 'ojos') continue; if (m.tex === 'piel') g.uniform3f(U.uVar, 1, 1, 1); const t = q.a.civil && m.tex === 'tela' ? T.civil : m.tex === 'piel' ? T['piel_' + q.cara] : m.tex === 'tela' ? T['tela_' + q.a.team] : m.tex === 'ojos' ? T.ojos_A : T.blanco; pon(0, g.TEXTURE_2D, t); dib(U, m, 3, q.B, q.fr, m.tex === 'piel' ? 10 : m.tex === 'tela' ? q.a.civil ? 14 : 11 : m.tex === 'ojos' ? 13 : 12); if (m.tex === 'piel') g.uniform3f(U.uVar, ...tono(q)); } g.uniform3f(U.uVar, 1, 1, 1); if (q.n !== 'rodilla' && !q.a.veh && !q.a.civil && q.a.alive) { if (q.a.isPlayer) tinte(U, true); dib(U, malla[q.a.cur + (q.lod ? 'L' : '')], 2, q.gm); if (q.a.isPlayer) tinte(U, false); } }
@@ -2077,8 +2078,8 @@ if (!L0 || Math.hypot(e[0] - cs[0], e[2] - cs[1]) > 14) { cs = VI[nv].cs = [e[0]
     if (enJuego) { const b = G.bomb; if (b.state === 'planted' || b.state === 'dropped') { bomba(U, b); } cargas(U, L); }
     // mapa en sus dos mitades, objetos que se rompen y trozos; al final las marcas transparentes
     const cax = 1 / proj[0], cay = Math.abs(f[1]) * 14, cono = (x, z, r) => { const d = x * f[0] + z * f[2]; return d > -r - cay && Math.abs(x * s[0] + z * s[2]) < (Math.max(d, 0) + cay) * cax + r * (1 + cax); };      // solo lo que cabe en la vista
-    const ve = ROT.filter(r => { if (!r.vivo) return false; const x = r.x - e[0], z = r.z - e[2], d = Math.hypot(x, z); return d < 4 || (d < (r.pieza !== undefined ? [150, 110, 80][LIG] : [70, 50, 35][LIG]) * (H.ult ? 1.4 : 1) * (scoped ? 3 : 1) && cono(x, z, (r.w || 1) + 1)); });
-    const deV = detO.filter(q => { const x = q.x - e[0], z = q.z - e[2], d = Math.hypot(x, z); return d < 15 || (d < ([46, 40, 28][LIG] || 28) * (scoped ? 2.5 : 1) && cono(x, z, 14)); });      // lo pequeno solo se dibuja cerca
+    const ve = ROT.filter(r => { if (!r.vivo) return false; const x = r.x - e[0], z = r.z - e[2], d = Math.hypot(x, z); return d < 4 || (d < (r.pieza !== undefined ? [160, 160, 80][LIG] : [110, 100, 35][LIG]) * (H.ult ? 1.4 : 1) * (scoped ? 3 : 1) && cono(x, z, (r.w || 1) + 1)); });
+    const deV = detO.filter(q => { const x = q.x - e[0], z = q.z - e[2], d = Math.hypot(x, z); return d < 15 || (d < ([90, 75, 28][LIG] || 28) * (scoped ? 2.5 : 1) && cono(x, z, 14)); });      // lo pequeno solo se dibuja cerca
     if (!H.sinPre) { const z = usa(PR.s); g.uniformMatrix4fv(z.uVP, false, VPm); g.colorMask(false, false, false, false); pon(0, g.TEXTURE_2D, T.blanco);      // primero solo la profundidad: despues cada punto se ilumina una vez
       for (const m of mapa) if (!m.x) { CORRE(m); const ho = m.ml === 20; if (ho) pon(0, g.TEXTURE_2D, T.hojas); for (const l of [0, 1]) if (m.lado === 2 || m.lado === l) dib(z, m, ho ? 1 : 0, ML[l]); if (ho) pon(0, g.TEXTURE_2D, T.blanco); }
       g.disable(g.POLYGON_OFFSET_FILL); if (detG) dib(z, detG, 0, IDENT); 
@@ -2128,7 +2129,7 @@ if (!L0 || Math.hypot(e[0] - cs[0], e[2] - cs[1]) > 14) { cs = VI[nv].cs = [e[0]
     pon(0, g.TEXTURE_2D, fb.c.t); g.generateMipmap(g.TEXTURE_2D); let rk = 0;
     if (LIG < 2) { const z = sol[0] * f[0] + sol[1] * f[1] + sol[2] * f[2]; if (z > .25) { const X = (sol[0] * s[0] + sol[1] * s[1] + sol[2] * s[2]) / z * proj[0] * .5 + .5, Y = (sol[0] * u[0] + sol[1] * u[1] + sol[2] * u[2]) / z * proj[5] * .5 + .5; rk = Math.min(1, (z - .25) * 3) * clamp(1.5 - Math.max(Math.abs(X - .5), Math.abs(Y - .5)), 0, 1);
       if (rk > 0) { const R = usa(PR.r); pon(8, g.TEXTURE_2D, fb.d.t); g.uniform2f(R.uC, X, Y); const pr = (de, a, k, q) => { g.bindFramebuffer(g.FRAMEBUFFER, a.f); g.viewport(0, 0, a.w, a.h); pon(0, g.TEXTURE_2D, de.t); g.uniform1f(R.uK, k); g.uniform1f(R.uAs, q); g.drawArrays(g.TRIANGLES, 0, 3); }; pr(fb.a, fb.r1, 1, w / h); pr(fb.r1, fb.r2, 0, -1); pr(fb.r2, fb.r1, 0, 1); pon(8, g.TEXTURE_2D, null); } } }
-    const Ft = usa(PR.t); g.uniform1f(Ft.uRk, rk * .09); g.uniform1f(Ft.uEx, { noche: 1.25, lluvia: .98, tarde: .74, niebla: .84 }[CLI()] || .80); pon(9, g.TEXTURE_2D, rk > 0 ? fb.r1.t : T.negro); g.bindFramebuffer(g.FRAMEBUFFER, fb.l.f); g.viewport(0, 0, w, h); pon(0, g.TEXTURE_2D, fb.a.t); pon(6, g.TEXTURE_2D, fb.c.t); g.drawArrays(g.TRIANGLES, 0, 3);
+    const Ft = usa(PR.t); g.uniform1f(Ft.uRk, rk * (CLI() === 'dia' ? .035 : .07)); g.uniform1f(Ft.uBl, CLI() === 'dia' ? .06 : .13); g.uniform1f(Ft.uEx, { noche: 1.25, lluvia: .98, tarde: .74, niebla: .84 }[CLI()] || .80); pon(9, g.TEXTURE_2D, rk > 0 ? fb.r1.t : T.negro); g.bindFramebuffer(g.FRAMEBUFFER, fb.l.f); g.viewport(0, 0, w, h); pon(0, g.TEXTURE_2D, fb.a.t); pon(6, g.TEXTURE_2D, fb.c.t); g.drawArrays(g.TRIANGLES, 0, 3);
     const Uf = usa(PR.f); g.uniform1f(Uf.uNi, LIG < 2 ? 1 : 0); g.uniform1f(Uf.uTi, (ah / 40 | 0) % 97); g.uniform2f(Uf.uR, 1 / w, 1 / h); if (suma) {
       const V = VI[nv]; if (!V.hi || V.hi[0].w !== cw || V.hi[0].h !== ch) { for (const o of V.hi || []) { g.deleteFramebuffer(o.f); g.deleteTexture(o.t); } V.hi = [0, 1].map(() => plana(cw, ch)); V.hv = null; }
       g.bindFramebuffer(g.READ_FRAMEBUFFER, fb.ms.f); g.bindFramebuffer(g.DRAW_FRAMEBUFFER, fb.d2.f); if (enJuego && p.alive && !scoped && !p.veh && !repOn) g.blitFramebuffer(0, 0, w, h, 0, 0, w, h, g.DEPTH_BUFFER_BIT, g.NEAREST); else g.clear(g.DEPTH_BUFFER_BIT);
@@ -2159,7 +2160,7 @@ if (!L0 || Math.hypot(e[0] - cs[0], e[2] - cs[1]) > 14) { cs = VI[nv].cs = [e[0]
   const cohM = n => { const h = Math.hypot(n.vx, n.vz); return mMul(mMul(mTRS(n.x, n.y, n.z, Math.atan2(n.vx, n.vz), -Math.atan2(n.vy, h), 1.15, 1.15, 1.15), giraZ(n.giro * .6)), mueve(0, -.066, -.56)); };      // cohete en vuelo: la pieza 1 de la bazuca, girando sobre su eje
   function primera(o, sprites) {
     const { p, s, u, f, e, view, dos, w, h } = o, ah = performance.now(), k = p.cur, A = D.armas[k], ww = wq(p), mel = ww.melee, am = p.ammo[k], acc = (p.acc && p.acc[k]) || {}, q = p.an_ || (p.an_ = { v: 0, g: 0, t: ah, m: 0, k: '', d: 0 }), dt = G.paused ? 0 : Math.min(.05, (ah - q.t) / 1000); q.t = ah;
-    const gol = Math.sin((G.tajo || 0) / .3 * Math.PI), r = p.reload > 0 && !mel ? clamp(1 - p.reload / ww.rel, 0, 1) : -1, saca = r < 0 && p.tiro > 0 ? Math.sin(Math.min(1, p.tiro / .45) * Math.PI) : 0, en = r >= 0 ? vaiven(0, .13, .88, 1, r) : 0, ai = mel ? 0 : P.aim * (1 - Math.max(en, saca)), pr = mPersp(2 * Math.atan(Math.tan(Math.PI / 6) / 1.7778 * (dos ? 1.28 : 1)), w / h, .02, 30), VM_ = (pr[8] = -2 * (o.jx || 0), pr[9] = -2 * (o.jy || 0)), VM = mMul(pr, view);
+    const gol = Math.sin((G.tajo || 0) / .3 * Math.PI), r = p.reload > 0 && !mel ? clamp(1 - p.reload / ww.rel, 0, 1) : -1, saca = r < 0 && p.tiro > 0 ? Math.sin(Math.min(1, p.tiro / .45) * Math.PI) : 0, en = r >= 0 ? vaiven(0, .13, .88, 1, r) : 0, ai = mel ? 0 : P.aim * (1 - Math.max(en, saca)), pr = mPersp(2 * Math.atan(Math.tan(Math.PI / 6) / 1.7778 * (dos ? 1.28 : 1.12)), w / h, .02, 30), VM_ = (pr[8] = -2 * (o.jx || 0), pr[9] = -2 * (o.jy || 0)), VM = mMul(pr, view);
     const cam3 = new Float32Array([-s[0], -s[1], -s[2], 0, u[0], u[1], u[2], 0, f[0], f[1], f[2], 0, e[0], e[1], e[2], 1]), bz = Math.sin(p.walk) * .004 * P.moveK, by = Math.abs(Math.cos(p.walk)) * .005 * P.moveK + Math.sin(ah / 900) * .0012, alto = acc.mira ? A.alto + .040 : A.alto + .004;
     const pz = A.pz || [[0, 0, D.armas[k].arma.ni]], pza = n => pz.find(x => x[0] === n), C = pza(1), corta = ww.tipo === 'pistol', disp = p.shootT > 0 ? 1 - p.shootT / .08 : -1, cad = p.cool > 0 && r < 0 && q.d > 0 ? clamp(1 - p.cool / ww.rate, 0, 1) : -1;
     if (q.k !== k) { q.k = k; q.m = am ? am.mag : 0; q.d = 0; q.g = 0; } let tiro = false; if (am) { if (am.mag < q.m) { tiro = true; q.d = 1; } q.m = am.mag; } if (r >= 0) q.d = 0;
@@ -2179,7 +2180,7 @@ if (!L0 || Math.hypot(e[0] - cs[0], e[2] - cs[1]) > 14) { cs = VI[nv].cs = [e[0]
     else if (k === 'bisonte') { const ab = r >= 0 ? vaiven(.10, .24, .74, .83, r) : 0; M3 = mMul(mMul(mueve(0, .010, .055), mTRS(0, 0, 0, 0, .50 * ab, 1, 1, 1)), mueve(0, -.010, -.055)); if (r >= 0) { const a = vaiven(.24, .34, .66, .76, r), c = vaiven(.40, .47, .47, .56, r), si = 1 - a; mi = mas(va([-iz[0] + .03, .07 - iz[1] - .10 * c, .03 - iz[2]], a), va([0, -.10, -.02], ab * si)); golpe = vaiven(.80, .83, .84, .92, r); cart = r > .47 && r < .62 ? 1 : 0; q.cp = [.004, .062, .045]; } }
     else if (k === 'ballesta' && r >= 0) { const a = vaiven(.08, .24, .70, .86, r), x = 1 - liso(.45, .68, r); vc = r > .36; mc = [0, .035 * x, .10 * x]; mi = va([-iz[0] + .02, .055 - iz[1] - .10 * (1 - liso(.24, .42, r)), .16 + .10 * x - iz[2]], a); golpe = vaiven(.66, .69, .70, .78, r) * .6; } else if (k === 'ballesta') vc = !am || am.mag > 0;
     const rs = en * (corta ? .45 : k === 'bisonte' || k === 'ballesta' ? .25 : k === 'ciclon' ? .30 : k === 'bazuca' ? .10 : .50), M = k === 'cuchillo' ? filo(cam3, p, bz, by, saca, dos) : mMul(mMul(cam3, mTRS(A.vm[0] * (dos ? .72 : 1) * (1 - ai) * (1 - en * .30) + bz * (1 - ai), (A.vm[1] - by) * (1 - ai) - alto * ai - saca * .09 + en * (corta ? .062 : k === 'bisonte' || k === 'ballesta' ? .02 : .070) + golpe * .007, A.vm[2] - ai * .06 + en * (corta ? .02 : .10) - G.kick * .9 + (mel ? gol * .16 : 0), saca * .25 + en * (corta ? .30 : .42) + (k === 'cuchillo' ? .62 - gol * .5 : 0), saca * .5 - en * (corta ? .22 : .16) - golpe * .045 - G.kick * .9 + (mel ? gol * .35 : 0) + (k === 'cuchillo' ? .10 : 0), 1, 1, 1)), giraZ(rs));
-    let U = usa(PR.m); g.uniformMatrix4fv(U.uVP, false, VM); g.uniform1f(U.uWet, -1); if (U.uSR) g.uniform1f(U.uSR, 0); g.uniform3f(U.uVar, 1, 1, 1);
+    let U = usa(PR.m); g.uniformMatrix4fv(U.uVP, false, VM); g.uniform1f(U.uWet, -1); g.uniform1f(U.uSg, 0); if (U.uSR) g.uniform1f(U.uSR, 0); g.uniform3f(U.uVar, 1, 1, 1);
     const T_ = v => v[0] || v[1] || v[2] ? mMul(M, mueve(...v)) : M, B = malla[k + p.team], m = malla[k], iq = A.iq || B.n; pon(0, g.TEXTURE_2D, T['tela_' + p.team]); dibT(U, B, 3, T_(md), 0, iq, 11); if (B.n > iq) dibT(U, B, 3, T_(mi), iq, B.n - iq, 11);
     pon(0, g.TEXTURE_2D, T.blanco); g.uniform3f(U.uVar, ...(p.team === 'A' ? [.150, .108, .060] : [.050, .054, .060])); (A.gu || []).forEach((x, i) => dibT(U, malla['g_' + x[0]], 3, mMul(T_(i ? mi : md), mueve(x[1], x[2], x[3])), 0, malla['g_' + x[0]].n, 15)); g.uniform3f(U.uVar, 1, 1, 1);
     pon(0, g.TEXTURE_2D, T.blanco); g.enable(g.BLEND); g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA); tinte(U, true);
@@ -2594,7 +2595,7 @@ function buscaCubierta(a, o) {                                // sitio cercano d
 }
 
 // ------------------------------------------------------------------ ambiente: hora del dia y tiempo
-const CLIMAS = [['auto', 'cambia en cada zona'], ['dia', 'Día'], ['tarde', 'Atardecer'], ['noche', 'Noche'], ['lluvia', 'Lluvia'], ['niebla', 'Niebla']], RUEDA = ['dia', 'tarde', 'lluvia', 'noche', 'niebla'];
+const CLIMAS = [['auto', 'cambia en cada zona'], ['dia', 'Día'], ['tarde', 'Atardecer'], ['noche', 'Noche'], ['lluvia', 'Lluvia'], ['niebla', 'Niebla']], RUEDA = ['dia', 'tarde', 'dia', 'lluvia', 'noche'];
 const CLI = () => G.clima || 'dia', VISTA = () => TECHADO[MAPA] ? 1 : { noche: .72, niebla: .5, lluvia: .85 }[CLI()] || 1;
 function ponClima() { const k = G.mi ? G.mi.c : (CLIMAS[SET.clima || 0] || CLIMAS[0])[0]; G.clima = k === 'auto' ? RUEDA[(Math.max(1, G.zona || 1) - 1) % RUEDA.length] : k; if (HD.ok) HD.luz(); }
 
