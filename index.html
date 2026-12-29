@@ -100,7 +100,10 @@ const JUEGOS = [
     f: [['f1', 'Pueblo al atardecer'], ['f2', 'Base Polar'], ['f3', 'Mercado'], ['f4', 'Pueblo de noche']] },
   { id: 'chispa', n: 'Chispa y el Valle Brillante', c: '#06303f', logo: 'img/lc.webp', an: 1, img: 'img/tc.webp', en: LOCAL.chispa, fuera: 'https://is.gd/chispa',
     s: 'Plataformas y aventura, 1 o 2 jugadores', t: 'Corre, cabalga y vuela por ocho mundos con Chispa y sus amigos: praderas, playas, selvas, ruinas y volcanes con las maravillas del mundo al fondo.',
-    f: [['c1', 'Chispa y sus amigos'], ['c2', 'Prado Brisa'], ['c3', 'Ruinas del Ocaso'], ['c4', 'Playa Coral'], ['c5', 'Volcán Ceniza']] }
+    f: [['c1', 'Chispa y sus amigos'], ['c2', 'Prado Brisa'], ['c3', 'Ruinas del Ocaso'], ['c4', 'Playa Coral'], ['c5', 'Volcán Ceniza']] },
+  { id: 'furia', n: 'Furia Neón', c: '#0b0a26', logo: 'img/lk.webp', img: 'img/tk.webp', en: 'furia/index.html',
+    s: 'Peleas por equipos, 1 o 2 jugadores', t: 'Sesenta luchadores, cada uno con su especial, su súper y su ataque oculto, en 20 escenarios. Arma un equipo de tres o pelea uno contra uno.',
+    f: [['k1', 'Rayo y Marea'], ['k2', 'Coliseo'], ['k3', 'Templo Lunar'], ['k4', 'Santuario']] }
 ];
 const $ = i => document.getElementById(i), marco = $('juego');
 let cual = 0, jugando = false, tAviso = 0, tCarga = 0, nf = 0, capa = 0, tFoto = 0, pide = 0, AC = null;
