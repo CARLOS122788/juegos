@@ -551,7 +551,7 @@ function damage(v, dmg, head, by, wname) {
   if (v.hp <= 0) {
     v.hp = 0; v.alive = false; v.deaths++; v.dead_t = 0; v.prog = 0;
     if (G.defuser === v) G.defuser = null;
-    if (by && by !== v) { by.kills++; by.money = Math.min(TOPE, by.money + 300); }
+    if (by && by !== v) { by.kills++; by.money = Math.min(TOPE, by.money + 300); if (by.isPlayer && by.alive && enem(by, v)) { if (by.hp < VIDA) by.sanaT = performance.now() + 900; by.hp = VIDA; } }      // cada baja enemiga le devuelve al jugador toda la vida
     feed((by ? by.name : '') + '  [' + wname + (head ? ' +CABEZA' : '') + ']  ' + v.name);
     if (G.bomb.carrier === v) { G.bomb.carrier = null; G.bomb.state = 'dropped'; G.bomb.x = v.x; G.bomb.z = v.z; G.bomb.y = suelo(v.x, v.z, v.y); }
     murio(v, by, head, wname); if (v.isPlayer) { v.j.tienda = false; say('HAS CAIDO', 1.4, v); }
@@ -2674,7 +2674,7 @@ function hud(dt) {
   if (nJ > 1 && JA.gi < 0 && !(JA.n === 0 && teclas)) sub = 'JUGADOR ' + (JA.n + 1) + ': pulsa un boton de tu mando';
   h.sub.textContent = sub;
   h.life.textContent = p.alive ? 'VIDA ' + Math.ceil(p.hp) + (p.armor > 0 ? '   CHALECO ' + Math.ceil(p.armor) : '') + (p.casco ? '   CASCO' : '') : '';
-  h.life.style.color = p.hp < 65 ? '#ff5a4d' : '#f2efe8';
+  h.life.style.color = p.alive && performance.now() < (p.sanaT || 0) ? '#7dff8a' : p.hp < 65 ? '#ff5a4d' : '#f2efe8';
   h.money.textContent = '$ ' + p.money;
   const am = p.ammo[p.cur];
   h.ammo.textContent = p.veh ? 'JEEP ' + Math.ceil(p.veh.hp / p.veh.hp0 * 100) + '%' : p.alive && am ? am.mag + ' / ' + am.res : '';
