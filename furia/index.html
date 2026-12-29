@@ -1109,7 +1109,8 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=Math.random;
 function fighter(id,side,index,hp,meter){
  return {id,side,index,hp,old:hp,meter,x:side?323:157,dir:side?-1:1,z:0,vz:0,vx:0,walk:0,stride:0,duck:false,guard:false,hurt:0,stun:0,flash:0,down:0,win:false,move:null,age:0,hit:false,landed:false,combo:0,comboTime:0,comboDmg:0,lock:0,dash:0,tap:0,tapTime:0,ai:0,plan:{},buf:0,wish:'',delay:0,trail:[],blockTime:0};
 }
-function Battle(mode,teams,difficulty,sound){
+function Battle(mode,teams,difficulty,sound,extra){
+ this.extra=extra||{}; // Arcade: jefe, fuerza y coraza del rival
  this.mode=mode;this.teams=teams.map(t=>t.slice());this.level=difficulty;this.sound=sound;this.training=mode===2;this.dummy=0;
  this.round=0;this.fighters=[];this.next([0,0],[100,100],[0,0]);
 }
@@ -1117,6 +1118,7 @@ const proto=Battle.prototype;
 proto.next=function(ids,hps,bars){
  this.chain=[];this.sudden=0;this.timeout=false;
  this.fighters=this.teams.map((a,k)=>fighter(a[ids[k]],k,ids[k],hps[k],this.training?100:bars[k]));
+ Object.assign(this.fighters[1],this.extra);
  this.phase=this.training?'play':'intro';this.elapsed=0;this.shake=0;this.burst=0;this.fx=[];this.shots=[];this.clock=60*60;this.tick=0;this.freeze=0;this.superTime=0;this.round++;this.loser=-1;
 };
 proto.hitFX=function(x,y,color,n,strength){
@@ -1249,7 +1251,7 @@ proto.strike=function(f,t,m,x,y){
   for(let n=1;n<hits;n++)this.chain.push({f,t,m:{...part,last:n===hits-1},wait:n*6});
   m=part;
  }
- let damage=block?(m.level>=3?1:0):Math.max(.5,Math.round(10*m.damage*ESCALA*roster[f.id].dmg*(roster[f.id].bal||1)*(t.hurt?Math.max(.55,1-f.combo*.095):1))/10);
+ let damage=block?(m.level>=3?1:0):Math.max(.5,Math.round(10*m.damage*ESCALA*roster[f.id].dmg*(roster[f.id].bal||1)*(f.fuerza||1)/(t.coraza||1)*(t.hurt?Math.max(.55,1-f.combo*.095):1))/10);
  if(!block&&t.ward>0){t.ward=0;damage*=.5}
  t.hp=Math.max(this.training?1:0,t.hp-damage);
  f.delay=t.delay=90;
@@ -1312,7 +1314,7 @@ proto.step=function(a,b){
   w.z*=.79;w.move=null;w.guard=false;w.hurt=0;w.duck=false;w.walk=0;w.win=this.elapsed>22;
   if(this.elapsed>=104){
    if(l.index+1===this.teams[this.loser].length)this.phase='over';
-   else this.next(pair.map(v=>v.index+(v===l?1:0)),pair.map(v=>v===l?100:Math.min(100,v.hp+20)),pair.map(v=>v.meter));
+   else this.next(pair.map(v=>v.index+(v===l?1:0)),pair.map(v=>v===l?100:Math.min(100,v.hp+(v.jefe?0:20))),pair.map(v=>v.meter));
   }return;
  }
  if(this.phase!=='play')return;
@@ -1836,7 +1838,7 @@ const music=document.getElementById('music'),cover=document.getElementById('cove
 const low=document.createElement('canvas');low.width=480;low.height=270;
 const g=low.getContext('2d');
 const hue=['#ff4f39','#24e9ff'],yellow='#ffdb3c',white='#fff8eb',violet='#999ec6';
-const modes=['ARCADE','VERSUS LOCAL','ENTRENAMIENTO','CONTROLES'];
+const modes=['ARCADE','COMBATE LIBRE','VERSUS LOCAL','ENTRENAMIENTO','CONTROLES'];
 const levelName=['FÁCIL','NORMAL','DIFÍCIL'];
 const keys=new Set(),fresh=new Set(),buttons=new Set(),hit=new Set();
 const accepted='KeyW KeyA KeyS KeyD KeyJ KeyK KeyL KeyU KeyI KeyO KeyF KeyM KeyQ KeyR KeyT KeyC KeyP KeyH KeyN Digit7 Numpad7 KeyE Space Escape Enter Backspace ArrowUp ArrowDown ArrowLeft ArrowRight NumpadEnter Numpad0 Numpad1 Numpad2 Numpad3 Numpad4 Numpad5 Numpad6 Digit1 Digit2 Digit3 Digit4 Digit5 Digit6'.split(' ');
@@ -1943,15 +1945,15 @@ function change(state){
  music.volume=state==='fight'?.42:.29;
 }
 function title(){
- menu=mode;paused=false;game=null;change('title');
+ menu=arcade?0:mode+1;run=null;paused=false;game=null;change('title');
 }
 function controls(){
  returnState=screen;change('help');
 }
 function begin(){
  fx('confirm');
- if(menu===3){controls();return}
- mode=menu;restartSelect();
+ if(menu===4){controls();return}
+ arcade=menu===0;mode=Math.max(0,menu-1);restartSelect();
 }
 function restartSelect(){
  paused=false;side=0;choice=0;teams=[[],[]];ready=0;count=mode===2?1:duelSize;change('select');
@@ -1973,6 +1975,7 @@ function pick(id){
  if(teams[side].includes(id)){fx('back');toast('Elige otro luchador');return}
  let v=teams[side];v.push(id);fx('confirm');
  if(v.length===count){
+  if(arcade){startRun();return}
   if(mode===0){
    teams[1]=randomized(allIds.filter(k=>!v.includes(k))).slice(0,count);ready=59;
   }else if(side===0){side=1;choice=(id+1)%60}
@@ -1981,7 +1984,7 @@ function pick(id){
 }
 function auto(){
  if(ready){stage=Math.floor(Math.random()*20);fight();return}let j=side;for(let k of randomized(allIds.filter(v=>!teams[j].includes(v)))){
-  pick(k);if(ready||j!==side)break;
+  pick(k);if(ready||j!==side||screen!=='select')break;
  }
 }
 function leave(){
@@ -1995,17 +1998,20 @@ function leave(){
  }
 }
 function fight(){
- game=new Battle(mode,teams,level,fx);paused=false;sub=0;ready=0;resume=0;change('fight');
+ game=new Battle(mode,teams,level,fx,arcadeOpts());paused=false;sub=0;ready=0;resume=0;change('fight');
 }
 function pause(){
  paused=!paused;sub=0;fx(paused?'back':'confirm');canvas.style.cursor=paused?'default':'none';
  music.volume=paused?.17:.42;
 }
 function optionNames(){
+ if(arcade&&run)return arcadeOptions();
  return paused?['CONTINUAR','CONTROLES','REINICIAR COMBATE','CAMBIAR EQUIPO','MENÚ PRINCIPAL']:['REVANCHA','CAMBIAR EQUIPO','MENÚ PRINCIPAL'];
 }
 function chooseOption(){
  fx('confirm');
+ if(arcadeWon()&&!paused){arcadeNext();return}
+ if(arcade&&run&&(paused?sub===2:sub===0))run.seguidos++;
  if(paused){
   if(sub===0){pause();return}
   if(sub===1){controls();return}
@@ -2037,9 +2043,9 @@ function tick(){
   if(delta)browseArt(delta);
   if(back||ok||tap('KeyH')||pt(10))closeArt();
   if(tap('KeyT')||pt(3))tryArt();
- }else if((tap('KeyH')||pt(10))&&screen!=='help')openArt();
+ }else if((tap('KeyH')||pt(10))&&screen!=='help'&&screen!=='ending')openArt();
  else if(screen==='title'){
-  if(delta)moveMenu((menu+4+delta)%4);
+  if(delta)moveMenu((menu+5+delta)%5);
   if(ok||pt(9))begin();else if(back&&portal())saliendo=true;
   if(saliendo&&!buttons.size){saliendo=false;portal().volver()} // al soltar B, para que no la reciba la página
  }else if(screen==='select'){
@@ -2056,22 +2062,26 @@ function tick(){
    else if(tap('KeyR')||pt(3))auto();
    else if(ok||pt(9))pick(choice);
   }
+ }else if(screen==='ladder'){
+  if(ok||pt(9))arcadeFight();else if(back)ladderBack();
+ }else if(screen==='ending'){
+  if(anim>60&&(ok||pt(9)||back))endingClose();
  }else if(screen==='help'){
   if(ok||pt(9)||back||tap('KeyH'))leave();
  }else if(screen==='fight'){
   if(tap('Escape','KeyP')||pt(9)||pt(11)){
-   if(game.phase!=='over')pause();else title();
+   if(game.phase!=='over')pause();else if(!arcade)title();
   }else if(paused||game.phase==='over'){
    let len=optionNames().length;
    if(delta)moveMenu((sub+delta+len)%len);
-   if(ok)chooseOption();else if(back){if(paused)pause();else title()}
+   if(ok)chooseOption();else if(back){if(paused)pause();else if(!arcade)title()}
   }else{
    if(game.training){
     if(tap('KeyT')||pt(8)){game.dummy=(game.dummy+1)%3;fx('select')}
     if(tap('KeyR')||pt(7)){let last=game.dummy;fight();game.dummy=last;fx('confirm')}
    }
    if(resume>0){if(resume%45===0)fx('select');if(--resume===0)fx('confirm')}
-   else{game.step(player(0),player(1));if(game.phase==='over'){sub=0;canvas.style.cursor='default'}}
+   else{if(run)run.cuadros++;game.step(player(0),player(1));if(game.phase==='over'){sub=0;canvas.style.cursor='default'}}
   }
  }
  fresh.clear();hit.clear();wipe=Math.max(0,wipe-.11);
@@ -2425,20 +2435,20 @@ function titleScreen(){
  box(0,0,760,732,hor(0,760,'rgba(0,0,16,.25)','rgba(0,0,18,0)'));
  sparks(46,0,0,1370,745);
  logo();
- for(let j=0;j<4;j++){
-  let on=j===menu,y=394+j*76,x=on?71:63;
+ for(let j=0;j<5;j++){
+  let on=j===menu,y=382+j*68,x=on?71:63;
   if(on){
-   panel(x-9,y+5,443,65,'#f85421',16);panel(x,y,443,65,hor(x,425,'#ffbb1a','#ffea4d'),16);
-   for(let n=0;n<3;n++)panel(x+449+n*13,y,26,65,['#ffdf40','#ffa720','#ef4226'][n],16);
+   panel(x-9,y+5,443,58,'#f85421',16);panel(x,y,443,58,hor(x,425,'#ffbb1a','#ffea4d'),16);
+   for(let n=0;n<3;n++)panel(x+449+n*13,y,26,58,['#ffdf40','#ffa720','#ef4226'][n],16);
    const a=x+32+3*Math.sin(now*6);
-   shape(night,a,y+20,a+17,y+32,a-6,y+45);
+   shape(night,a,y+16,a+17,y+28,a-6,y+41);
   }else{
-   panel(x+15,y+6,394,56,hor(x,409,'rgba(25,24,58,.89)','rgba(8,6,23,.39)'),13);
-   panel(x+15,y+6,18,56,'#605d84',13);
+   panel(x+15,y+4,394,50,hor(x,409,'rgba(25,24,58,.89)','rgba(8,6,23,.39)'),13);
+   panel(x+15,y+4,18,50,'#605d84',13);
   }
-  word(modes[j],x+(on?66:53),y+30,on?48:40,on?night:light,'left',false,339);
-  if(on&&j<2)label(j?'2P':'1P',x+392,y+31,22,'#3c231d','right');
-  area(x,y,459,69,begin,()=>moveMenu(j));
+  word(modes[j],x+(on?66:53),y+27,on?46:38,on?night:light,'left',false,339);
+  if(on&&j<3)label(j===2?'2P':'1P',x+392,y+28,22,'#3c231d','right');
+  area(x,y,459,66,begin,()=>moveMenu(j));
  }
  footerBar();
  let next=prompt(54,usedPad?'D-PAD':'↑ ↓','Elegir');
@@ -2506,7 +2516,7 @@ function selectScreen(){
    area(x,y,610,250,()=>{stage=k;fight()},()=>{stage=k});
   }
  }else{
- heading(mode===2&&side?'ELIGE A TU RIVAL':count===1?'ELIGE A TU LUCHADOR':'FORMA TU EQUIPO',modes[mode]+'   /   '+(side?(mode===2?'RIVAL DE PRÁCTICA':'JUGADOR 2'):'JUGADOR 1')+'     ·     60 LUCHADORES');
+ heading(mode===2&&side?'ELIGE A TU RIVAL':count===1?'ELIGE A TU LUCHADOR':'FORMA TU EQUIPO',(arcade?modes[0]:modes[mode+1])+'   /   '+(side?(mode===2?'RIVAL DE PRÁCTICA':'JUGADOR 2'):'JUGADOR 1')+'     ·     60 LUCHADORES');
  if(mode!==2)selectButton(mode===0?984:1188,63,185,usedPad?'LB':'Q',count+' VS '+count,sizeToggle);
  if(mode!==1)selectButton(1185,63,192,usedPad?'RB':'C',levelName[level],()=>difficulty());
  selectButton(763,63,210,usedPad?'X':'E','PÁG. '+(choice<30?1:2)+' / 2   ›',()=>pageNext());
@@ -2566,6 +2576,7 @@ function openArt(){
  previousScreen=screen;
  if(screen==='select')artId=choice;
  if(screen==='fight')artId=game.fighters[0].id;
+ if(screen==='ladder')artId=run.equipo[0];
  change('book');fx('select');
 }
 function closeArt(){
@@ -2575,7 +2586,8 @@ function closeArt(){
 function browseArt(n){artId=(artId+n+60)%60;fx('select')}
 function tryArt(){
  if(previousScreen==='fight'&&!game.training){toast('Termina el combate para iniciar una práctica.');return}
- mode=2;teams=[[artId],[(artId+1)%60]];count=1;fight();fx('confirm')
+ if(previousScreen==='ladder'){toast('Termina el Arcade para iniciar una práctica.');return}
+ arcade=false;run=null;mode=2;teams=[[artId],[(artId+1)%60]];count=1;fight();fx('confirm')
 }
 function artScreen(){
  bg();const v=roster[artId];
@@ -2603,11 +2615,159 @@ function artScreen(){
  label('Súper con furia llena. Oculto con furia llena y 25 de vida o menos, una vez por ronda.',720,701,23,white,'center',1310);
  footerBar();prompt(56,usedPad?'B':'ESC','Volver');area(34,739,220,66,closeArt);
  prompt(309,'← →','Luchador');
- if(previousScreen!=='fight'||game.training){
+ if(previousScreen!=='ladder'&&(previousScreen!=='fight'||game.training)){
   panel(605,746,403,50,yellow,11);word((usedPad?'Y':'T')+'    PRACTICAR CON '+v.name,805,769,30,night,'center',false,352);
   area(600,736,423,72,tryArt);
  }
  utility()
+}
+
+;
+// Arcade: cinco rivales en orden, jefe final y desenlace de cada luchador.
+let arcade=false,run=null,salirHasta=0;
+const TRONO=17,PASOS=6,RIVAL_FUERZA=[.76,.8,.84,.88,.92];
+// Resistencia y fuerza del jefe según el tamaño del equipo y el nivel.
+const JEFE={1:{coraza:[.95,1,1.1],fuerza:[.95,1.05,1.1]},3:{coraza:[2.4,2.8,3],fuerza:[1,1.15,1.2]}};
+const finales=`RAYO|Devolvió el trono a la gente y volvió a su barrio. Dicen que esa noche nadie necesitó encender la luz.
+MAREA|Abrió las compuertas del palacio y el mar recuperó su puerto. La primera ola llevaba su nombre.
+BRONCE|Fundió la corona y con ella hizo campanas. Cada mañana despiertan a toda la ciudad.
+NIEBLA|Cuando fueron a felicitarla, el trono estaba vacío. Solo quedaba un hilo de humo morado.
+POLAR|Rechazó el premio y volvió a la montaña. Ahora entrena a quien logre subir hasta su puerta.
+VEGA|Convirtió la sala del trono en pista de baile. La fiesta va por su tercera semana.
+JADE|Colgó su espada en la entrada del palacio. Nadie se ha atrevido a preguntar si volverá por ella.
+SOL|Pidió un solo deseo: un día más largo. El torneo entero se quedó a ver el atardecer.
+TITÁN|Se quitó la máscara ante el público, y debajo llevaba otra igual. La ovación duró una hora.
+KITSU|Sonrió, dio una vuelta y se volvió zorro. La corona apareció después en un gallinero.
+CERO|Contó sus victorias, sus derrotas y el resultado. Le dio cero, y por fin quedó en paz.
+DISCO|Cambió los himnos del reino por un bajo profundo. Hasta los guardias marchan con ritmo.
+DANTE|El trueno sonó justo cuando levantó el puño. Jura que fue casualidad.
+SELVA|Plantó una semilla en medio del trono. Hoy es el árbol más alto de la ciudad.
+ROCA|Se sentó en el trono y lo rompió. Decidió que el piso era más cómodo.
+ONI|Buscó un rival más fuerte y no lo encontró. Entonces empezó a enseñar.
+LONG|El dragón de las nubes bajó a saludar. Se fueron juntos antes del amanecer.
+ROXY|Firmó el trono con pintura roja y se fue sin mirar atrás. Es la obra más visitada del museo.
+ORBIT|Usó el premio para reparar su nave. Prometió volver con mejores vistas.
+ECO|Gritó su nombre desde la torre. La ciudad todavía se lo devuelve cada noche.
+ZARPA|Durmió tres días seguidos en el trono. Nadie quiso despertar al tigre.
+TOXINA|Limpió el río que todos daban por perdido. Fue su mezcla más difícil.
+ANUBIS|Pesó la corona en su balanza y pesó más que la justicia. La enterró en la arena.
+MEI|Adornó el palacio con flores de papel. Cada una lleva el nombre de un rival vencido.
+NEXO|Se conectó a la ciudad para darle energía. Las luces parpadean cuando se ríe.
+LUZ|Dejó una lámpara encendida para quien llegue después. Aún no se apaga.
+BASALTO|Volvió a la montaña y se quedó muy quieto. Los pájaros ya hicieron nido en su hombro.
+CRISTAL|Congeló el instante de su victoria. Está en el patio y nunca se derrite.
+SEN|Preparó té para todos sus rivales. Fue la batalla más tranquila de su vida.
+ASCUA|Encendió la antorcha del próximo torneo con un chasquido. Ya hay fila para inscribirse.
+CORSO|Cargó el trono en su barco para venderlo. Pesaba tanto que ahora es un arrecife.
+CORAL|Llevó la corona al fondo del mar. Un cangrejo muy serio gobierna con ella.
+BOREAL|Compartió el banquete con toda la ciudad. Solo se guardó el pescado.
+LUNA|Desde esa noche la luna sale un poco antes. Dice que le debía un favor.
+RYUEN|Rugió una vez y volvió a su templo. Las campanas siguieron sonando hasta el alba.
+POP|Su canción de la victoria fue número uno. Escribió la letra entre dos rounds.
+ACERO|Juró proteger la ciudad sin sentarse en el trono. Prefiere cuidar la puerta.
+RITA|Abrió una escuela de patadas en la plaza. La primera lección es caer con estilo.
+KUMO|Intercambió la corona por un camión de plátanos. Todavía cree que salió ganando.
+COBRA|Se deslizó hasta el trono sin que nadie lo notara. Así gobierna: en silencio.
+AXEL|Puso ruedas al trono y rompió el récord del circuito. No piensa devolverlo.
+MIAU|Tiró la corona de la mesa solo para ver qué pasaba. Luego se durmió encima del trofeo.
+RIO|Dejó su sombrero en el trono y siguió su camino. El oeste no se recorre solo.
+IRIS|Mil mariposas salieron por las ventanas del palacio. Una se quedó a vivir con ella.
+OGRO|Todos esperaban un rugido y dio las gracias. El público lloró más que él.
+CUERVO|Se llevó una sola joya, la más pequeña. Brillaba igual que un recuerdo.
+IVAR|Cantó su hazaña en el gran salón. La canción dura cuatro horas y nadie se fue.
+PULSO|Subió el volumen hasta que la ciudad latió al mismo compás. Los vecinos pidieron otra.
+DELTA|Escribió su informe en tres palabras: misión cumplida, descanso. Nadie le creyó la última.
+PLUMA|Voló una vez alrededor del palacio. Donde cayó una pluma, nació un jardín.
+LEÓN|Rugió desde el balcón y la ciudad entera contestó. Un rey no necesita corona.
+ALBA|Se quitó la venda para ver amanecer. Dijo que era justo como lo imaginaba.
+ORÁCULO|Ya sabía cómo terminaba. Aun así, se permitió una sonrisa de sorpresa.
+LILITH|Firmó un pacto con la ciudad: ella la cuida y nadie pregunta por qué.
+JACK|Encendió una calabaza en cada ventana. Desde entonces hay fiesta todos los meses.
+FREYA|Llevó a sus rivales caídos a su propia mesa. Brindaron juntos hasta el amanecer.
+TORO|Atravesó tres muros para salir a saludar. Ya está pagando la reparación.
+JUNCO|Se inclinó ante el trono vacío y volvió al bambú. El viento sabe dónde encontrarle.
+LOBO|Aulló desde la torre más alta. Esta vez, la manada respondió.
+REINA|Recuperó lo que siempre fue suyo. Su primera orden fue organizar otro torneo.`.split('\n').reduce((o,v)=>{const [a,b]=v.split('|');o[a]=b;return o},{});
+function startRun(){
+ const mios=teams[0].slice(),id=n=>roster.findIndex(r=>r.name===n);
+ const jefe=mios.includes(id('REINA'))?id('LEÓN'):id('REINA');
+ const libres=randomized(allIds.filter(k=>k!==jefe&&!mios.includes(k))),sitios=randomized(arenas.map((v,j)=>j).filter(j=>j!==TRONO));
+ run={paso:0,seguidos:0,cuadros:0,equipo:mios,rivales:Array.from({length:PASOS-1},(v,j)=>({ids:libres.slice(j*count,j*count+count),sitio:sitios[j]})).concat({ids:[jefe],sitio:TRONO,jefe:true})};
+ ready=0;change('ladder');
+}
+function arcadeFight(){
+ const r=run.rivales[run.paso];teams=[run.equipo.slice(),r.ids.slice()];stage=r.sitio;fight();
+}
+function arcadeOpts(){
+ if(!arcade||!run)return null;
+ const r=run.rivales[run.paso],j=JEFE[count];
+ return r.jefe?{jefe:true,fuerza:j.fuerza[level],coraza:j.coraza[level]}:{fuerza:RIVAL_FUERZA[run.paso]};
+}
+const arcadeWon=()=>arcade&&run&&game&&game.phase==='over'&&game.loser===1;
+function arcadeOptions(){
+ return paused?['CONTINUAR','CONTROLES','REINICIAR COMBATE','EMPEZAR DE NUEVO','MENÚ PRINCIPAL']:arcadeWon()?[run.paso===PASOS-1?'VER EL FINAL':'SIGUIENTE COMBATE']:['INTENTAR OTRA VEZ','EMPEZAR DE NUEVO','MENÚ PRINCIPAL'];
+}
+function arcadeNext(){
+ if(run.paso===PASOS-1){run.campeon=game.fighters[0].id;game=null;change('ending');fx('super')}
+ else{run.paso++;game=null;change('ladder')}
+}
+function ladderBack(){
+ if(!run.paso&&!run.seguidos){fx('back');restartSelect();return}
+ if(now<salirHasta){fx('back');title();return}
+ salirHasta=now+2.5;fx('back');toast('Pulsa volver otra vez para dejar el Arcade.');
+}
+function endingClose(){fx('confirm');title()}
+function lines(txt,size,max){
+ ctx.font=size+'px Texto, Arial, sans-serif';const out=[''];
+ for(const w of txt.split(' ')){const t=(out[out.length-1]+' '+w).trim();if(ctx.measureText(t).width>max)out.push(w);else out[out.length-1]=t}
+ return out;
+}
+function ladderScreen(){
+ bg();const r=run.rivales[run.paso],c=r.jefe?'#ff3d57':hue[1];
+ heading(r.jefe?'JEFE FINAL':'COMBATE '+(run.paso+1)+' DE '+PASOS,'ARCADE    /    Nivel '+levelName[level].toLowerCase()+(run.seguidos?'    /    Reintentos: '+run.seguidos:''));
+ landscape(g,r.sitio,now);
+ panel(58,167,1324,366,c,24);ctx.save();panel(62,171,1316,358,null,24);ctx.clip();
+ ctx.drawImage(low,0,72,480,131,62,171,1316,358);box(62,171,1316,358,'rgba(6,5,28,.45)');
+ const n=r.ids.length,w=n===1?440:250;
+ r.ids.forEach((id,k)=>{
+  const x=1350-w*(n-k)-(n-k-1)*14,h=358;
+  ctx.save();panel(x,171,w,h,null,30);ctx.clip();box(x,171,w,h,'#0c0c26');face(id,x,171,w,h,true);
+  box(x,390,w,140,vert(390,140,'rgba(4,4,22,0)','rgba(4,4,22,.97)'));word(roster[id].name,x+w/2-6,494,n===1?64:45,white,'center',false,w-44);ctx.restore();
+ });
+ ctx.restore();
+ label(r.jefe?'EL TRONO TE ESPERA':n===1?'TU RIVAL':'EQUIPO RIVAL',104,222,24,r.jefe?'#ff8a99':'#7df3ff');
+ word(arenas[r.sitio],102,276,62,white,'left',false,450);
+ label(r.jefe?(count===3?'Pelea sin equipo, pero aguanta mucho más':'Aguanta más y pega más fuerte'):n===1?roster[r.ids[0]].style+' · '+roster[r.ids[0]].spec:'Pelean en este orden, de izquierda a derecha',104,328,21,light,'left',430);
+ run.equipo.forEach((id,k)=>{const x=104+k*112;box(x-3,389,106,86,hue[0]);face(id,x,392,100,80,false,-17)});
+ label('TU EQUIPO',104,368,19,'#ff9d8f');
+ for(let k=0;k<PASOS;k++){
+  const q=run.rivales[k],x=82+k*218,y=566,on=k===run.paso,hecho=k<run.paso;
+  if(k)box(x-34,y+58,30,6,hecho||on?yellow:'#403d62');
+  panel(x-5,y-5,194,134,on?yellow:hecho?'#4d7a5a':'#403d62',14);
+  ctx.save();panel(x,y,184,124,null,13);ctx.clip();box(x,y,184,124,'#12122e');
+  if(q.jefe&&!on)word('?',x+92,y+52,84,'#ff5468','center');else face(q.ids[0],x,y,184,124,false,-22);
+  if(hecho){box(x,y,184,124,'rgba(6,10,24,.68)');word('VENCIDO',x+92,y+48,38,'#8dffab','center')}
+  box(x,y+92,184,32,on?yellow:'rgba(3,3,21,.85)');label(q.jefe?'JEFE':'COMBATE '+(k+1),x+92,y+107,18,on?night:light,'center');ctx.restore();
+ }
+ footerBar();let m=prompt(54,usedPad?'A':'ENTER',r.jefe?'Pelear por el trono':'Pelear',771,yellow);area(44,738,m-54,64,arcadeFight);
+ const b=m+16;m=prompt(b,usedPad?'B':'ESC','Volver');area(b-8,738,m-b,64,ladderBack);
+ badge(usedPad?'LS · PODERES':'H · PODERES',952,770,218);area(944,738,234,70,openArt);utility();
+}
+function endingScreen(){
+ const id=run.campeon,v=roster[id];
+ landscape(g,TRONO,now);ctx.imageSmoothingEnabled=false;ctx.drawImage(low,0,0,480,270,0,0,1440,810);ctx.imageSmoothingEnabled=true;
+ box(0,0,1440,810,'rgba(7,5,30,.72)');sparks(60,0,0,1440,740);
+ panel(76,80,602,612,yellow,76);ctx.save();panel(86,89,582,594,null,73);ctx.clip();face(id,81,83,614,612);
+ box(76,473,600,238,vert(473,238,'rgba(6,6,27,0)',night));ctx.restore();
+ word(v.name,333,597,86,white,'center',false,496,9);
+ word('¡GANASTE EL TORNEO!',716,134,88,yellow,'left',false,650,12);
+ lines(finales[v.name],29,628).forEach((t,k)=>label(t,718,226+k*43,29,white));
+ const s=Math.floor(run.cuadros/60);
+ [['TIEMPO DE PELEA',Math.floor(s/60)+':'+String(s%60).padStart(2,'0')],['REINTENTOS',String(run.seguidos)],['NIVEL',levelName[level]]].forEach(([a,b],k)=>{
+  const x=704+k*222;panel(x,436,212,104,'rgba(24,22,60,.94)',12);label(a,x+106,462,17,'#aeb2dc','center');word(b,x+106,504,44,k===1&&!run.seguidos?'#8dffab':white,'center',false,180);
+ });
+ run.equipo.forEach((q,k)=>{const x=718+k*136;box(x-4,572,128,104,q===id?yellow:'#5a567f');face(q,x,576,120,96,false,-17)});
+ footerBar();const m=prompt(54,usedPad?'A':'ENTER','Menú principal',771,yellow);area(44,738,m-54,64,endingClose);utility();
 }
 
 ;
@@ -2625,6 +2785,7 @@ function drawFighter(f,t){
    g.save();g.globalAlpha=.24/i;g.translate(-f.dir*i*10,0);drawActor(g,f,t);g.restore();
   }
  }
+ if(f.jefe&&f.hp>0){g.save();g.globalAlpha=.3+.1*Math.sin(t*5);g.globalCompositeOperation='lighter';glow(f.x,232-f.z-56,72,'#ff2f55');g.restore()}
  drawActor(g,f,t);
  if(f.ice>0||f.ward>0||f.roots>0||f.speedUp>0||f.slow>0){
   g.save();g.strokeStyle=f.ice>0?'#bfffff':f.ward>0?'#ffeb75':f.roots>0?'#7eff75':f.slow>0?'#ff88cc':'#71fff7';
@@ -2744,7 +2905,7 @@ function hudSide(f){
  ctx.restore();
  let align=flip?'right':'left';
  word(roster[id].name,at(169),43,43,white,align,false,237,3);
- label(f.side?(mode===1?'J2':mode===2?'RIVAL':'CPU'):'J1',at(606),44,21,c,flip?'left':'right');
+ label(f.side?(mode===1?'J2':mode===2?'RIVAL':f.jefe?'JEFE FINAL':'CPU'):'J1',at(606),44,21,c,flip?'left':'right');
  word(full?'SÚPER':'FURIA',at(99),762,27,night,'center');
  let onPad=padCount>=2||padCount===1&&(mode===1?flip:!flip);
  let ai=flip&&mode!==1;
@@ -2819,7 +2980,7 @@ function battleScreen(){
   if(start){
    panel(529,242,382,46,night);label(arenas[stage],720,264,23,yellow,'center',349);
    burstText('RONDA '+game.round,white,135);
-  }else burstText('¡A PELEAR!',yellow,142);
+  }else burstText(game.extra.jefe?'¡POR EL TRONO!':'¡A PELEAR!',yellow,142);
  }else if(game.phase==='end'&&game.elapsed<74)burstText(game.timeout?'¡TIEMPO!':'K.O.',yellow,172);
  if(resume>0&&!paused&&game.phase!=='over')burstText(String(Math.ceil(resume/45)),yellow,190);
  if(game.sudden>0&&game.phase==='play')word('MUERTE SÚBITA',720,253,72,yellow,'center',false,800,10);
@@ -2858,6 +3019,8 @@ function paint(){
   case 'title':titleScreen();break;
   case 'select':selectScreen();break;
   case 'help':helpScreen();break;
+  case 'ladder':ladderScreen();break;
+  case 'ending':endingScreen();break;
   case 'fight':battleScreen();break;
  }
  if(noteUntil>now){panel(343,688,754,42,night,10);label(notice,720,708,20,yellow,'center',711)}
