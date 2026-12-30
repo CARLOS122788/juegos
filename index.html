@@ -102,7 +102,7 @@ const JUEGOS = [
     s: 'Plataformas y aventura, 1 o 2 jugadores', t: 'Corre, cabalga y vuela por ocho mundos con Chispa y sus amigos: praderas, playas, selvas, ruinas y volcanes con las maravillas del mundo al fondo.',
     f: [['c1', 'Chispa y sus amigos'], ['c2', 'Prado Brisa'], ['c3', 'Ruinas del Ocaso'], ['c4', 'Playa Coral'], ['c5', 'Volcán Ceniza']] },
   { id: 'furia', n: 'Furia Neón', c: '#0b0a26', logo: 'img/lk.webp', img: 'img/tk.webp', en: 'furia/index.html',
-    s: 'Peleas por equipos, 1 o 2 jugadores', t: '41 luchadores redibujados, y 19 más que se irán liberando, cada uno con su especial, su súper y su ataque oculto, en 20 escenarios. Vence a cinco rivales y al jefe final en Arcade, o reta a otra persona.',
+    s: 'Peleas por equipos, 1 o 2 jugadores', t: '41 luchadores redibujados, y 9 más que se irán liberando, cada uno con su especial, su súper y su ataque oculto, en 20 escenarios. Vence a cinco rivales y al jefe final en Arcade, o reta a otra persona.',
     f: [['k1', 'Rayo y Marea'], ['k2', 'Coliseo'], ['k3', 'Templo Lunar'], ['k4', 'Santuario']] }
 ];
 const $ = i => document.getElementById(i), marco = $('juego');
@@ -142,7 +142,7 @@ function jugar() {
   try { localStorage.setItem('portal-ultimo', j.id); } catch (e) {}
   try { const r = document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {}
   tic(880, .12); $('carga').style.setProperty('--c', j.c); $('cl').src = j.logo; $('cf').src = $('capa' + capa).src; $('carga').className = 'si';
-  marco.src = j.en + (j.en.includes('?') ? '&' : '?') + 'v=1798661054'; marco.style.display = $('salir').style.display = 'block'; jugando = true; const t0 = Date.now();
+  marco.src = j.en + (j.en.includes('?') ? '&' : '?') + 'v=1798666221'; marco.style.display = $('salir').style.display = 'block'; jugando = true; const t0 = Date.now();
   clearInterval(tCarga); tCarga = setInterval(() => {                      // la portada se queda hasta que el menu del juego esta listo
     let ok = Date.now() - t0 > 45000; try { const d = marco.contentWindow.document; if (d.readyState === 'complete' && Date.now() - t0 > 1500) ok = ok || j.id !== 'frente' || [...d.querySelectorAll('.menu')].some(m => m.style.display === 'flex'); const q = d.body && d.body.lastElementChild; if (j.id === 'frente' && q && /^Cargando|^Preparando/.test(q.textContent) && q.textContent.length < 60) $('ct').textContent = q.textContent; } catch (e) {}
     if (ok) { clearInterval(tCarga); $('carga').className = ''; $('portal').style.display = 'none'; $('capa0').removeAttribute('src'); $('capa1').removeAttribute('src'); }      // y se suelta la memoria de las fotos
