@@ -2852,19 +2852,35 @@ window.FIGURAS={tiene:id=>!!busca(id),dibuja(ctx,f,p,t){
 const C=window.CUERPOS||{},viejo=window.drawActor,lista={};
 // Solo quedan abiertos los que se usan: cada hoja ocupa unos 18 MB de memoria. TOPE = dos equipos de tres.
 const TOPE=6,uso={},carga={},fallas={};let turno=0;
+// Cada hoja se abre fuera del hilo del juego y de una en una, para que la pantalla no se detenga
+const cola=new Set();let abre=false;
 function pide(id){
- if(!C[id]||window.CUERPOS_QUIETO)return null;uso[id]=++turno;if(lista[id]||carga[id])return lista[id];
- const i=new Image();carga[id]=1;
- i.onload=()=>{const k=document.createElement('canvas');k.width=i.naturalWidth;k.height=i.naturalHeight;k.getContext('2d').drawImage(i,0,0);i.onload=i.onerror=null;i.src='';lista[id]=k;delete carga[id];
-  const v=Object.keys(lista).sort((a,b)=>uso[a]-uso[b]);while(v.length>TOPE){const x=v.shift();lista[x].width=lista[x].height=0;delete lista[x]}};
- // si la red falla, reintenta; tras cuatro fallas se usa el dibujo de antes
- i.onerror=()=>{fallas[id]=(fallas[id]||0)+1;if(fallas[id]>3)delete C[id];setTimeout(()=>{delete carga[id]},700*fallas[id])};i.src=C[id].src;return null;
+ if(!C[id]||window.CUERPOS_QUIETO)return null;uso[id]=++turno;if(!lista[id]&&!carga[id]){cola.add(+id);sigue()}return lista[id]||null;
 }
-REPONER.push(()=>{for(const x in lista){lista[x].width=lista[x].height=0;delete lista[x]}});
+async function saca(id){
+ try{const d=C[id].datos||await(await fetch(C[id].src)).blob();return await createImageBitmap(d)}
+ catch(e){const i=new Image();i.src=C[id].src;await i.decode();return i}
+}
+async function sigue(){
+ if(abre)return;abre=true;
+ while(cola.size){
+  const v=[...cola].sort((a,b)=>uso[b]-uso[a]),id=v[0];cola.delete(id);
+  for(const x of v.slice(TOPE))cola.delete(x); // lo que ya nadie espera no se abre
+  if(!C[id]||lista[id])continue;carga[id]=1;
+  try{lista[id]=await saca(id);delete carga[id];
+   const l=Object.keys(lista).sort((a,b)=>uso[a]-uso[b]);while(l.length>TOPE)tira(l.shift())}
+  // si la red falla, reintenta; tras cuatro fallas se usa el dibujo de antes
+  catch(e){fallas[id]=(fallas[id]||0)+1;if(fallas[id]>3)delete C[id];setTimeout(()=>{delete carga[id]},700*fallas[id])}
+  await new Promise(r=>requestAnimationFrame(r));
+ }
+ abre=false;
+}
+function tira(x){if(lista[x]&&lista[x].close)lista[x].close();delete lista[x]}
+REPONER.push(()=>{for(const x in lista)tira(x)});
 window.CUERPOS_PIDE=ids=>ids.forEach(pide);
 window.CUERPOS_FALTAN=ids=>ids.filter(id=>C[id]&&!pide(id)).length;
 // En la página cada hoja es un archivo aparte: se van bajando una por una mientras se ven los menús
-window.CUERPOS_BAJA=async()=>{for(const id in C){const r=C[id].src;if(r.startsWith('data:')||r.startsWith('blob:'))continue;try{const q=await fetch(r);if(q.ok&&C[id])C[id].src=URL.createObjectURL(await q.blob())}catch(e){}}};
+window.CUERPOS_BAJA=async()=>{for(const id in C){const r=C[id].src;if(r.startsWith('data:')||C[id].datos)continue;try{const q=await fetch(r);if(q.ok){const d=await q.blob();if(C[id])C[id].datos=d}}catch(e){}}};
 window.CUERPOS_ABIERTOS=()=>Object.keys(lista);
 // 0-3 guardia, 4-7 caminar, 8-10 rápido, 11-13 fuerte, 14-16 patada, 17-19 gancho, 20 agachado, 21 barrida, 22 cubre, 23 salto, 24 patada aérea,
 // 25 cubre abajo, 26 cara, 27 estómago, 28 cae, 29 tirado, 30 se levanta, 31 gana, 32-34 poder, 35 hombro, 36 codo, 37 gana cruzado
@@ -3282,11 +3298,11 @@ function pick(id){
  if(ready)return;
  if(!libre(id)){fx('back');toast(roster[id].name+' llegará pronto');return}
  if(teams[side].includes(id)){fx('back');toast('Elige otro luchador');return}
- let v=teams[side];v.push(id);fx('confirm');
+ let v=teams[side];v.push(id);fx('confirm');if(window.CUERPOS_PIDE)CUERPOS_PIDE([id]);
  if(v.length===count){
   if(arcade){if(count===3)abrirOrden(startRun,()=>{choice=teams[0].pop();change('select')});else startRun();return}
   if(mode===0){
-   teams[1]=randomized(libres.filter(k=>!v.includes(k))).slice(0,count);ready=59;
+   teams[1]=randomized(libres.filter(k=>!v.includes(k))).slice(0,count);ready=59;if(window.CUERPOS_PIDE)CUERPOS_PIDE(teams.flat());
   }else if(side===0){side=1;choice=siguienteLibre(id)}
   else ready=59;
  }else choice=siguienteLibre(id,v);
@@ -3400,7 +3416,7 @@ function tick(){
  fresh.clear();hit.clear();wipe=Math.max(0,wipe-.11);
 }
 // La pelea espera a que los dibujos de los dos equipos estén abiertos
-const abriendo=()=>!!window.CUERPOS_FALTAN&&CUERPOS_FALTAN(teams.flat());
+const abriendo=()=>!!window.CUERPOS_FALTAN&&CUERPOS_FALTAN(teams.flat())>0||!fondoListo(stage);
 let lastTime=0,delay=0;
 function frame(stamp){
  let dt=lastTime?Math.min(83,stamp-lastTime):16.7;
@@ -4340,9 +4356,8 @@ function selectScreen(){
   heading('ELIGE EL ESCENARIO','20 ESCENARIOS    /    Elige con las flechas y confirma con Enter o A.');
   selectButton(1010,63,348,usedPad?'X':'E','PÁGINA '+(1+Math.floor(stage/4))+' / 5   ›',()=>pageNext());
   let first=Math.floor(stage/4)*4;
-  let toca=[0,1,2,3].map(v=>first+v).find(v=>!minis[v]);if(toca===undefined)toca=first+giro++%4;
-  landscape(g,toca,now);
-  {const q=minis[toca]||(minis[toca]=Object.assign(document.createElement('canvas'),{width:915,height:375}));q.getContext('2d').drawImage(low,0,132,1440,597,0,0,915,375)}
+  let toca=miniFalta();if(toca===undefined)toca=stage;
+  if(fondoListo(toca)){landscape(g,toca,now);const q=minis[toca]||(minis[toca]=Object.assign(document.createElement('canvas'),{width:915,height:375}));q.getContext('2d').drawImage(low,0,132,1440,597,0,0,915,375)}
   for(let k=first;k<first+4;k++){
    let x=80+(k%2)*655,y=167+Math.floor((k-first)/2)*278;
    box(x-5,y-5,620,260,stage===k?yellow:'#535573');
@@ -4702,13 +4717,16 @@ function orderScreen(){
 // 1) imágenes ya abiertas, 2) cada efecto dibujado una vez con la pantalla de carga encima, 3) el siguiente escenario, por partes.
 const lienzoDe=i=>{const k=document.createElement('canvas');k.width=i.naturalWidth;k.height=i.naturalHeight;k.naturalWidth=k.width;k.getContext('2d').drawImage(i,0,0);return k};
 // Escenario que viene: se adelanta un pedazo por cuadro mientras se ven los menús
+const miniFalta=()=>{if(screen!=='select'||!ready)return;const p=Math.floor(stage/4)*4;return[p,p+1,p+2,p+3].find(v=>!minis[v])};
 function sitioQueViene(){
+ if(screen==='fight'&&game.phase!=='over')return stage;
+ const m=miniFalta();if(m!==undefined)return m;
  if(arcade&&run){const r=run.rivales[Math.min(run.rivales.length-1,run.paso+(screen==='fight'?1:0))];return r.sitio}
  return arcade?4:stage;
 }
 const fondoListo=id=>!window.ESCENAS||!ESCENAS.tiene(id)||ESCENAS.lista(id);
 function adelanta(){
- if(!window.ESCENAS||screen==='fight'&&game.phase!=='over')return;
+ if(!window.ESCENAS||screen==='fight'&&game.phase!=='over'&&fondoListo(stage))return;
  ESCENAS.adelanta(screen==='order'?arcade?run?sitioQueViene():4:stage:sitioQueViene(),g);
 }
 // Muestrario de carga: menús y peleas de prueba, en silencio. Cada llamada dibuja un cuadro; al acabar deja todo como estaba.
@@ -4991,7 +5009,7 @@ function battleScreen(){
  let pair=game.fighters,t=game.tick/60;
  g.save();
  let jitter=game.shake>.25?game.shake:0;
- landscape(g,stage,t,(game.cam||0)/9);
+ if(fondoListo(stage))landscape(g,stage,t,(game.cam||0)/9);else{g.fillStyle='#0b0a26';g.fillRect(0,0,480,270)}
  penumbra(t);
  const cam=Math.round((game.cam||0)*3)/3;g.save();g.translate(-cam,0);
  for(let f of pair)groundShadow(f);
@@ -5025,7 +5043,7 @@ function battleScreen(){
  panel(596,741,248,43,'rgba(8,7,30,.92)',10);
  label(usedPad?'MENÚ   /   PAUSA':'P   /   PAUSA',720,761,18,white,'center');
  if(!paused&&game.phase!=='over')area(592,734,252,62,pause);
- if(!paused&&game.phase!=='over'&&abriendo())word('CARGANDO LUCHADORES…',720,400,64,yellow,'center',false,900,10);
+ if(!paused&&game.phase!=='over'&&abriendo())word('PREPARANDO LA PELEA…',720,400,64,yellow,'center',false,900,10);
  else if(game.phase==='intro'){
   let start=game.elapsed<45;
   if(start){
@@ -5087,7 +5105,7 @@ function paint(){
   case 'fight':battleScreen();break;
  }
  if(noteUntil>now){panel(343,688,754,42,night,10);label(notice,720,708,20,yellow,'center',711)}
- if(wipe>0)shape('#fbb328',-80,0,1530*wipe,0,1530*wipe-134,810,-80,810);
+ if(wipe>0){const x=1530*wipe;shape('#fbb328',x-60,0,x,0,x-134,810,x-194,810);shape('#0b0a26',-80,0,x-26,0,x-160,810,-80,810)}
 }
 })();
 
