@@ -3234,7 +3234,7 @@ function player(j){
   l:pk(14)||key(j?'ArrowLeft':'KeyA'),r:pk(15)||key(j?'ArrowRight':'KeyD'),
   d:pk(13)||key(j?'ArrowDown':'KeyS'),jump:ph(12)||tap(j?'ArrowUp':'KeyW'),saltoSuelto:!pk(12)&&!key(j?'ArrowUp':'KeyW'),
   leftTap:ph(14)||tap(j?'ArrowLeft':'KeyA'),rightTap:ph(15)||tap(j?'ArrowRight':'KeyD'),
-  guard:pk(4)||pk(6)||(j?key('Numpad3','Digit3'):key('KeyL')),
+  guard:false, // sin botón: se cubre con la palanca hacia atrás
   jab:ph(2)||(j?tap('Numpad1','Digit1'):tap('KeyJ')),
   kick:ph(0)||(j?tap('Numpad2','Digit2'):tap('KeyK')),
   heavy:ph(3)||(j?tap('Numpad4','Digit4'):tap('KeyU')),
@@ -4390,7 +4390,7 @@ function helpScreen(){
  let rows=[
  ['Moverse','A  /  D','←  /  →','←  /  →'],['Saltar  /  agacharse','W  /  S','↑  /  ↓','↑  /  ↓'],
  ['Golpe débil','J','1','X'],['Golpe fuerte','U','4','Y'],['Patada débil','K','2','A'],['Patada fuerte','I','5','B'],['Especial  ·  con ↓, el segundo','O','6','RT'],
- ['Bloquear','L  o  atrás','3  o  atrás','LB  o  atrás'],['Súper  ·  barra llena','Espacio','0','RB'],['Pausa','P  /  Esc','P  /  Esc','Menú']];
+ ['Cubrirse  ·  al lado contrario del rival','Atrás','Atrás','Atrás'],['Súper  ·  barra llena','Espacio','0','RB'],['Pausa','P  /  Esc','P  /  Esc','Menú']];
  panel(63,172,1317,46,yellow,10);
  titles.forEach((s,k)=>label(s,x[k],194,21,night));
  rows.forEach((v,j)=>{
