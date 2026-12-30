@@ -60,6 +60,12 @@ window.CARAS_SRC="data:image/webp;base64,UklGRmwdBABXRUJQVlA4WAoAAAAQAAAAvwYAfwQ
 (window.CUERPOS=window.CUERPOS||{})[9]={cuadros:[[4, 4, 230, 315, 127.9, 313.0], [238, 4, 232, 329, 131.9, 326.9], [474, 4, 231, 319, 131.2, 317.4], [709, 4, 237, 297, 133.0, 295.5], [950, 4, 262, 329, 136.9, 327.6], [1216, 4, 222, 340, 126.9, 337.8], [1442, 4, 241, 335, 127.9, 332.7], [1687, 4, 221, 337, 126.9, 334.9], [4, 348, 246, 314, 142.5, 312.3], [254, 348, 313, 315, 145.4, 313.0], [571, 348, 247, 317, 142.9, 315.2], [822, 348, 284, 313, 160.7, 310.8], [1110, 348, 359, 312, 136.0, 310.1], [1473, 348, 254, 315, 145.4, 313.0], [1731, 348, 208, 346, 121.4, 343.6], [4, 698, 331, 339, 111.5, 337.1], [339, 698, 221, 348, 114.4, 345.8], [564, 698, 236, 293, 127.9, 291.1], [804, 698, 233, 358, 129.4, 356.0], [1041, 698, 243, 321, 134.9, 319.6], [1288, 698, 281, 275, 143.6, 272.9], [1573, 698, 344, 247, 144.7, 245.2], [4, 1060, 251, 329, 130.9, 326.9], [259, 1060, 235, 286, 55.8, 320.6], [498, 1060, 359, 246, 129.8, 273.7], [861, 1060, 253, 249, 134.9, 247.4], [1118, 1060, 289, 332, 168.4, 329.8], [1411, 1060, 254, 308, 128.7, 305.7], [1669, 1060, 363, 246, 192.8, 255.7], [4, 1396, 367, 86, 203.7, 84.1], [375, 1396, 278, 272, 101.0, 270.0], [657, 1396, 263, 346, 145.1, 343.6], [924, 1396, 279, 325, 144.0, 323.2], [1207, 1396, 336, 327, 161.8, 325.4], [1547, 1396, 292, 327, 162.2, 325.4], [4, 1746, 293, 317, 13.5, 315.2], [301, 1746, 311, 341, 160.7, 339.2], [616, 1746, 288, 345, 171.7, 342.9]],src:"cuerpos/9.webp?v=68936579"};
 
 ;
+// Si la consola o la tele se queda sin memoria de video, borra los lienzos y les quita su escala.
+// Aquí se detecta y cada parte del juego vuelve a crear sus dibujos en el siguiente cuadro.
+window.REPONER=[];window.PERDIDO=false;
+{const crea=document.createElement.bind(document),avisa=()=>{window.PERDIDO=true};
+document.createElement=(t,...r)=>{const e=crea(t,...r);if(t==='canvas'){e.addEventListener('contextlost',avisa);e.addEventListener('contextrestored',avisa)}return e};
+for(const e of document.querySelectorAll('canvas')){e.addEventListener('contextlost',avisa);e.addEventListener('contextrestored',avisa)}}
 // Bahía del Sol. Escenario a 480 x 270, con capas de paralaje.
 (() => {
   'use strict';
@@ -633,6 +639,7 @@ window.CARAS_SRC="data:image/webp;base64,UklGRmwdBABXRUJQVlA4WAoAAAAQAAAAvwYAfwQ
     signs=layer(paintSigns);
     roof=layer(paintRoof);
   }
+  REPONER.push(()=>{sky=null});
   window.drawArena=function(ctx,seconds=0,pan=0) {
     if(!sky)init();
     g=ctx;
@@ -1936,12 +1943,12 @@ function cuello(p,R,w=4.4){
  pieza(P,R,2,.4,r=>{c.fillStyle=r[1];c.fillRect(b[0]-9,b[1]-3,20,7)});
 }
 function torso(p,sx,fn){const dx=p.sh[0]-p.hp[0],dy=p.hp[1]-p.sh[1];en(p.hp[0],p.hp[1],Math.atan2(dx,dy),fn,sx*.86,Math.hypot(dx,dy)/29)}
-let fotos=null;if(window.FOTOS_SRC){const i=new Image();i.onload=()=>{const k=document.createElement('canvas');k.width=i.naturalWidth;k.height=i.naturalHeight;k.getContext('2d').drawImage(i,0,0);fotos=k};i.src=window.FOTOS_SRC}
+let fotos=null;if(window.FOTOS_SRC){const i=new Image();i.onload=()=>{fotos=i};i.src=window.FOTOS_SRC}
 // Cada cara se reduce una sola vez al tamaño en que se ve
-let caras=null;if(window.CARAS_SRC){const i=new Image();i.onload=()=>{const k=document.createElement('canvas');k.width=i.naturalWidth;k.height=i.naturalHeight;k.getContext('2d').drawImage(i,0,0);caras=k};i.src=window.CARAS_SRC}
+let caras=null;if(window.CARAS_SRC){const i=new Image();i.onload=()=>{caras=i};i.src=window.CARAS_SRC}
 // Qué cara pone cada quien: 0 serio, 1 grita, 2 dolor, 3 baja la barbilla, 4 perfil, 5 sonrisa
 function gesto(f){if(!caras||!(f.id in window.CARAS))return -1;if(f.down||f.hurt)return 2;const m=f.move;if(m){const g=f.age<m.wind*.6?0:f.age<m.wind+m.live+4?1:0;return m.pose==='punch'||m.pose==='low'?(g?4:0):g}if(f.win)return 5;if(f.guard)return 3;return 0}
-const listas={};function cabezaLista(id,f,g=-1){const l=id+':'+g;if(listas[l])return listas[l];const m=Math.ceil((g<0?380:460)*f[3]*PX*1.15),k=document.createElement('canvas');k.width=k.height=m;const q=k.getContext('2d');q.imageSmoothingQuality='high';if(g<0)q.drawImage(fotos,f[0]%10*190,Math.floor(f[0]/10)*190,190,190,0,0,m,m);else q.drawImage(caras,g*288,window.CARAS[id]*288,288,288,0,0,m,m);return listas[l]=k}
+const listas={};REPONER.push(()=>{for(const k in listas)delete listas[k]});function cabezaLista(id,f,g=-1){const l=id+':'+g;if(listas[l])return listas[l];const m=Math.ceil((g<0?380:460)*f[3]*PX*1.15),k=document.createElement('canvas');k.width=k.height=m;const q=k.getContext('2d');q.imageSmoothingQuality='high';if(g<0)q.drawImage(fotos,f[0]%10*190,Math.floor(f[0]/10)*190,190,190,0,0,m,m);else q.drawImage(caras,g*288,window.CARAS[id]*288,288,288,0,0,m,m);return listas[l]=k}
 function armar(p,D){
  const cad=p.hp,h=p.sh,at=D.at||[-7,8];
  const pierna=(k,f,a,l)=>{far=l;GR=.84;D.pierna([cad[0]+(l?-3.6:3),cad[1]-1],k,f,a);far=false};
@@ -2816,7 +2823,8 @@ const lista={...KOF,0:rayoK,1:mareaK};
 const busca=id=>lista[id]||(N[roster[id].name]?lista[id]=vestirK(N[roster[id].name],id):null);
 // Cada luchador se pinta en su propia imagen y se refresca un cuadro sí y otro no; la posición va siempre a 60.
 let paso=2,ultimo=0,media=16; // en equipos lentos la animación se refresca cada tres cuadros
-const imagenes=new WeakMap(),PX=window.FN_PX||3,OX=112,OY=152,AN=204,AL=172;
+let imagenes=new WeakMap();REPONER.push(()=>{imagenes=new WeakMap()});
+const PX=window.FN_PX||3,OX=112,OY=152,AN=204,AL=172;
 window.FIGURAS={tiene:id=>!!busca(id),dibuja(ctx,f,p,t){
  let q=imagenes.get(f);
  if(!q){const k=document.createElement('canvas');k.width=AN*PX;k.height=AL*PX;q={k,c:k.getContext('2d'),t:NaN,n:f.side||0,e:''};imagenes.set(f,q)}
@@ -2842,8 +2850,8 @@ window.FIGURAS={tiene:id=>!!busca(id),dibuja(ctx,f,p,t){
 // Luchadores dibujados cuadro por cuadro. Quien no tenga hoja propia se sigue pintando como siempre.
 (()=>{
 const C=window.CUERPOS||{},viejo=window.drawActor,lista={};
-// Solo quedan abiertos los que se usan: cada hoja ocupa unos 18 MB de memoria. TOPE = dos equipos de tres y dos de reserva.
-const TOPE=8,uso={},carga={},fallas={};let turno=0;
+// Solo quedan abiertos los que se usan: cada hoja ocupa unos 18 MB de memoria. TOPE = dos equipos de tres.
+const TOPE=6,uso={},carga={},fallas={};let turno=0;
 function pide(id){
  if(!C[id]||window.CUERPOS_QUIETO)return null;uso[id]=++turno;if(lista[id]||carga[id])return lista[id];
  const i=new Image();carga[id]=1;
@@ -2852,6 +2860,7 @@ function pide(id){
  // si la red falla, reintenta; tras cuatro fallas se usa el dibujo de antes
  i.onerror=()=>{fallas[id]=(fallas[id]||0)+1;if(fallas[id]>3)delete C[id];setTimeout(()=>{delete carga[id]},700*fallas[id])};i.src=C[id].src;return null;
 }
+REPONER.push(()=>{for(const x in lista){lista[x].width=lista[x].height=0;delete lista[x]}});
 window.CUERPOS_PIDE=ids=>ids.forEach(pide);
 window.CUERPOS_FALTAN=ids=>ids.filter(id=>C[id]&&!pide(id)).length;
 // En la página cada hoja es un archivo aparte: se van bajando una por una mientras se ven los menús
@@ -3402,7 +3411,8 @@ function frame(stamp){
 }
 function start(){
  resize();drawArena(g,0,0);
- cover=lienzoDe(cover);faces=lienzoDe(faces);
+ const tapa=cover,rostros=faces;cover=lienzoDe(tapa);faces=lienzoDe(rostros);
+ REPONER.push(()=>{cover=lienzoDe(tapa);faces=lienzoDe(rostros)});
  calienta(()=>{document.getElementById('loading').style.display='none';if(window.CUERPOS_BAJA)CUERPOS_BAJA();canvas.focus();requestAnimationFrame(frame)});
 }
 window.addEventListener('load',start,{once:true});
@@ -3411,7 +3421,7 @@ window.addEventListener('load',start,{once:true});
 // Paisajes de píxeles con capas estáticas y partículas dinámicas.
 const arenas=['BAHÍA DEL SOL','TEMPLO LUNAR','CALDERA ROJA','METRO CENTRAL'];
 let stage=1;
-const scenery=[];
+const scenery=[];REPONER.push(()=>{scenery.length=0});
 function landscape(c,id,t,pan=0){
  if(window.ESCENAS&&ESCENAS.tiene(id))return ESCENAS.dibuja(c,id,t,pan);
  if(id>=4)return world(c,id,t,pan);
@@ -3661,7 +3671,7 @@ const rad=(x,y,r,...k)=>{const g=b.createRadialGradient(x,y,0,x,y,r);k.forEach((
 const R=(x,y,w,h,f)=>{b.fillStyle=f;b.fillRect(x,y,w,h)};
 const P=(s,f,l,w=1)=>{const p=new Path2D(s);if(f){b.fillStyle=f;b.fill(p)}if(l){b.strokeStyle=l;b.lineWidth=w;b.stroke(p)}return p};
 const O=(x,y,r,f,ry=r)=>{b.beginPath();b.ellipse(x,y,r,ry,0,0,TAU);b.fillStyle=f;b.fill()};
-const brillos={};
+const brillos={};REPONER.push(()=>{for(const k in brillos)delete brillos[k]});
 function halo(x,y,r,col,a=1){ // el resplandor se pinta una vez y se reutiliza
  let k=brillos[col];
  if(!k){k=brillos[col]=document.createElement('canvas');k.width=k.height=128;const q=k.getContext('2d'),v=q.createRadialGradient(64,64,0,64,64,64);v.addColorStop(0,col);v.addColorStop(.5,col+'55');v.addColorStop(1,col+'00');q.fillStyle=v;q.fillRect(0,0,128,128)}
@@ -4088,6 +4098,9 @@ const nitro={capas:[
 // <<FIN>>
 const lista={0:bahia,1:templo,2:caldera,3:metro,4:desierto,5:arrecife,6:puente,7:bambu,8:coliseo,9:orbita,10:hielo,11:santuario,12:puerto,13:canon,14:feria,15:reloj,16:cascada,17:trono,18:cristal,19:nitro};
 const hechas=new Map();
+// suelta de inmediato la memoria de un escenario que ya no se usa
+const suelta=z=>{for(const v of z||[])for(const k of [v&&v.k,v&&v.suelo,v&&v.adorno,v])if(k&&k.getContext)k.width=k.height=0;for(const k of z&&z.luz||[])k.width=k.height=0};
+REPONER.push(()=>{hechas.clear();obra=null;copia=null;quien=-1});
 // en equipos lentos el fondo se repinta un cuadro sí y otro no; los luchadores no pierden fluidez
 let copia=null,quien=-1,turno=0,antesT=0,ritmo=16;
 window.ESCENAS={tiene:id=>!!lista[id],dibuja(ctx,id,t,pan){
@@ -4135,7 +4148,7 @@ function paso(id){
  if(!obra||obra.id!==id)obra={id,sig:partes(id),seed:1};
  const s=seed,o=b;seed=obra.seed;const r=obra.sig.next();obra.seed=seed;seed=s;b=o;
  if(r.done){guarda(id,r.value);obra=null}return r}
-function guarda(id,z){if(!hechas.has(id)&&hechas.size>=4)hechas.delete(hechas.keys().next().value);hechas.set(id,z)}
+function guarda(id,z){if(!hechas.has(id)&&hechas.size>=2){const v=hechas.keys().next().value;suelta(hechas.get(v));hechas.delete(v)}hechas.set(id,z)}
 // Adelanta una parte y la asoma en un punto del lienzo, para que la tarjeta gráfica la pinte ya
 window.ESCENAS.lista=id=>hechas.has(id);
 window.ESCENAS.adelanta=(id,q)=>{
@@ -4319,7 +4332,7 @@ function teamBox(j){
  }
 }
 // miniaturas de los escenarios: se refresca una por cuadro para que el menú vaya ligero
-const minis={};let giro=0;
+const minis={};REPONER.push(()=>{for(const k in minis)delete minis[k];if(orden)orden.fondo=null});let giro=0;
 function candado(x,y,e=1){ctx.save();ctx.translate(x,y);ctx.scale(e,e);ctx.lineWidth=4;ctx.strokeStyle='#d9dcf2';ctx.beginPath();ctx.arc(0,-5,7,Math.PI,0);ctx.lineTo(7,2);ctx.moveTo(-7,-5);ctx.lineTo(-7,2);ctx.stroke();ctx.fillStyle='#ffcc38';ctx.fillRect(-11,0,22,16);ctx.fillStyle='#15132f';ctx.beginPath();ctx.arc(0,6,2.6,0,7);ctx.fill();ctx.fillRect(-1.3,6,2.6,6);ctx.restore()}
 function selectScreen(){
  bg();
@@ -5050,7 +5063,18 @@ function optionsScreen(){
  if(paused)prompt(n+15,usedPad?'B':'ESC','Continuar');
  utility();
 }
+// Antes de pintar: si se perdió la memoria de video, espera a que vuelva y rehace todo
+function sano(){
+ if(ctx.isContextLost&&(ctx.isContextLost()||g.isContextLost()))return false;
+ if(PERDIDO||g.getTransform().a!==3){
+  PERDIDO=false;ctx.setTransform(1,0,0,1,0,0);g.setTransform(3,0,0,3,0,0);g.imageSmoothingEnabled=false;
+  for(const f of REPONER)try{f()}catch(e){console.warn('reponer',e)}
+  window.REPUESTO=(window.REPUESTO||0)+1;
+ }
+ return true;
+}
 function paint(){
+ if(!sano())return;
  zones=[];
  switch(screen){
   case 'book':artScreen();break;
