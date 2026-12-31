@@ -5845,10 +5845,11 @@ class Player extends Body {
     this.combo = 0; this.fire_cd = 0; this.star = 0; this.canDouble = true; this.kickGrace = 0; this.wasWater = false; this.fuel = FUEL_MAX; this.horse = false;
     this.horseCooldown = 0; this.horseCharge = 0; this.horseSlam = false;
   }
-  setPower(p) { const bottom = this.y + this.h; this.power = p; this.h = (p ? 50 : 28) + (this.horse ? HORSE_H : 0); this.y = bottom - this.h; }
+  setPower(p) { const bottom = this.y + this.h; if (!p) this.agach = false; this.power = p; this.h = (p && !this.agach ? 50 : 28) + (this.horse ? HORSE_H : 0); this.y = bottom - this.h; }
+  setAgach(si) { const bottom = this.y + this.h; this.agach = si; this.h = si ? 28 : 50; this.y = bottom - this.h; }
   setHorse(on) {
     const bottom = this.y + this.h;
-    this.horse = on;
+    this.horse = on; this.agach = false;
     this.h = (this.power ? 50 : 28) + (on ? HORSE_H : 0);
     this.y = bottom - this.h;
     if (!on) {
@@ -6291,6 +6292,17 @@ class Game {
     else this.die();
   }
   die(burn = false, todos = false) { if (!todos && this.cae(burn)) return; this.state = 'dying'; this.state_timer = 170; this.snd.stopMusic(); this.snd.play(burn ? 'burn' : 'die'); this.player.vy = 0; this.player.vx = 0; }
+  agacha(p, inp, water) {
+    if (!p.power || p.horse) return;
+    const pies = p.y + p.h, der = fdiv(p.x + p.w - 0.01, TS);
+    const cabe = h => {
+      for (let ty = fdiv(pies - h, TS); ty <= fdiv(pies - 0.01, TS); ty++) for (let tx = fdiv(p.x, TS); tx <= der; tx++) if (this.solid(tx, ty)) return false;
+      return true;
+    };
+    const quiere = inp.down && (p.on_ground || p.agach) && !water && !p.grapple && !p.spinFrames && !inp.spin_pressed;
+    const si = quiere || (!cabe(50) && (p.agach || cabe(28)));      // con techo bajo sigue agachado aunque suelte el boton
+    if (si !== !!p.agach) p.setAgach(si);
+  }
   updatePlayer() {
     const p = this.player, inp = this.inp, a = this.area;
     if (p.plat) {
@@ -6303,12 +6315,14 @@ class Game {
       this.snd.play('relincho');
       water = this.inWater(p);
     }
+    this.agacha(p, inp, water);
     const ice = (this.region?.theme || a.theme) === 'nieve' && p.on_ground;
     const C = statsOf(p);
     let maxs = inp.run ? C.run : C.walk;
     let acc = p.on_ground ? 0.26 : 0.2, skid = p.on_ground ? 0.5 : 0.3, dec = p.on_ground ? 0.24 : 0.05;
     if (water) { maxs = inp.run ? 3.0 : 2.2; acc = 0.12; skid = 0.2; dec = 0.06; }
     else if (ice) { acc = 0.14; skid = 0.16; dec = 0.045; }
+    if (p.agach && p.on_ground && !water) { maxs = 1.3; dec = Math.min(dec, 0.11); }      // gatea despacio; si venia corriendo, resbala
     const dirx = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
     if (dirx && !p.horseCharge) {
       if (p.vx * dirx < 0) p.vx += dirx * skid;
@@ -6615,6 +6629,7 @@ class Game {
       txt: opened ? '¡Cámara del Sol abierta!' : index === 0 ? 'Puente levantado' : 'Relieve del Sol activado' });
   }
   startFlag() {
+    for (const q of this.players) if (q.agach) q.setAgach(false);
     const p = this.player;
     this.secretExit = this.area.kind === 'senda';
     this.state = 'flag'; this.flag_phase = 0; this.state_timer = 0; this.snd.stopMusic(); this.snd.play('flag');
@@ -8121,6 +8136,7 @@ class Game {
       ['Correr y power-up', TOUCH ? 'Z' : 'Z  (Shift solo corre)', 'B / ○'],
       ['Salto giratorio', 'X', 'X / □'],
       ['Habilidad', 'V  junto a marcas y accesos', 'Y / △'],
+      ['Agacharse (grande)', TOUCH ? '▼  (mantén)' : '↓  (mantén)', '▼  (mantén)'],
       ['Tubos y puertas', TOUCH ? '▼' : '↓ tubo   ·   ↑ puerta', '▼ tubo   ·   ▲ puerta'],
       ['Bajar del caballo', 'C', 'LB o RB / L1 o R1'],
       ['Pausa', TOUCH ? 'Botón II' : 'Esc o P', 'Stick derecho (R3)'],
@@ -8129,7 +8145,7 @@ class Game {
     text(g, TOUCH ? 'PANTALLA' : 'TECLADO', 13, [150, 215, 255], x2, 64, 'midleft');
     text(g, 'CONTROL  (Xbox / PlayStation)', 13, [150, 215, 255], x3, 64, 'midleft');
     lines.forEach(([a, b, c], i) => {
-      const y = 83 + i * 18.5;
+      const y = 82 + i * 16.8;
       text(g, a, 15, [255, 230, 140], x1, y, 'midright');
       text(g, b, 15, [255, 255, 255], x2, y, 'midleft');
       text(g, c, 15, [255, 255, 255], x3, y, 'midleft');
@@ -8872,6 +8888,7 @@ Object.assign(Game.prototype, {
       p.debe = false;                                      // entre dos las vidas no se acaban
       const o = this.vivos()[0];
       if (!o || !(o.on_ground || this.inWater(o)) || o.grapple) return;
+      if (o.agach && p.power && !p.horse && !p.agach) p.setAgach(true);
       const x = o.x + o.w / 2 - p.w / 2, y = o.y + o.h - p.h;
       if (this.overlapTiles({ x: Math.floor(x), y: Math.floor(y), w: p.w, h: p.h }, [...SOLID].join('')).length) return;
       Object.assign(p, { x, y, vx: 0, vy: -5, fuera: false, cayendo: 0, on_ground: false, inv: 0, spawnGuard: 150, facing: o.facing, doorCd: 20, lejos: 0 });
@@ -9171,7 +9188,7 @@ Object.assign(control, {
 });
 
 </script>
-<script src="d/datos.js?v=1798753681"></script>
-<script src="d/dibujos.js?v=1798753681"></script>
+<script src="d/datos.js?v=1798754691"></script>
+<script src="d/dibujos.js?v=1798754691"></script>
 </body>
 </html>

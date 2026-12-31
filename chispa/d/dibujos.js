@@ -42,6 +42,14 @@ const DIB = (() => {
     const t = f % 230; if (t > 220) return 10;
     return fdiv(f, 34) % 2 ? 9 : 8;
   }
+  // agachado: encogido si esta quieto, en cuclillas si gatea; nunca pasa de un bloque de alto
+  function agachado(g, img, d, p, x, y, dir, f) {
+    const gatea = Math.abs(p.vx) > .3 && Math.abs(p.vx) < 1.6 && p.on_ground, n = gatea ? 18 : 21, t = Math.min(5, p._agT = (p._agT || 0) + 1);
+    const s = ALTO.grande * .76 / d.u, paso = gatea ? Math.sin(p.anim * 9) : Math.sin(f * .07) * .4;
+    const sy = Math.min(1, 32 / (d.b[n][1] * ALTO.grande * .76)) * (1 + (5 - t) * .07), o = { sx: 1.05 + paso * .015, sy: sy * (1 - Math.max(0, paso) * .035), giro: gatea ? paso * .035 : -dir * ({ chispa: .06, rayo: .36, luna: .34, bruma: .1, tejo: .32 }[p.ch.id] || 0) };
+    if (p.power === 4) alas(g, x, y - 15, .66, dir, f, false);
+    cuadro(g, img, d, n, x, y + (gatea ? 2 : 0), s, dir, o);
+  }
   function jinete(g, game, p, x, y, style, silla, o) {
     const d = HOJAS_DIB, img = hoja('caballo-' + silla.id), hi = hojaHeroe(p.ch.id, style, p.power), v = Math.abs(p.vx), f = game.frame;
     if (!img || !hi) return false;
@@ -170,7 +178,7 @@ const DIB = (() => {
       let ok;
       if (p.horse && !muere) ok = jinete(g, game, p, x, y, style, game.saddleStyle());
       else {
-        const img = hojaHeroe(p.ch.id, style, p.power), d = HOJAS_DIB[p.ch.id], dir = p.facing >= 0 ? 1 : -1, alto = p.power ? ALTO.grande : ALTO.chico, s = alto / d.u;
+        const img = hojaHeroe(p.ch.id, style, p.power), d = HOJAS_DIB[p.ch.id], dir = p.facing >= 0 ? 1 : -1, alto = p.agach ? ALTO.chico : p.power ? ALTO.grande : ALTO.chico, s = alto / d.u;
         ok = !!img;
         if (ok) {
           if (muere) cuadro(g, img, d, 14, x, y, s, dir, { giro: -dir * Math.min(1.1, (170 - game.state_timer) * .03) });
@@ -180,9 +188,12 @@ const DIB = (() => {
             aro('rgba(136,236,255,.57)', 3, alto * .55, PI, TAU);
             cuadro(g, img, d, 21, x, y, s, dir, { giro: a * dir });
             aro('rgba(219,252,255,.9)', 2, alto * .6, 0, PI); CI(g, '#dcfeff', x + Math.cos(a) * alto * .58, cy + Math.sin(a) * 9, 2.4);
+          } else if (p.agach && game.state !== 'flag') {
+            agachado(g, img, d, p, x, y, dir, f);
           } else {
             const n = poseHeroe(game, p), agua = n === 19 || n === 20;
             // aplastarse un poco al caer y estirarse al saltar
+            if (p._agT) { p._agT = 0; p._aplasta = 6; }
             if (p.on_ground && p._aire > 6) p._aplasta = 7; p._aire = p.on_ground ? 0 : (p._aire || 0) + 1;
             const q = p._aplasta > 0 ? p._aplasta-- / 7 : 0, o = q ? { sx: 1 + q * .1, sy: 1 - q * .12 } : null;
             if (p.power === 4) alas(g, x, y - alto * .4, alto / 57, dir, f, !p.on_ground);
