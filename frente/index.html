@@ -1239,7 +1239,7 @@ function lejos() {                                            // combate a lo le
 // ------------------------------------------------------------------ dibujo (WebGL)
 // LIG: 0 PC, 1 consola, 2 muy ligero, 3 sencillo. Sube solo si la grafica se desconecta o deja la pantalla en negro.
 const BASE = /xbox/i.test(navigator.userAgent) ? 1 : 0; let LIG = BASE, recarga = false;
-try { if (localStorage.getItem('ft_lig_v') !== '3') { localStorage.removeItem('ft_lig'); localStorage.setItem('ft_lig_v', '3'); } } catch (e) {}      // una sola vez: si una falla vieja dejo los graficos bajos, se vuelven a probar los buenos
+try { if (localStorage.getItem('ft_lig_v') !== '4') { localStorage.removeItem('ft_lig'); localStorage.setItem('ft_lig_v', '4'); } } catch (e) {}      // una sola vez: si una falla vieja dejo los graficos bajos, se vuelven a probar los buenos
 try { LIG = Math.max(BASE, Math.min(3, +localStorage.getItem('ft_lig') || 0)); } catch (e) {}
 function rescata() {                                          // guarda la partida, baja un nivel los graficos y vuelve a empezar la ronda
   if (recarga) return; recarga = true; const p = JUG[0].player;
@@ -1445,25 +1445,29 @@ function vista(nv, x0, an) {
 // ------------------------------------------------------------------ dibujo de alta calidad (WebGL2): mapa, armas y soldados de la version de PC
 const HD = (() => {
   const H = { ok: false, cargando: false, luego: null, sc: 1, esc: 1, err: '' };
-  const g = gl; let D, bin, malla = {}, T = {}, PR = {}, fb = {}, hu, GM, PECHO, MANO, HOMBRO, CODO, mapa = [], est = new Map(), part = [], hoyos = [], vistos = new WeakSet(), tAnt = 0, ms = 16, nms = 0;
+  const g = gl; let D, bin, malla = {}, T = {}, PR = {}, fb = {}, hu, GM, PECHO, MANO, HOMBRO, CODO, HOMBROD, CODOD, MANOD, mapa = [], est = new Map(), part = [], hoyos = [], vistos = new WeakSet(), tAnt = 0, ms = 16, nms = 0;
   const V0 = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aU; layout(location=3) in vec4 aC;
 layout(location=4) in uvec4 aJ; layout(location=5) in vec4 aW;
-uniform mat4 uVP, uM; uniform float uE, uUE; uniform vec4 uFr, uFs, uSu[3], uMz[12]; uniform float uMn; uniform sampler2D uH;
+uniform mat4 uVP, uM; uniform float uE, uUE; uniform vec4 uFr, uFs, uSu[3], uMz[24], uTw[3]; uniform float uMn; uniform sampler2D uH;
 invariant gl_Position; out vec3 vW, vN, vL, vB; out vec2 vU; out vec4 vC;
 mat3x4 hueso(int f, int j) { return mat3x4(texelFetch(uH, ivec2(j*3, f), 0), texelFetch(uH, ivec2(j*3+1, f), 0), texelFetch(uH, ivec2(j*3+2, f), 0)); }
 const int NF24 = 513;
 mat3x4 lleva(mat3x4 X, int k) { return mat3x4(X * uMz[k].xyz + vec4(0., 0., 0., uMz[k].w), X * uMz[k+1].xyz + vec4(0., 0., 0., uMz[k+1].w), X * uMz[k+2].xyz + vec4(0., 0., 0., uMz[k+2].w)); }
+mat3x4 torce(mat3x4 X, vec4 w, float x) {                    // la manga gira poco a poco del codo a la muneca
+  float g = w.z * smoothstep(.02, .95, (abs(x) - uTw[2].x) / (uTw[2].y - uTw[2].x)), c = cos(g), s = sin(g); vec2 k = vec2(w.x - c * w.x + s * w.y, w.y - s * w.x - c * w.y); mat3x4 o;
+  for (int i = 0; i < 3; i++) { vec4 r = X[i]; o[i] = vec4(r.x, r.y * c + r.z * s, r.z * c - r.y * s, r.w + r.y * k.x + r.z * k.y); } return o; }
 void main() {
   vec3 p = aP * uE, n = aN; vB = p;
   if (uFr.w > .5) {
     mat3x4 B = mat3x4(0.); int a = int(uFr.x), b = int(uFr.y);
     for (int i = 0; i < 4; i++) if (aW[i] > .003) { int j = int(aJ[i]); mat3x4 Q = (1. - uFr.z) * hueso(a, j) + uFr.z * hueso(b, j);
-      if (uMn > .5 && j >= 8 && j <= 30) { mat3x4 O = lleva(Q, j == 8 ? 0 : j == 9 ? 3 : 6); if (j > 10) { float c = j > 26 ? .9 : 1.; O = (1. - c) * O + c * lleva(hueso(405 + (a / NF24) * NF24, j), 9); } Q = O; }      // la mano izquierda sujeta el arma
+      if (uMn > .5 && j >= 8 && j <= 30) { mat3x4 O = lleva(Q, j == 8 ? 0 : j == 9 ? 3 : 6); if (j == 9 && uTw[2].y > 0.) O = torce(O, uTw[0], p.x); if (j > 10) { float c = j > 26 ? .9 : 1.; O = (1. - c) * O + c * lleva(hueso(405 + (a / NF24) * NF24, j), 9); } Q = O; }      // la mano izquierda sujeta el arma
+      if (uMn > 1.5 && j >= 32 && j <= 54) { if (j >= 35 && j <= 37) Q = (1. - uFr.z) * hueso(a, j + 4) + uFr.z * hueso(b, j + 4); Q = lleva(Q, j == 32 ? 12 : j == 33 ? 15 : 18); if (j == 33) Q = torce(Q, uTw[1], p.x); }      // la derecha empuna el cuchillo
       if (uFr.w > 1.5 && j >= 4 && j <= 54) {                // gesto del pecho hacia arriba (recargar, lanzar...) sobre lo que hagan las piernas
-        mat3x4 X = (1. - uFs.z) * hueso(int(uFs.x), j) + uFs.z * hueso(int(uFs.y), j);
-        Q = (1. - uFs.w) * Q + uFs.w * mat3x4(X * uSu[0].xyz + vec4(0., 0., 0., uSu[0].w), X * uSu[1].xyz + vec4(0., 0., 0., uSu[1].w), X * uSu[2].xyz + vec4(0., 0., 0., uSu[2].w)); }
+        int jj = uMn > 1.5 && j >= 35 && j <= 37 ? j + 4 : j; mat3x4 X = (1. - uFs.z) * hueso(int(uFs.x), jj) + uFs.z * hueso(int(uFs.y), jj);
+        mat3x4 Q0 = Q; Q = (1. - uFs.w) * Q + uFs.w * mat3x4(X * uSu[0].xyz + vec4(0., 0., 0., uSu[0].w), X * uSu[1].xyz + vec4(0., 0., 0., uSu[1].w), X * uSu[2].xyz + vec4(0., 0., 0., uSu[2].w)); if (uMn > 1.5 && j >= 11 && j <= 30) Q = (1. - uFs.w) * Q0 + uFs.w * lleva(hueso(405 + (a / NF24) * NF24, j), 21); }      // puno cerrado al dar el tajo
       B += aW[i] * Q; }
     p = vec4(p, 1.) * B; n = vec4(n, 0.) * B;
   }
@@ -1759,23 +1763,24 @@ precision highp float; in vec4 vA, vD; out vec4 o; uniform float uRe; void main(
     return { va, bufs: [vb, ib], ti: d.c ? g.UNSIGNED_SHORT : g.UNSIGNED_INT, n: d.ni, e: 1 / d.esc, ue: 1 / d.uvs, tex: d.tex };
   }
   // ---- los 24 soldados con cara, cuerpo y ropa propios: se bajan solo los que salen en la partida
-  let HU0 = null;                                          // movimientos originales: se guardan porque el archivo ya se solto cuando llegan los nuevos
+  let HU0 = null; const CERO12 = new Float32Array(12);                                          // movimientos originales: se guardan porque el archivo ya se solto cuando llegan los nuevos
   const P24 = {}, LISTA24 = 'LINCE PUMA CONDOR JAGUAR ZORRO LOBO BUHO TORO HALCON COBRA TIGRE COYOTE OSO CUERVO PANTERA BISONTE ALACRAN GAVILAN JABALI MAMBA ORCA RAYO TITAN VIKINGO'.split(' ');
-  let base24 = null, RG = null;
+  let base24 = null, RG = null, fila24 = Promise.resolve();
   const abre24 = b => { const n = new Uint32Array(b, 0, 1)[0], h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); h.b = b; h.o = 4 + n; return h; }, trozo24 = (h, k, T) => new T(h.b, h.o + h.t[k][0], h.t[k][1]);
-  const baja24 = u => fetch('datos/p24/' + u + '.bin?v=p24q').then(r => { if (!r.ok) throw new Error(u); return r.arrayBuffer(); }).then(abre24);
+  const baja24 = u => fetch('datos/p24/' + u + '.bin?v=p24s').then(r => { if (!r.ok) throw new Error(u); return r.arrayBuffer(); }).then(abre24);
   function nombre24(a) {
     if (a.jefe) return a.name === 'COMANDANTE' ? 'COMANDANTE' : 'GENERAL'; if (a.civil) return 'REHEN' + (+a.name.slice(-1) || 1); const k = a.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split(' ')[0]; if (LISTA24.includes(k)) return k; if (!a.isPlayer) return null;
     const u = new Set(G.actors.map(b => b.per24 || (b === a ? '' : b.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split(' ')[0]))), l = LISTA24.filter(n => !u.has(n)); return a.per24 = (l.length ? l : LISTA24)[Math.floor(Math.random() * (l.length || 24))];
   }
   function pide24(k) {
     const x = P24[k]; if (x) { x.uso = Date.now(); return x; } const c = P24[k] = { uso: Date.now(), m: null, tex: null };
-    const im = new Promise((si, no) => { const i = new Image(); i.onload = () => si(i); i.onerror = no; i.src = 'datos/p24/' + k + '.webp?v=p24q'; });
-    Promise.all([base24 || (base24 = Promise.all([baja24('base'), baja24('mov').then(esqueletos)]).then(z => z[0])), baja24(k), im]).then(([b, d, i]) => {
-      const an = LIG > 1 ? 896 : LIG ? 1152 : matchMedia('(pointer: coarse)').matches ? 1344 : i.width; if (an < i.width) { const q = document.createElement('canvas'); q.width = an; q.height = Math.round(q.width * i.height / i.width); q.getContext('2d').drawImage(i, 0, 0, q.width, q.height); i = q; }
+    // las fotos de los soldados se abren una por una: abrirlas todas a la vez tumbaba la grafica del Xbox
+    const ur = 'datos/p24/' + (LIG ? 'm/' : '') + k + '.webp?v=p24s', ya = fetch(ur).then(r => r.arrayBuffer()).catch(() => 0), dk = baja24(k), im = () => ya.then(() => new Promise((si, no) => { const i = new Image(); i.onload = () => si(i); i.onerror = no; i.src = ur; })); dk.catch(() => 0);
+    fila24 = fila24.then(() => Promise.all([base24 || (base24 = Promise.all([baja24('base'), baja24('mov').then(esqueletos)]).then(z => z[0])), dk, im()])).then(([b, d, i]) => {
+      const an = LIG > 1 ? 640 : LIG ? (G.actors.length > 14 ? 704 : 896) : matchMedia('(pointer: coarse)').matches ? 1344 : i.width; if (an < i.width) { const q = document.createElement('canvas'); q.width = an; q.height = Math.round(q.width * i.height / i.width); q.getContext('2d').drawImage(i, 0, 0, q.width, q.height); i = q; }
       const m = [0, 1, 2].map(l => malla24(b, d, l)); c.tex = textura(i, g.getExtension('EXT_texture_filter_anisotropic')); c.ta = d.ta; c.of = (d.rg + 1) * D.nf; c.m = m;
-      const v = Object.keys(P24).filter(n => P24[n].m && !G.actors.some(a => nombre24(a) === n)).sort((p, q) => P24[p].uso - P24[q].uso); while (v.length && Object.keys(P24).length > 16) { const n = v.shift(), z = P24[n]; g.deleteTexture(z.tex); for (const t of z.m) { g.deleteVertexArray(t.va); t.bufs.forEach(o => g.deleteBuffer(o)); } delete P24[n]; }
-    }).catch(e => { c.falla = 1; base24 = null; console.warn('soldado', k, e && e.message); });
+      const v = Object.keys(P24).filter(n => P24[n].m && !G.actors.some(a => nombre24(a) === n)).sort((p, q) => P24[p].uso - P24[q].uso); while (v.length && Object.keys(P24).length > (LIG ? 8 : 16)) { const n = v.shift(), z = P24[n]; g.deleteTexture(z.tex); for (const t of z.m) { g.deleteVertexArray(t.va); t.bufs.forEach(o => g.deleteBuffer(o)); } delete P24[n]; }
+    }).catch(e => { c.falla = 1; base24 = null; console.warn('soldado', k, e && e.message); }).then(() => new Promise(t => setTimeout(t, LIG ? 120 : 15)));
     return c;
   }
   function malla24(b, d, l) {
@@ -1793,7 +1798,7 @@ precision highp float; in vec4 vA, vD; out vec4 o; uniform float uRe; void main(
     if (RG) return; const n = D.nf, w = D.nh * 12, al = n * 3 + 160, t = new Float32Array(w * al), q = trozo24(h, 0, Int16Array); t.set(HU0); HU0 = null; for (let i = 0, o = w * n; i < q.length; i++) t[o + i] = i % 4 === 3 ? q[i] / 8000 : q[i] / 32767;
     g.bindTexture(g.TEXTURE_2D, hu); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA32F, D.nh * 3, al, 0, g.RGBA, g.FLOAT, t);
     const G3 = new Float32Array(16 * al); G3.set(GM.subarray(0, 16 * n)); G3.set(trozo24(h, 1, Float32Array), 16 * n); GM = G3; const co = k => { const o = new Float32Array(12 * al); for (let f = 0; f < al; f++) o.set(t.subarray(f * w + k, f * w + k + 12), f * 12); return o; };
-    PECHO = co(48); HOMBRO = co(96); CODO = co(108); MANO = co(120); RG = h.rig;
+    PECHO = co(48); HOMBRO = co(96); CODO = co(108); MANO = co(120); HOMBROD = co(384); CODOD = co(396); MANOD = co(408); RG = h.rig;
   }
   // rehenes: de pie y corriendo con los brazos sueltos, y de rodillas con las manos en la cabeza (80 cuadros por esqueleto, al final)
   const aCivil = (i, of) => { const p = D.anim.pquieto[0], k = D.anim.rodilla[0], c = i >= p && i < p + 48 ? i - p : i >= k && i < k + 32 ? i - k + 48 : -1; return c < 0 ? i + of : 3 * D.nf + (of / D.nf - 1) * 80 + c; };
@@ -1801,9 +1806,9 @@ precision highp float; in vec4 vA, vD; out vec4 o; uniform float uRe; void main(
   function partes24(q, l) { const c = q.per && pide24(q.per); if (!c || !c.m) return malla['s' + q.a.team + l]; return q.a.civil ? c.m[l].slice(0, 1) : q.a.clase && c.m[l].length > 2 ? [c.m[l][0], c.m[l][2]] : c.m[l]; }
   function textura(img, an, plana) {
     const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, true); g.texImage2D(g.TEXTURE_2D, 0, plana ? g.RGBA8 : g.SRGB8_ALPHA8, g.RGBA, g.UNSIGNED_BYTE, img); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false);
-    g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); if (an) g.texParameterf(g.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, LIG < 2 ? 16 : 8); return t;
+    g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); if (an) g.texParameterf(g.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, LIG ? 8 : 16); return t;
   }
-  const imagen = u => new Promise((si, no) => { const i = new Image(); i.onload = () => si(i); i.onerror = () => no(new Error(u)); i.src = u + '?v=8a09e159c1'; });
+  const imagen = u => new Promise((si, no) => { const i = new Image(); i.onload = () => si(i); i.onerror = () => no(new Error(u)); i.src = u + '?v=8a09e159c1'; }).then(i => { const n = !LIG ? 0 : /piel_/.test(u) ? 256 : /_n\.jpg/.test(u) ? 512 : 0; if (!n || i.width <= n) return i; const q = document.createElement('canvas'); q.width = q.height = n; q.getContext('2d').drawImage(i, 0, 0, n, n); return q; });
   function ruido() {
     const n = 256, a = new Uint8Array(n * n * 4);
     for (let c = 0; c < 2; c++) {
@@ -1927,7 +1932,7 @@ const MT = { hoja: 20, brick: 1, pavers: 2, stone: 2, metal: 3, wood: 4, planks:
     if (H.ult) fb.p = tex(w, h); if (LIG < 2) { fb.e = tex(w >> 1, h >> 1); fb.g = tex(w >> 1, h >> 1); fb.r1 = tex(w >> 2, h >> 2); fb.r2 = tex(w >> 2, h >> 2); const t = g.createTexture(), f = g.createFramebuffer(); g.bindTexture(g.TEXTURE_2D, t); g.texStorage2D(g.TEXTURE_2D, 1, g.DEPTH_COMPONENT24, w, h); for (const p of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, p, g.NEAREST); for (const p of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, p, g.CLAMP_TO_EDGE);
       g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.TEXTURE_2D, t, 0); g.drawBuffers([g.NONE]); g.readBuffer(g.NONE); fb.d = { t, f, w, h }; }
   }
-  function dib(u, m, modo, M, fr, mt) { if (u.uMt) g.uniform1i(u.uMt, mt || 0); g.uniform1f(u.uE, m.e); g.uniform1f(u.uUE, m.ue); g.uniform1i(u.uMode, modo); g.uniformMatrix4fv(u.uM, false, M); g.uniform4f(u.uFr, fr ? fr[0] : 0, fr ? fr[1] : 0, fr ? fr[2] : 0, fr ? fr.s ? 2 : 1 : 0); if (fr && fr.s && u.uFs) { g.uniform4fv(u.uFs, fr.s); g.uniform4fv(u['uSu[0]'], fr.m); } if (u.uCz) g.uniform1f(u.uCz, M.cz || -9); if (u.uMn) { g.uniform1f(u.uMn, fr && fr.z ? 1 : 0); if (fr && fr.z) g.uniform4fv(u['uMz[0]'], fr.z); } g.bindVertexArray(m.va); g.drawElements(g.TRIANGLES, m.n, m.ti, m.o || 0); if (u.uCz && M.cz > -1) g.uniform1f(u.uCz, -9); }
+  function dib(u, m, modo, M, fr, mt) { if (u.uMt) g.uniform1i(u.uMt, mt || 0); g.uniform1f(u.uE, m.e); g.uniform1f(u.uUE, m.ue); g.uniform1i(u.uMode, modo); g.uniformMatrix4fv(u.uM, false, M); g.uniform4f(u.uFr, fr ? fr[0] : 0, fr ? fr[1] : 0, fr ? fr[2] : 0, fr ? fr.s ? 2 : 1 : 0); if (fr && fr.s && u.uFs) { g.uniform4fv(u.uFs, fr.s); g.uniform4fv(u['uSu[0]'], fr.m); } if (u.uCz) g.uniform1f(u.uCz, M.cz || -9); if (u.uMn) { g.uniform1f(u.uMn, fr && fr.z ? fr.z.length > 48 ? 2 : 1 : 0); if (fr && fr.z) { g.uniform4fv(u['uMz[0]'], fr.z); g.uniform4fv(u['uTw[0]'], fr.tw || CERO12); } } g.bindVertexArray(m.va); g.drawElements(g.TRIANGLES, m.n, m.ti, m.o || 0); if (u.uCz && M.cz > -1) g.uniform1f(u.uCz, -9); }
   const mez3 = (o, M, a, b, t, n = 12) => { for (let i = 0; i < n; i++) o[i] = M[a * n + i] * (1 - t) + M[b * n + i] * t; return o; }, P1 = new Float32Array(12), G1 = new Float32Array(16), G2 = new Float32Array(16);
   const fila3 = (A, B, o) => { for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) o[r * 4 + c] = A[r * 4] * B[c] + A[r * 4 + 1] * B[4 + c] + A[r * 4 + 2] * B[8 + c] + (c === 3 ? A[r * 4 + 3] : 0); return o; };
   const giro3 = f => { const q = PECHO.subarray(f * 12, f * 12 + 12), o = new Float32Array(12); for (let r = 0; r < 3; r++) { for (let c = 0; c < 3; c++) o[r * 4 + c] = q[c * 4 + r]; o[r * 4 + 3] = -(q[r] * q[3] + q[4 + r] * q[7] + q[8 + r] * q[11]); } return o; };      // inversa de un giro con traslacion
@@ -1947,16 +1952,39 @@ const MT = { hoja: 20, brick: 1, pavers: 2, stone: 2, metal: 3, wood: 4, planks:
     for (let r = 0; r < 3; r++) { for (let q = 0; q < 3; q++) o[k + r * 4 + q] = R[r * 3 + q]; o[k + r * 4 + 3] = d[r] - (R[r * 3] * c[0] + R[r * 3 + 1] * c[1] + R[r * 3 + 2] * c[2]); } }
   const inP = {}; const P12 = new Float32Array(12), Q12 = new Float32Array(12), inv12 = (m, o) => { for (let r = 0; r < 3; r++) { for (let c = 0; c < 3; c++) o[r * 4 + c] = m[c * 4 + r]; o[r * 4 + 3] = -(m[r] * m[3] + m[4 + r] * m[7] + m[8 + r] * m[11]); } return o; };
   const AGA = (() => { const F = un3([-.90, .12, .40]), N = un3([.10, 1, 0]), k = es3(F, N), Fo = un3([F[0] - N[0] * k, F[1] - N[1] * k, F[2] - N[2] * k]), Tp = [N[1] * Fo[2] - N[2] * Fo[1], N[2] * Fo[0] - N[0] * Fo[2], N[0] * Fo[1] - N[1] * Fo[0]]; return [Fo.map(v => -v), N.map(v => -v), Tp.map(v => -v)]; })();      // palma arriba, dedos cruzando por debajo del arma
+  const FONDO = {"vespa": -0.004, "toro": -0.0112, "kraken": 0.009, "halcon": -0.026, "lince": -0.021, "bisonte": -0.0105, "fenix": -0.013, "centauro": -0.0409, "aguila": 0.008, "vibora": -0.0232, "coloso": -0.0199, "ballesta": -0.0476, "lanza": -0.0229, "avispa": -0.0182, "mamba": -0.0114, "tejon": -0.015, "tornado": 0.0056, "tigre": 0.0063, "jabali": -0.013, "rino": -0.02, "bazuca": -0.0734};      // fondo real del guardamanos de cada arma
+  const eje3 = (d, n) => { d = un3(d); const k = es3(n, d); n = un3([n[0] - d[0] * k, n[1] - d[1] * k, n[2] - d[2] * k]); const t = [d[1] * n[2] - d[2] * n[1], d[2] * n[0] - d[0] * n[2], d[0] * n[1] - d[1] * n[0]]; return [d, n, t]; };
+  function brazo3(z, k, M8, M9, M10, N10, h, c, m, guia) {  // hombro, codo y muneca hasta una mano ya colocada
+    const S = pto(M8, h), E = pto(M8, c), W0 = pto(M10, m), W1 = pto(N10, m), l1 = Math.hypot(...re3(E, S)), l2 = Math.hypot(...re3(W0, E)), D1 = re3(W1, S), d = Math.min(Math.hypot(...D1), l1 + l2 - .002), u = un3(D1), se = guia, pr = es3(se, u), e = un3([se[0] - u[0] * pr, se[1] - u[1] * pr, se[2] - u[2] * pr]), a = clamp((l1 * l1 - l2 * l2 + d * d) / (2 * d), -l1, l1), al = Math.sqrt(Math.max(0, l1 * l1 - a * a)), E1 = [0, 1, 2].map(i => S[i] + u[i] * a + e[i] * al);
+    gira3(z, k, un3(re3(E, S)), un3(re3(E1, S)), S, S); gira3(z, k + 12, un3(re3(W0, E)), un3(re3(W1, E1)), E, E1); z.set(fila3(N10, inv12(M10, P12), Q12), k + 24);
+  }
+  const RF = new Float32Array(12);
+  function torce(q, l, z, k, M9, N, c, m) {                 // cuanto gira la muneca respecto al antebrazo: se reparte a lo largo de la manga
+    const F = fila3(z.subarray(k + 12, k + 24), M9, RF), R = (i, j) => F[i] * N[j] + F[4 + i] * N[4 + j] + F[8 + i] * N[8 + j], w = q.tw || (q.tw = new Float32Array(12)), i = l < 0 ? 0 : 4;
+    let g = Math.atan2(R(2, 1) - R(1, 2), R(1, 1) + R(2, 2)); if (g * l > 2.4) g -= l * 6.2832; w[i] = (c[1] + m[1]) / 2; w[i + 1] = (c[2] + m[2]) / 2; w[i + 2] = g; w[8] = Math.abs(c[0]); w[9] = Math.abs(m[0]); }
+  const GX = new Float32Array(16), DM = new Float32Array(12);
+  function guardia(q) {                                     // con cuchillo: la derecha lo lleva al frente y la izquierda cubre
+    const f = q.fr, rg = RG[q.of / D.nf - 1], z = q.zc || (q.zc = new Float32Array(96)), C = pto(mez3(P1, PECHO, f[0], f[1], f[2]), [0, 1.31, 0]), re = Math.sin(performance.now() / 420 + q.x * 3) * .008, esp = p => [-p[0], p[1], p[2]];
+    for (const l of [-1, 1]) {
+      const A = l < 0 ? [HOMBRO, CODO, MANO] : [HOMBROD, CODOD, MANOD]; mez3(M8, A[0], f[0], f[1], f[2]); mez3(M9, A[1], f[0], f[1], f[2]); mez3(M10, A[2], f[0], f[1], f[2]);
+      const m = l < 0 ? rg.m : esp(rg.m), a = eje3([l, 0, 0], [0, -1, 0]), b = l < 0 ? eje3([-.35, .72, .60], [-.75, -.25, -.45]) : eje3([.22, -.42, .88], [1, .1, -.2]), w = l < 0 ? [C[0] + .115, C[1] - .005 + re, C[2] + .235] : [C[0] - .13, C[1] - .105 - re, C[2] + .335], N = q['nk' + l] || (q['nk' + l] = new Float32Array(12));
+      for (let r = 0; r < 3; r++) { for (let c = 0; c < 3; c++) N[r * 4 + c] = b[0][r] * a[0][c] + b[1][r] * a[1][c] + b[2][r] * a[2][c]; N[r * 4 + 3] = w[r] - (N[r * 4] * m[0] + N[r * 4 + 1] * m[1] + N[r * 4 + 2] * m[2]); }
+      brazo3(z, l < 0 ? 0 : 48, M8, M9, M10, N, l < 0 ? rg.h : esp(rg.h), l < 0 ? rg.c : esp(rg.c), m, un3([-l * .55, -1, -.15]));
+      torce(q, l, z, l < 0 ? 0 : 48, M9, N, l < 0 ? rg.c : esp(rg.c), m);
+      if (l < 0) { const cp = 405 + q.of, iP = inP[cp] || (inP[cp] = inv12(MANO.subarray(cp * 12, cp * 12 + 12), new Float32Array(12))); z.set(fila3(N, iP, Q12), 36); if (f.s) z.set(fila3(fila3(f.m, mez3(M10, MANO, f.s[0], f.s[1], f.s[2]), DM), iP, Q12), 84); }
+    }
+    DM.set(z.subarray(72, 84)); const K = mMul(de3(DM, GX), mez3(GA, GM, f[0], f[1], f[2], 16)); if (f.s) { const [a, b, t, k] = f.s, X = mMul(de3(f.m, ARMAF), mez3(G2, GM, a, b, t, 16)); for (let i = 0; i < 16; i++) K[i] += (X[i] - K[i]) * k; }
+    q.gm = mMul(q.B, K); f.z = z; f.tw = q.tw; }
   function sujeta(q) {                                      // brazo izquierdo: del hombro al guardamanos del arma que trae
-    const f = q.fr, iz = D.armas[q.a.cur] && D.armas[q.a.cur].iz; f.z = null; if (!iz || !q.a.alive || q.a.civil || q.a.veh || !/quieto|corre|agacha|cojea/.test(q.n)) return;
+    const f = q.fr, iz = D.armas[q.a.cur] && D.armas[q.a.cur].iz; f.z = null; if (q.a.cur === 'cuchillo' && q.of && RG && q.a.alive && !q.a.civil && !q.a.veh && /quieto|corre|agacha|cojea/.test(q.n)) return guardia(q); if (!iz || !q.a.alive || q.a.civil || q.a.veh || !/quieto|corre|agacha|cojea/.test(q.n)) return;
     mez3(M8, HOMBRO, f[0], f[1], f[2]); mez3(M9, CODO, f[0], f[1], f[2]); mez3(M10, MANO, f[0], f[1], f[2]); mez3(GA, GM, f[0], f[1], f[2], 16);
-    const lar = iz[2] > .1, tx = lar ? .012 : iz[0] * .6, ty = lar ? iz[1] - .012 : iz[1], T = [0, 1, 2].map(i => GA[i] * tx + GA[4 + i] * ty + GA[8 + i] * (iz[2] - (lar ? .035 : 0)) + GA[12 + i]), rg = q.of ? RG[q.of / D.nf - 1] : null, pm = rg ? rg.p : D.palma, N10 = q.n10 || (q.n10 = new Float32Array(12));
+    const lar = iz[2] > .1, tx = lar ? .012 : iz[0] * .6, ty = lar ? (FONDO[q.a.cur] === undefined ? iz[1] : FONDO[q.a.cur]) - .010 : iz[1], T = [0, 1, 2].map(i => GA[i] * tx + GA[4 + i] * ty + GA[8 + i] * (iz[2] - (lar ? .035 : 0)) + GA[12 + i]), rg = q.of ? RG[q.of / D.nf - 1] : null, pm = rg ? rg.p : D.palma, N10 = q.n10 || (q.n10 = new Float32Array(12));
     if (lar) { for (let r = 0; r < 3; r++) { for (let c = 0; c < 3; c++) N10[r * 4 + c] = GA[r] * AGA[c][0] + GA[4 + r] * AGA[c][1] + GA[8 + r] * AGA[c][2]; } } else N10.set(M10); for (let r = 0; r < 3; r++) N10[r * 4 + 3] = T[r] - (N10[r * 4] * pm[0] + N10[r * 4 + 1] * pm[1] + N10[r * 4 + 2] * pm[2]);
     const S = pto(M8, rg ? rg.h : [-.217, 1.474, .066]), E = pto(M8, rg ? rg.c : [-.444, 1.439, .073]), W0 = pto(M10, rg ? rg.m : [-.697, 1.439, .063]), W1 = pto(N10, rg ? rg.m : [-.697, 1.439, .063]);
     const l1 = Math.hypot(...re3(E, S)), l2 = Math.hypot(...re3(W0, E)), D1 = re3(W1, S), d = Math.min(Math.hypot(...D1), l1 + l2 - .002), u = un3(D1), se = re3(E, S), pr = es3(se, u), e = un3([se[0] - u[0] * pr, se[1] - u[1] * pr, se[2] - u[2] * pr]), a = clamp((l1 * l1 - l2 * l2 + d * d) / (2 * d), -l1, l1), h = Math.sqrt(Math.max(0, l1 * l1 - a * a)), E1 = [0, 1, 2].map(i => S[i] + u[i] * a + e[i] * h), z = q.zz || (q.zz = new Float32Array(48));
     gira3(z, 0, un3(se), un3(re3(E1, S)), S, S); gira3(z, 12, un3(re3(W0, E)), un3(re3(W1, E1)), E, E1); z.set(fila3(N10, inv12(M10, P12), Q12), 24);
     const cp = 405 + (q.of || 0), iP = inP[cp] || (inP[cp] = inv12(MANO.subarray(cp * 12, cp * 12 + 12), new Float32Array(12)));
-    z.set(fila3(N10, iP, Q12), 36); f.z = z; }
+    z.set(fila3(N10, iP, Q12), 36); f.z = z; f.tw = null; if (rg) { torce(q, -1, z, 0, M9, N10, rg.c, rg.m); f.tw = q.tw; } }
   function armaDe(q, o) {                                   // donde esta el arma en ese instante, gesto incluido
     mez3(G1, GM, q.fr[0], q.fr[1], q.fr[2], 16); if (q.fr.s) { const [a, b, t, k] = q.fr.s, X = mMul(de3(q.fr.m, ARMAF), mez3(G2, GM, a, b, t, 16)); for (let i = 0; i < 16; i++) G1[i] += (X[i] - G1[i]) * k; } return G1; }
   function palma(q) {                                       // centro de la mano izquierda durante un gesto
@@ -2121,7 +2149,7 @@ if (!L0 || Math.hypot(e[0] - cs[0], e[2] - cs[1]) > 14) { cs = VI[nv].cs = [e[0]
       pon(0, g.TEXTURE_2D, T.blanco); for (const r of ROT) if (r.vivo && Math.hypot(r.x - cs[0], r.z - cs[1]) < 85) for (const m of partes(r)) if (!m.x) dib(U, m, 0, r.M); }
     const cx = e[0] + f[0] * 16, cz = e[2] + f[2] * 16; L1 = luzMat(cx, 1, cz, 26, 60);
     g.bindFramebuffer(g.FRAMEBUFFER, S1.f); g.viewport(0, 0, S1.n, S1.n); g.clear(g.DEPTH_BUFFER_BIT); g.uniformMatrix4fv(U.uVP, false, L1); pon(0, g.TEXTURE_2D, T.blanco);
-    for (const q of L) if (Math.hypot(q.a.x - cx, q.a.z - cz) < 30) { for (const m of partes24(q, Math.max(1, q.lod))) dib(U, m, 0, q.B, q.fr); if (q.n !== 'rodilla' && !q.a.veh && !q.a.civil && q.a.alive) dib(U, malla[q.a.cur + 'L'], 0, q.gm); }
+    for (const q of L) if (Math.hypot(q.a.x - cx, q.a.z - cz) < 30) { for (const m of partes24(q, Math.max(LIG && Math.hypot(q.a.x - e[0], q.a.z - e[2]) > 9 ? 2 : 1, q.lod))) dib(U, m, 0, q.B, q.fr); if (q.n !== 'rodilla' && !q.a.veh && !q.a.civil && q.a.alive) dib(U, malla[q.a.cur + 'L'], 0, q.gm); }
     vehiculos(U, 0, e, f);
     g.disable(g.POLYGON_OFFSET_FILL);
     // escena

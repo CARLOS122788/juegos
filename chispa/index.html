@@ -4618,7 +4618,7 @@ const Horizon = (() => {
     } else outside(game,c,cam,f,high,id);
     g.restore();
   }
-  return {draw, adelantar, art:{skyColors,palettes,windmill,boat,balloon,volcano,aurora,palm,conifer,arch,flight,clockwork}};
+  return {draw, adelantar, muestra:()=>game.landscape?.plano||game.landscape?.sky||game.landscape?.vault, olvida(){piezas.clear();monumentos.clear();fondos.nivel=null;fondos.mapa.clear();caliente=null;ensayo=null;}, art:{skyColors,palettes,windmill,boat,balloon,volcano,aurora,palm,conifer,arch,flight,clockwork}};
 })();
 
 </script>
@@ -8476,6 +8476,28 @@ function calidad(dt) {
   medida.espera = 60;
 }
 
+// Cuando la consola reinicia su grafica, todos los dibujos guardados quedan en blanco: no se veia el suelo ni las monedas.
+// Se nota por el aviso del navegador o mirando de vez en cuando si el suelo sigue pintado; entonces se dibuja todo otra vez.
+const grafica = { pide: 0, t: 0, q: null, veces: 0 };
+function repinta() {
+  grafica.pide = 0; grafica.t = performance.now() + 4000; grafica.veces++;
+  if (consolaXbox && !LIGERO) { LIGERO = true; try { sessionStorage.setItem('chispa_ahorro', '1'); } catch { } }      // desde aqui, con menos memoria
+  if (LIGERO) { AS = 1; if (DS > 1) { DS = 1; canvas.width = Math.round(W * DS); canvas.height = Math.round(H * DS); } }
+  letreros.clear(); Horizon.olvida(); DIB.olvida();
+  game.columnas = null; game.cover = game.landscape = game.atlas = game.fondoUnir = null; game.art = new Art(); pintado.firma = '';
+  if (game.state === 'play') for (const p of game.players) p.inv = Math.max(p.inv || 0, 120);      // un respiro al volver
+  medida.t = medida.n = 0; medida.espera = 120;
+}
+function revisaGrafica(now) {
+  if (grafica.pide) { if (now >= grafica.pide) repinta(); return; }
+  if (now < grafica.t || !(consolaXbox || LIGERO || grafica.veces)) return;
+  grafica.t = now + 4000;
+  if (!grafica.q) { const c = document.createElement('canvas'); c.width = 3; c.height = 1; grafica.q = c.getContext('2d', { willReadFrequently: true }); }
+  const q = grafica.q, t = game.art.tiles[game.area?.theme || 'prado'].top, m = game.art.coin[0], f = game.state === 'play' && Horizon.muestra();
+  q.clearRect(0, 0, 3, 1); q.drawImage(t, t.width / 2 | 0, t.height / 2 | 0, 1, 1, 0, 0, 1, 1); q.drawImage(m, m.width / 2 | 0, m.height / 2 | 0, 1, 1, 1, 0, 1, 1); if (f) q.drawImage(f, f.width / 2 | 0, 9, 1, 1, 2, 0, 1, 1);
+  const d = q.getImageData(0, 0, 3, 1).data; if (!d[3] || !d[7] || (f && !(d[8] + d[9] + d[10]))) repinta();
+}
+
 function start() {
   W = idealWidth();
   // detalle según la pantalla: en una de 1080 píxeles de alto se dibuja al triple
@@ -8490,6 +8512,8 @@ function start() {
   canvas.width = Math.round(W * DS); canvas.height = Math.round(H * DS);
   if (LIGERO) { let n = 0; try { n = +localStorage.getItem('chispa_tv_detalle4') || 0; } catch { } if (n) detalleTV(Math.min(2, n)); }
   layout(); window.addEventListener('resize', onResize);
+  canvas.addEventListener('contextlost', () => { grafica.pide = performance.now() + 60000; });
+  canvas.addEventListener('contextrestored', () => { grafica.pide = performance.now() + 400; });
   game = new Game(canvas);
   setupMouse();
   if (TOUCH) setupTouch();
@@ -8498,7 +8522,7 @@ function start() {
   const pad = document.getElementById('tactil');
   const loop = (now) => {
     let dt = Math.min(100, now - last); last = now;
-    calidad(dt);
+    calidad(dt); revisaGrafica(now);
     // Un cuadro de pantalla = un paso del juego: sin esto se saltaba o repetía alguno y se veía a tirones
     const cuadros = Math.round(dt * 60 / 1000);
     if (cuadros >= 1 && Math.abs(dt - cuadros * 1000 / 60) < 1.5) { dt = cuadros * 1000 / 60; if (acc < 2) acc = 0.001; }
@@ -9147,7 +9171,7 @@ Object.assign(control, {
 });
 
 </script>
-<script src="d/datos.js?v=1798707181"></script>
-<script src="d/dibujos.js?v=1798707181"></script>
+<script src="d/datos.js?v=1798753681"></script>
+<script src="d/dibujos.js?v=1798753681"></script>
 </body>
 </html>

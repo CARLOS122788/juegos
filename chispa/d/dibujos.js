@@ -137,7 +137,7 @@ const DIB = (() => {
   for (const k of ['topo', 'cactus', 'pulpo', 'rana', 'pinguino', 'jarron', 'farol', 'roca']) TIENE_DERROTA.add('nuevo-' + k);
   const vistas = new Map();
   return {
-    hoja, enemigo,
+    hoja, enemigo, olvida() { vistas.clear(); },
     // carga por adelantado lo que usara el nivel
     prepara(game) {
       const L = game.level, w = L.world, ids = new Set(['nativo-' + w, 'guardian-' + w, 'jefe-' + BOSSES[w], 'nuevo-' + NUEVOS['n' + w].id]);
