@@ -93,6 +93,91 @@ nav button em{position:absolute;z-index:1;left:.5em;top:.5em;padding:.15em .6em;
 nav{gap:10px;padding:10px 4px 12px}nav button{flex:1 1 0;width:auto;aspect-ratio:1/1;background-position:62% 50%}nav span{font-size:13px!important;white-space:normal!important}#texto{font-size:15.5px;margin-bottom:1.8vh}#ctl{font-size:14.5px}#ctl th,#ctl td,#ctl p{padding-left:.3em;padding-right:.3em}}
 @media(max-height:480px){header{padding-top:10px}#logo{max-height:23vh}#logo.an{max-height:25vh}h1{margin-bottom:4px}#sub{font-size:15px;margin-bottom:2px}#texto{font-size:14.5px;line-height:1.35;margin-bottom:8px;max-width:33em}#pide{font-size:14px;margin-bottom:8px}section{padding-top:4px;padding-bottom:0}.b{min-height:44px;font-size:16px}nav{padding:8px 4px 8px;gap:12px}nav button{width:132px;height:70px;aspect-ratio:auto}.pie{padding-bottom:4px}#pics{padding-bottom:6px;font-size:14px}#ctl{font-size:14px}#ctl td{padding-top:.18em;padding-bottom:.18em}}
 </style>
+<style>
+/* --- rediseño "vitrina de arcade": todo cortado en la misma diagonal (foto, tarjetas, botones) y un solo color vivo por juego --- */
+:root{--a:#f5a83a;--tinta:#15100d;--d:"Avenir Next Condensed","Bahnschrift","Franklin Gothic Demi Cond","Arial Narrow",Impact,"Segoe UI",sans-serif}
+main{background:radial-gradient(circle at 1px 1px,#ffffff0e 1.3px,transparent 1.7px) 0 0/24px 24px,linear-gradient(112deg,transparent 0 60%,#00000059 60% 100%),var(--c)}
+main::before{content:"";position:absolute;left:calc(43% - 1.1vw);top:calc(13% + 2vh);width:53%;height:57%;background:var(--a);clip-path:polygon(13% 0,100% 0,87% 100%,0 100%);transition:background .5s}
+#fotos{left:43%;top:13%;width:53%;height:57%;clip-path:polygon(13% 0,100% 0,87% 100%,0 100%);background:#000}
+#fotos::after{background:linear-gradient(0deg,#000000b0 0,transparent 26%)}
+#fotos img{object-position:62% 40%}
+header{gap:30px}
+header b{font:700 1.75em/1 var(--d);font-stretch:75%;text-transform:uppercase;letter-spacing:.07em}
+header b::before{content:"";display:inline-block;width:.46em;height:.82em;margin-right:.42em;background:var(--a);transform:skewX(-14deg);vertical-align:-.06em;transition:background .5s}
+#hora{font:700 1.45em/1 var(--d);font-stretch:75%;letter-spacing:.04em}
+section{max-width:47%}
+section::before{content:"Juego " attr(data-n) " / " attr(data-t);margin-bottom:1.6vh;font:700 1.02em/1 var(--d);font-stretch:75%;text-transform:uppercase;letter-spacing:.22em;color:var(--a);align-self:flex-start}
+#logo{max-width:100%}
+#sub{margin-bottom:.7em;padding-left:.6em;border-left:.2em solid var(--a);font:700 1.12em/1.15 var(--d);font-stretch:75%;text-transform:uppercase;letter-spacing:.06em}
+#texto{max-width:26em;text-shadow:none;color:#ffffffe6}
+#pide,#sigue{color:var(--a)}
+.b{border-radius:0;clip-path:polygon(.62em 0,100% 0,calc(100% - .62em) 100%,0 100%);padding:0 1.9em 0 1.35em;background:#ffffff24;font-family:var(--d);font-stretch:75%;font-size:1.28em;text-transform:uppercase;letter-spacing:.07em}
+#jugar,#fuera,#ctl .b{background:var(--a);color:var(--tinta)}
+#web{flex-basis:100%;justify-content:flex-start;min-height:0;margin-top:-2px;padding:0;background:none;clip-path:none;font-size:1em;letter-spacing:.1em;color:#ffffffc0}
+#web i{font-size:.8em}
+#web:focus-visible{box-shadow:none;color:#fff;text-decoration:underline}
+.b:focus-visible{outline:0;box-shadow:inset 0 0 0 4px #fff}
+nav{gap:0;padding:14px 6px 16px}
+nav button{border-radius:0;box-shadow:none;margin-right:-.6vw;clip-path:polygon(9% 0,100% 0,91% 100%,0 100%);width:clamp(200px,17vw,420px)}
+nav button::after{opacity:.52}
+nav button:hover::after{opacity:.25}
+nav button::before{content:attr(data-n);position:absolute;z-index:1;left:12%;top:0;font:700 1.15em/1 var(--d);font-stretch:75%;letter-spacing:.06em;color:#fff;background:#000000b8;padding:.16em .42em .1em}
+nav button[aria-current=true]{transform:scale(1.07);box-shadow:none;z-index:1}
+nav button[aria-current=true]::before{color:var(--a)}
+nav button span{padding-left:.8em;font-family:var(--d);font-stretch:75%;font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:clamp(15px,1.2vw,26px);white-space:normal;line-height:1.08}
+nav button[aria-current=true] span{box-shadow:inset 0 -.3em 0 var(--a);padding-bottom:.7em}
+nav button:focus-visible{outline:0}
+nav button em{left:auto;right:7%;border-radius:0;background:var(--a);font-family:var(--d);text-transform:uppercase;letter-spacing:.08em}
+#pics{gap:10px}
+#lema{font:700 1.12em/1 var(--d);font-stretch:75%;text-transform:uppercase;letter-spacing:.14em;text-shadow:none}
+#puntos button::before{border-radius:0;transform:skewX(-24deg)}
+#puntos button[aria-current=true]::before{background:var(--a)}
+#ayuda{color:#ffffffa8}#ayuda b{color:#fff}
+#carga div{border-radius:0;height:5px}#carga div::after{background:var(--a);border-radius:0}
+#carga p{font:700 1.15em/1 var(--d);font-stretch:75%;text-transform:uppercase;letter-spacing:.26em}
+#ctl>div{border-radius:0;box-shadow:inset 0 7px 0 var(--a),0 0 0 1px #ffffff30,0 30px 80px #000c}
+#ctl h2{font:700 1.9em/1.05 var(--d);font-stretch:75%;text-transform:uppercase;letter-spacing:.05em;margin-top:.25em}
+#ctl th{color:var(--a);font-family:var(--d);text-transform:uppercase;letter-spacing:.14em}
+#aviso{border-radius:0;box-shadow:inset 5px 0 0 var(--a)}
+.dedo .b{padding:0 1.6em}
+@media(max-width:700px) and (orientation:portrait){
+ main::before{left:0;top:0;width:100%;height:calc(47% + 9px);clip-path:polygon(0 0,100% 0,100% 82%,0 100%)}
+ #fotos{left:0;top:0;width:100%;height:47%;clip-path:polygon(0 0,100% 0,100% 82%,0 100%)}
+ #fotos::after{background:linear-gradient(0deg,#000000a0 0,transparent 40%),linear-gradient(180deg,#00000090,transparent 24%)}
+ #fotos img{object-position:72% 40%}
+ header b{font-size:1.6em}
+ section{max-width:none;justify-content:flex-end;padding-top:22vh;padding-bottom:4px}
+ #pide{font-size:15px;margin-bottom:1.2vh}#texto{margin-bottom:1.4vh}
+ section::before{margin-bottom:8px;font-size:15px;background:#000000b8;padding:.4em .6em .3em}
+ #sub{font-size:17px}
+ #acc{width:100%;flex-wrap:nowrap;gap:8px}#acc .b{flex:1;justify-content:center;padding:0 .5em;font-size:20px}
+ nav{gap:0;padding:12px 2px 12px}
+ nav button{flex:1 1 0;width:auto;margin-right:-2.2vw;aspect-ratio:1/1;clip-path:polygon(13% 0,100% 0,87% 100%,0 100%)}
+ nav button:last-child{margin-right:0}
+ nav button::before{left:15%;font-size:16px}
+ nav button span{padding-left:.6em;letter-spacing:.02em}
+}
+@media(max-height:800px) and (min-width:701px){
+ #logo{max-height:22vh}section::before{margin-bottom:1vh}
+ #sub{font-size:1.02em;letter-spacing:.05em;margin-bottom:.5em}
+ #texto{font-size:.9em;line-height:1.42;margin-bottom:1.8vh;max-width:25em}
+ .b{min-height:46px;font-size:1.08em}
+ nav{padding:10px 6px 10px}nav button{width:clamp(170px,15vw,240px)}
+ .pie{padding-bottom:10px}
+}
+@media(max-height:480px){
+ main::before{left:calc(47% - 8px);top:calc(15% + 8px);width:50%;height:54%}
+ #fotos{left:47%;top:15%;width:50%;height:54%}
+ header b{font-size:22px}#hora{font-size:19px}
+ section{max-width:49%}section::before{font-size:12px;margin-bottom:4px}
+ #sub{font-size:15px;margin-bottom:4px}
+ #logo{max-height:20vh}#logo.an{max-height:22vh}#texto{font-size:13.5px;margin-bottom:5px}#pide{font-size:13px;margin-bottom:5px}
+ .b{font-size:17px;min-height:42px;padding:0 1.5em 0 1.1em}
+ nav{padding:8px 4px 8px}nav button{width:140px;height:70px;aspect-ratio:auto;margin-right:-6px}
+ nav button::before{font-size:13px}nav button span{font-size:13px!important}
+ #lema{font-size:14px}
+}
+</style>
 </head>
 <body>
 <main id="portal">
@@ -188,7 +273,7 @@ function jugar() {
   try { localStorage.setItem('portal-ultimo', j.id); } catch (e) {}
   try { const r = document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {}
   tic(880, .12); $('carga').style.setProperty('--c', j.c); $('cl').src = j.logo; $('cf').src = $('capa' + capa).src; $('carga').className = 'si';
-  marco.src = j.en + (j.en.includes('?') ? '&' : '?') + 'v=1798748662'; marco.style.display = $('salir').style.display = 'block'; jugando = true; const t0 = Date.now();
+  marco.src = j.en + (j.en.includes('?') ? '&' : '?') + 'v=1798761600'; marco.style.display = $('salir').style.display = 'block'; jugando = true; const t0 = Date.now();
   clearInterval(tCarga); tCarga = setInterval(() => {                      // la portada se queda hasta que el menu del juego esta listo
     let ok = Date.now() - t0 > 45000; try { const d = marco.contentWindow.document; if (d.readyState === 'complete' && Date.now() - t0 > 1500) ok = ok || j.id !== 'frente' || [...d.querySelectorAll('.menu')].some(m => m.style.display === 'flex'); const q = d.body && d.body.lastElementChild; if (j.id === 'frente' && q && /^Cargando|^Preparando/.test(q.textContent) && q.textContent.length < 60) $('ct').textContent = q.textContent; } catch (e) {}
     if (ok) { clearInterval(tCarga); $('carga').className = ''; $('portal').style.display = 'none'; $('capa0').removeAttribute('src'); $('capa1').removeAttribute('src'); }      // y se suelta la memoria de las fotos
@@ -241,6 +326,12 @@ elige(cual);
 // se adelantan los logotipos y la primera foto de cada juego para que el cambio sea inmediato
 setTimeout(() => { if (!jugando) for (const j of JUEGOS) for (const s of [j.logo, 'img/' + j.f[0][0] + '.webp']) new Image().src = s; }, 1500);
 }
+</script>
+<script>
+(()=>{ // color vivo y numero de cada juego (lo lee de la portada ya armada)
+const A={'Frente Táctico':'#f5a83a','Chispa y el Valle Brillante':'#ffd447','Furia Neón':'#ff4f9e'},L=document.getElementById('logo'),S=document.querySelector('#portal section'),d=n=>String(n).padStart(2,'0');
+const f=()=>{const B=[...document.querySelectorAll('#fila button')],i=B.findIndex(b=>b.getAttribute('aria-current')==='true');document.documentElement.style.setProperty('--a',A[L.alt]||'#f5a83a');S.dataset.n=d(i+1);S.dataset.t=d(B.length);B.forEach((b,k)=>{b.dataset.n=d(k+1)})};
+new MutationObserver(f).observe(L,{attributes:true,attributeFilter:['alt']});f()})();
 </script>
 </body>
 </html>

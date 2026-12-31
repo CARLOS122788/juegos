@@ -730,6 +730,16 @@ function miraA(a) {                                           // la guardia repa
   const v = VIGILA[a.holdSite] || []; if (!v.length) return Math.atan2(-a.x * .55, -16);
   const q = v[Math.floor(G.time / 3.2 + Math.abs(a.hold[0]) * 7) % v.length]; return Math.atan2(q[0] - a.x, q[1] - a.z);
 }
+function escucha(a, o, d) {                                    // pasos de alguien que corre cerca, aunque venga por la espalda (agachado no se oye)
+  const m = a.oy || (a.oy = new Map()), w0 = m.get(o); m.set(o, o.walk); if (w0 === undefined || d > 7 || o.crouch || o.veh || G.time < a.alert || Math.abs(o.y - a.y) > 2) return;
+  if (o.walk - w0 > .8 && Math.random() < .45 * MANA()) { a.alert = G.time + 2; a.alertYaw = Math.atan2(o.x - a.x, o.z - a.z); }
+}
+function tapaAmigo(a, t) {                                     // un companero en la linea de tiro: no dispara y da un paso al lado
+  if (a.jefe || a.veh) return false; const dx = t.x - a.x, dz = t.z - a.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
+  for (const o of G.actors) { if (o === a || !o.alive || o.bando !== a.bando || o.veh || Math.abs(o.y - a.y) > 1.2) continue; const px = o.x - a.x, pz = o.z - a.z, al = px * ux + pz * uz; if (al < .5 || al > d - .6 || Math.abs(px * uz - pz * ux) > .42) continue;
+    a.cool = Math.max(a.cool, .14); if (!a.strafe) { a.strafe = (px * uz - pz * ux) > 0 ? 1 : -1; a.strafeT = rnd(.4, .7); a.crouch = false; } return true; }
+  return false;
+}
 function botTick(a, dt) {
   const D = DIFFS[SET.diff];
   tickReload(a, dt);
@@ -744,7 +754,7 @@ function botTick(a, dt) {
     let best = null, bd = 1e9;
     const ey = eyeY(a);
     for (const o of foes(a)) {
-      const d = Math.hypot(o.x - a.x, o.z - a.z);
+      const d = Math.hypot(o.x - a.x, o.z - a.z); escucha(a, o, d);
       if (d > (wq(a).scope ? 55 : G.time - (G.vivoT || 0) < 9 ? 30 : 42) * VISTA() || d >= bd) continue;
       if (o !== a.target && d > 4 && G.time > a.alert && Math.abs(angDiff(Math.atan2(o.x - a.x, o.z - a.z), a.yaw)) > 1.0) continue;
       if (canSee(a.x, ey, a.z, o.x, o.y + 1.1, o.z)) { best = o; bd = d; }
@@ -772,9 +782,11 @@ function botTick(a, dt) {
     if (prisa) { a.crouch = false; a.strafe = 0; camina(a, dt, 3.6, false); if (a.esc) return; }
     a.strafeT -= dt;
     if (!prisa && a.strafeT <= 0) { a.strafe = [-1, 0, 1][Math.floor(Math.random() * 3)]; a.strafeT = rnd(.4, 1); a.crouch = a.strafe === 0 && Math.random() < .4; }
-    if (a.strafe) { moveActor(a, -Math.cos(a.yaw) * a.strafe * 2.4 * dt, Math.sin(a.yaw) * a.strafe * 2.4 * dt); moving = true; }
+    if (!prisa && t.isPlayer && !(G.time < a.esqT) && !a.jefe && a.clase !== 'escudo') { const dj = Math.hypot(t.x - a.x, t.z - a.z);      // el jugador lo tiene en la mira: cambia de lado
+      if (dj > 6 && Math.abs(angDiff(Math.atan2(a.x - t.x, a.z - t.z), t.yaw)) < .06 + .5 / dj && Math.random() < dt * 2.2 * MANA()) { a.strafe = a.strafe ? -a.strafe : Math.random() < .5 ? 1 : -1; a.strafeT = rnd(.35, .7); a.crouch = false; a.esqT = G.time + rnd(1.4, 2.8); } }
+    if (a.strafe) { const x0 = a.x, z0 = a.z; moveActor(a, -Math.cos(a.yaw) * a.strafe * 2.4 * dt, Math.sin(a.yaw) * a.strafe * 2.4 * dt); if (Math.hypot(a.x - x0, a.z - z0) < 1.1 * dt) a.strafe = -a.strafe; moving = true; }
     a.react -= dt;
-    if (a.react <= 0 && a.cool <= 0 && a.reload <= 0 && !a.lan && Math.abs(angDiff(want, a.yaw)) < .25) {
+    if (a.react <= 0 && a.cool <= 0 && a.reload <= 0 && !a.lan && Math.abs(angDiff(want, a.yaw)) < .25 && !tapaAmigo(a, t)) {
       const w = wq(a), am = a.ammo[a.cur];
       if (am.mag <= 0) startReload(a);
       else {
@@ -798,7 +810,8 @@ function botTick(a, dt) {
     }
   } else if (a.sup && cubreFuego(a, dt)) { a.crouch = a.clase !== 'escudo'; a.prog = 0; if (G.defuser === a) G.defuser = null; } else {
     a.crouch = false;
-    if (G.time < a.alert && !a.path.length) a.yaw += clamp(angDiff(a.alertYaw, a.yaw), -6 * dt, 6 * dt);
+    if (a.ult && !a.path.length && G.time - a.ult.t < 5 && !(G.time < a.alert)) { a.yaw += clamp(angDiff(Math.atan2(a.ult.x - a.x, a.ult.z - a.z), a.yaw), -6 * dt, 6 * dt); if (a.cubre && !a.cubre.fl && !a.cubre.bu && !a.cubre.hu && a.clase !== 'escudo') a.crouch = true; }
+    else if (G.time < a.alert && !a.path.length) a.yaw += clamp(angDiff(a.alertYaw, a.yaw), -6 * dt, 6 * dt);
     else if (a.team === 'D' && !a.path.length && a.hold && b.state !== 'planted') { a.yaw += clamp(angDiff(miraA(a) + Math.sin(G.time * 1.3 + a.hold[0] * 3) * .35, a.yaw), -3 * dt, 3 * dt); }
     const am = a.ammo[a.cur]; if (am && am.mag < wq(a).mag * .4) startReload(a);
     // objetivos con la bomba
@@ -1112,7 +1125,7 @@ function playerTick(pad, dt, t) {                              // t: este jugado
 // ------------------------------------------------------------------ sonido (generado, sin archivos)
 let AC = null, noiseBuf = null, SAL = null, ECO = null, activas = 0, ECOg = null, ECO2 = null, ECO2g = null, ecoDe = '', lazos = {};
 function audioOn() {
-  if (AC) { if (AC.state === 'suspended') AC.resume().catch(() => {}); return; }
+  if (AC) { if (AC.state !== 'running' && AC.state !== 'closed') { try { const q = AC.resume(); if (q && q.catch) q.catch(() => {}); } catch (e) {} } return; }
   try {
     AC = new (window.AudioContext || window.webkitAudioContext)();
     noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
@@ -1122,6 +1135,14 @@ function audioOn() {
     ECO2 = AC.createConvolver(); { const n = AC.sampleRate * .42 | 0, b = AC.createBuffer(2, n, AC.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let l = 0; for (let i = 0; i < n; i++) { const t = i / AC.sampleRate; l += (Math.random() * 2 - 1 - l) * .55; d[i] = l * Math.exp(-t * 13) * (t < .004 ? 0 : .8); } for (let q = 0; q < 5; q++) d[AC.sampleRate * (.006 + Math.random() * .03) | 0] += .7; } ECO2.buffer = b; } ECO2g = AC.createGain(); ECO2g.gain.value = 0; ECO2.connect(ECO2g); ECO2g.connect(SAL);
   } catch (e) { AC = null; }
 }
+const voces = []; function voz(fin) { voces.push(fin + .05); activas = voces.length; }
+function cuentaV() { const t = AC.currentTime; let n = 0; for (const f of voces) if (f > t) voces[n++] = f; voces.length = n; activas = n; }
+function reviveAudio() { try { AC.close(); } catch (e) {} AC = null; lazos = {}; MU.g = null; ecoDe = ''; activas = 0; voces.length = 0; audioOn(); }
+let acT = -1, acN = 0; setInterval(() => {                    // vigila: si el reloj del sonido se queda quieto varios segundos, se hace de nuevo
+  if (!AC || document.hidden) return; if (AC.state !== 'running') { acN = 0; audioOn(); return; }
+  if (AC.currentTime === acT) { if (++acN >= 3) { acN = 0; acT = -1; reviveAudio(); } } else acN = 0; acT = AC ? AC.currentTime : -1; }, 1000);
+for (const e of ['keydown', 'touchstart', 'touchend', 'pointerdown', 'focus', 'pageshow']) addEventListener(e, () => { if (AC) audioOn(); }, true);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && AC) audioOn(); });
 function ponEco() {                                           // eco de cada sitio: calle con rebotes sueltos, nave cerrada con cola larga
   const k = TECHADO[MAPA] ? 'nave' : MAPA === 'polar' ? 'nieve' : 'calle'; if (!AC || ecoDe === k) return; ecoDe = k; const T = k === 'nave' ? 1.7 : k === 'nieve' ? .7 : 1.1, n = AC.sampleRate * T | 0, b = AC.createBuffer(2, n, AC.sampleRate);
   for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { const t = i / AC.sampleRate, r = Math.random() * 2 - 1; lp += (r - lp) * (k === 'nave' ? .35 : .22); d[i] = lp * Math.exp(-t * (k === 'nave' ? 3.4 : 5.5)) * (t < .02 ? 0 : .5); }
@@ -1133,18 +1154,21 @@ const TIROS = {                                               // chasquido, cuer
   escopeta: { c: [.6, 2100, .05], b: [1.2, 800, .22], g: [1.1, 105, .2], e: .8 }, sniper: { c: [1.1, 3800, .05], b: [1.15, 900, .26], g: [1.2, 95, .24], e: 1.1 }, magnum: { c: [.8, 2300, .05], b: [1, 1000, .17], g: [1, 120, .17], e: .7 }, cohete: { c: [.9, 1500, .07], b: [1.5, 700, .75], g: [1.3, 70, .4], e: 1.1 }, tubo: { c: [.2, 900, .04], b: [.7, 420, .16], g: [1, 90, .2], e: .4 }, mudo: { c: [.12, 3000, .02], b: [.22, 900, .07], g: [.12, 160, .05], e: .05 }
 };
 const tipoTiro = (k, w) => w.torreta ? 'lmg' : w.son ? w.son : w.mudo ? 'mudo' : w.lanza ? 'tubo' : k === 'm50' ? 'magnum' : k === 'coloso' ? 'lmg' : { pistol: 'pistola', smg: 'smg', shotgun: 'escopeta', sniper: 'sniper' }[w.tipo] || 'rifle';
-function rafaga(t, tipo, f0, f1, q, v, a, d, sal) { const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noiseBuf; f.type = tipo; f.Q.value = q; f.frequency.setValueAtTime(f0, t); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0008, t + a + d); s.connect(f); f.connect(g); g.connect(sal); s.start(t, Math.random() * 1.6, a + d + .02); activas++; s.onended = () => { activas--; g.disconnect(); }; }
-function tono(t, tipo, f0, f1, v, d, sal) { const o = AC.createOscillator(), g = AC.createGain(); o.type = tipo; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g); g.connect(sal); o.start(t); o.stop(t + d + .02); activas++; o.onended = () => { activas--; g.disconnect(); }; }
+function rafaga(t, tipo, f0, f1, q, v, a, d, sal) { const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noiseBuf; f.type = tipo; f.Q.value = q; f.frequency.setValueAtTime(f0, t); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0008, t + a + d); s.connect(f); f.connect(g); g.connect(sal); s.start(t, Math.random() * 1.6, a + d + .02); voz(t + a + d); s.onended = () => g.disconnect(); }
+function tono(t, tipo, f0, f1, v, d, sal) { const o = AC.createOscillator(), g = AC.createGain(); o.type = tipo; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g); g.connect(sal); o.start(t); o.stop(t + d + .02); voz(t + d); o.onended = () => g.disconnect(); }
 function oido(x, z) {                                         // de que lado y a que distancia suena
   let b = null, d = 1e9; for (const j of G.state === 'menu' ? [JUG[0]] : activos()) { const q = Math.hypot(x - j.cam.x, z - j.cam.z); if (q < d) { d = q; b = j.cam; } } if (nJ > 1 || d < 1.2) return [0, d]; return [clamp(-Math.sin(angDiff(Math.atan2(x - b.x, z - b.z), b.yaw)), -1, 1) * Math.min(.85, d / 6), d]; }
 function snd(kind, vol, x, z) {
-  if (!AC || vol <= .02 || AC.state !== 'running' || G.state === 'menu' && kind !== 'click' || activas > 90) return;
+  if (!AC || vol <= .02 || AC.state !== 'running' || G.state === 'menu' && kind !== 'click') return;
+  cuentaV(); const TV = LIG ? 44 : 80, lejV = x !== undefined && oye(x, z) > 9, pobre = lejV && activas > TV * .6;      // con mucho ruido: lo lejano suena mas sencillo y, si hace falta, calla; lo tuyo y lo cercano no
+  if (activas > TV * 1.5 || activas > TV && x !== undefined && (lejV || /^paso|impacto|carne|cae|zumba/.test(kind))) return;
   try {
     let pan = 0, d = 0, tap = false; if (x !== undefined) { [pan, d] = oido(x, z); tap = d > 4 && tapado(x, z); } const t = AC.currentTime + Math.min(.28, d / 340); if (tap) vol *= .8;
     const g = AC.createGain(); g.gain.value = vol; let fin = g; if (d > 14 || tap) { const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = clamp(16000 * Math.exp(-Math.max(0, d - 14) / 26) * (tap ? .16 : 1), 480, 16000); g.connect(f); fin = f; }
     if (pan && AC.createStereoPanner) { const p = AC.createStereoPanner(); p.pan.value = pan; fin.connect(p); fin = p; } fin.connect(SAL); const eco = e => { const q = AC.createGain(); q.gain.value = e; fin.connect(q); q.connect(ECO); if (LUG.den > .05) q.connect(ECO2); }; if (LUG.den > .1 && !TIROS[kind] && !/click|beep|radio|latido/.test(kind)) { const q = AC.createGain(); q.gain.value = .5; fin.connect(q); q.connect(ECO2); }
     const T = TIROS[kind];
-    if (T) { rafaga(t, 'highpass', T.c[1], 0, .7, T.c[0] * .55, .0008, T.c[2], g); rafaga(t, 'lowpass', T.b[1] * 2.4, T.b[1] * .3, .8, T.b[0] * .8, .001, T.b[2], g); tono(t, 'sine', T.g[1] * 1.7, T.g[1] * .45, T.g[0] * .7, T.g[2], g); if (d < 45 || T.e > .6) eco(T.e * (1 + Math.min(1, d / 40))); if (d < 3 && T.e > .1 && kind !== 'tubo' && kind !== 'cohete') { tono(t + .16 + Math.random() * .1, 'triangle', 5200 + Math.random() * 900, 4300, .018, .05, g); tono(t + .27 + Math.random() * .1, 'triangle', 4700 + Math.random() * 900, 4100, .012, .04, g); } }
+    if (T && pobre) { rafaga(t, 'lowpass', T.b[1] * 2.4, T.b[1] * .3, .8, T.b[0] * 1.15, .001, T.b[2], g); if (T.e > .6) eco(T.e); }
+    else if (T) { rafaga(t, 'highpass', T.c[1], 0, .7, T.c[0] * .55, .0008, T.c[2], g); rafaga(t, 'lowpass', T.b[1] * 2.4, T.b[1] * .3, .8, T.b[0] * .8, .001, T.b[2], g); tono(t, 'sine', T.g[1] * 1.7, T.g[1] * .45, T.g[0] * .7, T.g[2], g); if (d < 45 || T.e > .6) eco(T.e * (1 + Math.min(1, d / 40))); if (d < 3 && T.e > .1 && kind !== 'tubo' && kind !== 'cohete') { tono(t + .16 + Math.random() * .1, 'triangle', 5200 + Math.random() * 900, 4300, .018, .05, g); tono(t + .27 + Math.random() * .1, 'triangle', 4700 + Math.random() * 900, 4100, .012, .04, g); } }
     else if (kind === 'latido') { tono(t, 'sine', 62, 38, .8, .13, g); tono(t + .17, 'sine', 54, 34, .55, .15, g); }
     else if (kind === 'beep') tono(t, 'square', 1500, 0, .1, .09, g);
     else if (kind === 'click') tono(t, 'square', 900, 600, .07, .03, g);
@@ -1232,7 +1256,7 @@ function lugar_(dt) {
   LUG.bic -= dt; if (LUG.bic <= 0) { const c = CLI(), noche = c === 'noche'; LUG.bic = noche ? rnd(1.2, 3) : rnd(4, 11); if (MAPA !== 'polar' && MU.ten < .5 && c !== 'lluvia') { const v = .05 * (1 - LUG.den * .6), t0 = t + .02, g = AC.createGain(), pn = AC.createStereoPanner && AC.createStereoPanner(); g.gain.value = v; if (pn) { pn.pan.value = rnd(-.8, .8); g.connect(pn); pn.connect(SAL); } else g.connect(SAL); if (noche) { const f = rnd(3900, 4600); for (let i = 0; i < 9; i++) tono(t0 + i * .055, 'sine', f, 0, .35, .03, g); } else { const f = rnd(2300, 3400), n = 2 + Math.random() * 4 | 0; for (let i = 0; i < n; i++) tono(t0 + i * rnd(.11, .16), 'sine', f * rnd(.9, 1.2), f * rnd(1, 1.35), .5, .09, g); } setTimeout(() => { try { (pn || g).disconnect(); } catch (e) {} }, 1500); } }
 }
 function lejos() {                                            // combate a lo lejos, detras de los edificios
-  if (activas > 60) return; const t = AC.currentTime + .05, g = AC.createGain(), f = AC.createBiquadFilter(), pn = AC.createStereoPanner && AC.createStereoPanner(); f.type = 'lowpass'; f.frequency.value = 620; g.gain.value = rnd(.10, .2) * (1 - LUG.den * .5); g.connect(f); let s = f; if (pn) { pn.pan.value = rnd(-.9, .9); f.connect(pn); s = pn; } s.connect(SAL); s.connect(ECO);
+  cuentaV(); if (activas > (LIG ? 26 : 50)) return; const t = AC.currentTime + .05, g = AC.createGain(), f = AC.createBiquadFilter(), pn = AC.createStereoPanner && AC.createStereoPanner(); f.type = 'lowpass'; f.frequency.value = 620; g.gain.value = rnd(.10, .2) * (1 - LUG.den * .5); g.connect(f); let s = f; if (pn) { pn.pan.value = rnd(-.9, .9); f.connect(pn); s = pn; } s.connect(SAL); s.connect(ECO);
   if (Math.random() < .28) { rafaga(t, 'lowpass', 420, 60, .7, 1.5, .02, 1.1, g); tono(t, 'sine', 60, 26, 1.2, .9, g); } else { const n = 2 + Math.random() * 6 | 0, c = rnd(.09, .13); for (let i = 0; i < n; i++) { rafaga(t + i * c, 'lowpass', 1500, 260, .8, .8, .002, .13, g); tono(t + i * c, 'sine', 120, 55, .4, .1, g); } } setTimeout(() => { try { s.disconnect(); } catch (e) {} }, 3500);
 }
 
