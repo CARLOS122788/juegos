@@ -68,6 +68,31 @@ nav span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(
 @media(max-width:700px){#fotos{height:62%}#fotos img{object-position:72% 40%}#fotos::after{background:linear-gradient(0deg,var(--c) 0,var(--c8) 24%,transparent 66%),linear-gradient(180deg,#0008,transparent 22%)}section{justify-content:flex-end;padding-top:30vh}#pics{display:none}.pie{grid-template-columns:1fr}#mando{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
+<style>
+/* --- portada: nombres en las carátulas, guía de controles y ajuste a tele y celular --- */
+#texto{max-width:27em}
+#fotos::after{background:linear-gradient(90deg,var(--c) 0,var(--c8) 30%,transparent 64%),linear-gradient(0deg,var(--c) 0,transparent 34%),linear-gradient(180deg,#0007,transparent 18%)}
+nav button span{width:auto;height:auto;clip-path:none;left:0;right:0;bottom:0;z-index:1;padding:1.5em .7em .45em;text-align:left;font-weight:700;font-size:clamp(14px,1.05vw,23px);line-height:1.15;background:linear-gradient(0deg,#000d 20%,transparent);white-space:nowrap;text-overflow:ellipsis}
+nav button em{position:absolute;z-index:1;left:.5em;top:.5em;padding:.15em .6em;border-radius:5px;background:#fff;color:#15100d;font-style:normal;font-weight:700;font-size:clamp(12px,.8vw,18px)}
+#guia i{background:#e0a91b;color:#15100d}
+#acc .b:hover{filter:brightness(1.12)}
+#pide{display:none;margin:0 0 2vh;font-weight:600;color:#ffe08a}
+#ctl{position:fixed;left:0;top:0;width:100%;height:100%;display:none;place-items:center;background:#000b;padding:max(3vh,12px) max(3vw,12px);z-index:5}
+#ctl.si{display:grid}
+#ctl>div{background:var(--c);box-shadow:0 0 0 1px #ffffff40,0 30px 80px #000c;border-radius:12px;width:100%;max-width:62em;max-height:100%;overflow:auto;padding:clamp(16px,1.8vw,40px)}
+#ctl h2{margin:0 0 .5em;font-size:1.55em;line-height:1.15}
+#ctl table{width:100%;border-collapse:collapse}
+#ctl th{text-align:left;font-weight:600;color:#ffffffb8;font-size:.85em;padding:.2em .7em}
+#ctl td{padding:.36em .7em;border-top:1px solid #ffffff26}
+#ctl td:first-child{color:#ffffffd0}#ctl td+td{font-weight:700}
+#ctl p{margin:.9em .7em 0;font-size:.92em}
+#ctl .b{margin-top:1.1em;background:#fff;color:#15100d}#ctl .b i{background:#b5362b}
+@media(min-width:1200px){body{font-size:clamp(20px,1.42vw,34px)}header{font-size:clamp(18px,1.3vw,30px)}#ayuda{font-size:clamp(17px,1.12vw,26px)}nav button{width:clamp(200px,17vw,420px)}}
+.dedo #web,.dedo #ayuda,.dedo #mando,.dedo .b i{display:none}.dedo .b{padding:0 1.5em}.dedo #pide{display:block}
+@media(max-width:700px) and (orientation:portrait){#fotos{height:58%}section{padding-top:20vh;padding-bottom:4px}#logo{max-height:17vh;width:58vw}#logo.an{width:72vw}#acc{width:100%;flex-wrap:nowrap}#acc .b{flex:1;justify-content:center;padding:0 .6em}#acc #fuera{display:none}
+nav{gap:10px;padding:10px 4px 12px}nav button{flex:1 1 0;width:auto;aspect-ratio:1/1;background-position:62% 50%}nav span{font-size:13px!important;white-space:normal!important}#texto{font-size:15.5px;margin-bottom:1.8vh}#ctl{font-size:14.5px}#ctl th,#ctl td,#ctl p{padding-left:.3em;padding-right:.3em}}
+@media(max-height:480px){header{padding-top:10px}#logo{max-height:23vh}#logo.an{max-height:25vh}h1{margin-bottom:4px}#sub{font-size:15px;margin-bottom:2px}#texto{font-size:14.5px;line-height:1.35;margin-bottom:8px;max-width:33em}#pide{font-size:14px;margin-bottom:8px}section{padding-top:4px;padding-bottom:0}.b{min-height:44px;font-size:16px}nav{padding:8px 4px 8px;gap:12px}nav button{width:132px;height:70px;aspect-ratio:auto}.pie{padding-bottom:4px}#pics{padding-bottom:6px;font-size:14px}#ctl{font-size:14px}#ctl td{padding-top:.18em;padding-bottom:.18em}}
+</style>
 </head>
 <body>
 <main id="portal">
@@ -75,19 +100,20 @@ nav span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(
   <header><b>Mis juegos</b><span id="mando">Pulsa un botón del mando</span><span id="hora"></span></header>
   <section>
     <h1><img id="logo" alt=""></h1>
-    <p id="sub"></p><p id="texto"></p>
-    <div id="acc"><button id="jugar" class="b"><i>A</i><span id="tj">Jugar</span></button><a id="fuera" class="b" target="_blank" rel="noopener">Abrir su página</a><a id="web" class="b" href="salir.html"><i>B</i>Salir al navegador</a></div>
+    <p id="sub"></p><p id="texto"></p><p id="pide"></p>
+    <div id="acc"><button id="jugar" class="b"><i>A</i><span id="tj">Jugar</span></button><a id="fuera" class="b" target="_blank" rel="noopener">Abrir su página</a><button id="guia" class="b"><i>Y</i>Controles</button><a id="web" class="b" href="salir.html"><i>B</i>Salir al navegador</a></div>
     <p id="sigue"></p>
   </section>
   <div class="pie">
     <nav id="fila" aria-label="Juegos"></nav>
     <div id="pics"><span id="lema"></span><div id="puntos"></div></div>
-    <p id="ayuda"><span><b>Palanca o cruceta</b> elegir juego</span><span><b>LB y RB</b> ver fotos</span><span><b>Mantener Vista</b> salir al navegador desde un juego</span></p>
+    <p id="ayuda"><span><b>Palanca o cruceta</b> elegir juego</span><span><b>LB y RB</b> ver fotos</span><span><b>Y</b> controles</span><span><b>Mantener Vista</b> salir al navegador desde un juego</span></p>
   </div>
 </main>
 <iframe id="juego" title="Juego" allow="gamepad; autoplay; fullscreen"></iframe>
 <div id="carga"><img id="cf" alt=""><img id="cl" alt=""><div></div><p id="ct">Cargando</p></div>
 <button id="salir">Volver a mis juegos</button>
+<div id="ctl" role="dialog" aria-modal="true" aria-labelledby="cn"><div><h2 id="cn"></h2><table><thead><tr><th>Acción</th><th>Mando</th><th>Teclado</th></tr></thead><tbody id="cf2"></tbody></table><p id="cx"></p><button id="cz" class="b"><i>B</i>Cerrar</button></div></div>
 <div id="aviso" role="status"></div>
 <script>window.PORTAL_LOCAL={chispa:'chispa/index.html'+(/Tizen|SMART-TV|Web0S/i.test(navigator.userAgent)?'?ds=1':'')};</script>
 <script>
@@ -116,6 +142,25 @@ JUEGOS.forEach((j, i) => {
   b.onclick = () => { if (i === cual) jugar(); else elige(i, 1); };
   $('fila').appendChild(b);
 });
+// Guía de controles: acción, mando de Xbox y teclado. Si cambian en un juego, se cambian aquí
+const GUIA = {
+  frente: { f: [['Moverse y apuntar', 'Las dos palancas', 'W A S D y ratón'], ['Disparar', 'RT', 'Clic'], ['Apuntar fino', 'LT', ''], ['Saltar / agacharse', 'A / B', 'Espacio / C'], ['Recargar', 'X', 'R'], ['Tomar un arma, plantar, desactivar', 'Mantener X', 'E'], ['Cambiar de arma', 'Y', 'Q'], ['Lanzar / elegir granada', 'RB / LB', 'G / H'], ['Órdenes: síganme, defiendan, ataquen', 'Cruceta ← → ↓', 'Z / X / N'], ['Tienda', 'Cruceta ↑', 'B'], ['Pausa', 'Menú', 'Esc']] },
+  chispa: { f: [['Moverse', 'Palanca o cruceta', '← →'], ['Saltar, nadar (mantén: más alto)', 'A', 'A o Espacio'], ['Correr y usar poder', 'B', 'Z'], ['Salto giratorio', 'X', 'X'], ['Habilidad, junto a marcas y accesos', 'Y', 'V'], ['Entrar a tubos / puertas', '↓ / ↑', '↓ / ↑'], ['Bajar del caballo', 'LB o RB', 'C'], ['Pausa', 'Palanca derecha (R3)', 'Esc o P']] },
+  furia: { f: [['Moverse, saltar, agacharse', 'Palanca o cruceta', 'A D, W, S'], ['Golpe débil / fuerte', 'X / Y', 'J / U'], ['Patada débil / fuerte', 'A / B', 'K / I'], ['Cubrirse', 'Atrás', 'Atrás'], ['Especial (con ↓, el segundo)', 'RT', 'O'], ['Súper, con la barra llena', 'RB', 'Espacio'], ['Rodar', 'X + A', 'J + K'], ['Modo MAX, con media barra', 'X + Y', 'J + U'], ['Pausa', 'Menú', 'P o Esc']], x: 'Jugador 2 en el teclado: flechas; golpes 1 y 4, patadas 2 y 5, especial 6 y súper 0.' }
+};
+let guiaA = 0;
+function guia(si) {
+  if (si) { const j = JUEGOS[cual], q = GUIA[j.id]; if (!q) return; $('ctl').style.setProperty('--c', j.c); $('cn').textContent = 'Controles de ' + j.n; $('cf2').textContent = '';
+    for (const f of q.f) { const r = document.createElement('tr'); f.forEach(x => { r.appendChild(document.createElement('td')).textContent = x || '–'; }); $('cf2').appendChild(r); }
+    $('cx').textContent = q.x || ''; $('cx').style.display = q.x ? '' : 'none'; }
+  guiaA = si ? 1 : 0; $('ctl').className = si ? 'si' : ''; tic(si ? 740 : 520, .04); (si ? $('cz') : $('guia')).focus();
+}
+$('guia').onclick = () => guia(1); $('cz').onclick = () => guia(0); $('ctl').onclick = e => { if (e.target === $('ctl')) guia(0); };
+// celular: sin letras de mando, y se cambia de juego deslizando
+if (matchMedia('(pointer: coarse)').matches && !/Xbox|Tizen|SMART-TV|Web0S/i.test(navigator.userAgent)) document.body.classList.add('dedo');
+let dx = 0, dy = 0; $('portal').addEventListener('touchstart', e => { dx = e.touches[0].clientX; dy = e.touches[0].clientY; }, { passive: true });
+$('portal').addEventListener('touchend', e => { const x = e.changedTouches[0].clientX - dx, y = e.changedTouches[0].clientY - dy; if (Math.abs(x) > 60 && Math.abs(x) > 2 * Math.abs(y)) elige(cual + (x < 0 ? 1 : -1), 1); }, { passive: true });
+const marcaUltimo = () => { let u = ''; try { u = localStorage.getItem('portal-ultimo'); } catch (e) {} [...$('fila').children].forEach((b, i) => { const m = b.querySelector('em'); if (m) m.remove(); if (JUEGOS[i].id === u) b.appendChild(document.createElement('em')).textContent = 'Último'; }); };
 function foto(i, mano) {                                       // cambia la foto con un fundido, sólo cuando ya está cargada
   const F = JUEGOS[cual].f; nf = (i + F.length) % F.length; const [k, x] = F[nf], n = ++pide, o = $('capa' + (1 - capa)); if (mano) tic(520, .03);
   o.onload = () => { if (n !== pide || jugando) return; $('capa' + capa).className = ''; o.className = 'si'; capa = 1 - capa; }; o.src = 'img/' + k + '.webp';
@@ -132,6 +177,7 @@ function elige(i, mano) {
   $('jugar').style.display = j.en ? '' : 'none'; $('fuera').style.display = j.en ? 'none' : 'inline-flex'; if (!j.en) $('fuera').href = j.fuera;
   $('sigue').style.display = q ? 'block' : 'none'; $('sigue').textContent = q ? 'Tienes una partida guardada: ' + q + '.' : '';
   $('puntos').innerHTML = ''; j.f.forEach((f, k) => { const b = document.createElement('button'); b.setAttribute('aria-label', f[1]); b.onclick = () => foto(k, 1); $('puntos').appendChild(b); }); foto(0);
+  marcaUltimo(); $('pide').textContent = j.id !== 'chispa' ? 'En el celular necesitas conectar un mando para este juego.' : '';
   $('fila').children[cual].scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 const reloj = () => { $('hora').textContent = new Date().toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit' }); }; reloj(); setInterval(reloj, 10000);
@@ -157,6 +203,8 @@ $('jugar').onclick = jugar;
 $('salir').onclick = volver;
 addEventListener('keydown', e => {
   if (jugando) return;
+  if (guiaA) { if (e.key === 'Escape' || e.key === 'Backspace') guia(0); if (e.key === 'Tab') { e.preventDefault(); $('cz').focus(); } return; }
+  if (e.key === 'y' || e.key === 'Y') { guia(1); return; }
   if (e.key === 'ArrowRight') elige(cual + 1, 1); else if (e.key === 'ArrowLeft') elige(cual - 1, 1);
   else if (e.key === 'Enter' && !e.target.closest('a,button')) jugar(); else return;
   if (e.key !== 'Enter') e.preventDefault();
@@ -174,7 +222,9 @@ let antes = {}, vista = 0, suelta = 0;
   const dos = l.filter(g => g.mapping === 'standard' && g.buttons[10] && g.buttons[11] && g.buttons[10].pressed && g.buttons[11].pressed);      // los dos sticks 3 segundos: botones de fabrica
   if (!dos.length) fab = 0; else if (!fab) fab = t || 1; else if (fab > 0 && t - fab > 3000) { fab = -1; for (const g of dos) delete MANDOS[g.id]; try { localStorage.setItem('ft_mandos', JSON.stringify(MANDOS)); } catch (e) {} avisa('Botones de fábrica restaurados.'); }
   if (l.length) { $('mando').textContent = l[0].mapping === 'standard' ? 'Mando conectado' : 'Mando conectado (botones sin identificar)'; $('mando').className = 'si'; }
-  const h = { d: v(15) || x > .6, i: v(14) || x < -.6, a: v(0), b: v(1), w: v(8), r: v(5), l: v(4) };
+  const h = { d: v(15) || x > .6, i: v(14) || x < -.6, a: v(0), b: v(1), w: v(8), r: v(5), l: v(4), y: v(3) };
+  if (guiaA) { if (!h.b && antes.b || !h.a && antes.a || !h.y && antes.y) guia(0); antes = h; return; }
+  if (!h.y && antes.y) { guia(1); antes = h; return; }
   if (h.d && !antes.d) elige(cual + 1, 1);
   if (h.i && !antes.i) elige(cual - 1, 1);
   if (h.r && !antes.r) foto(nf + 1, 1);
@@ -188,6 +238,8 @@ addEventListener('click', e => { if (e.target.closest('a')) return;      // cual
   if (!document.fullscreenElement) try { const r = document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {}
 });
 elige(cual);
+// se adelantan los logotipos y la primera foto de cada juego para que el cambio sea inmediato
+setTimeout(() => { if (!jugando) for (const j of JUEGOS) for (const s of [j.logo, 'img/' + j.f[0][0] + '.webp']) new Image().src = s; }, 1500);
 }
 </script>
 </body>
