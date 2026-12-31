@@ -6063,6 +6063,7 @@ class Game {
     const got = this.prog.medals[this.level_idx] || [];
     this.level.medals.forEach(([mx, my, ma], i) => { if (got[i]) this.level.areas[ma || 0].grid[my][mx] = 'n'; });
     if (this.prog.keys[this.level.world]) for (const a of this.level.areas) for (const row of a.grid) for (let x = 0; x < row.length; x++) if (row[x] === 'K') row[x] = ' ';
+    poneNuevos(this.level);
     for (const a of this.level.areas) for (const e of a.ents) {
       if (e[0] === 'horse') a.horses.push({ x: e[1] * TS + (TS - HBW) / 2, y: (e[2] + 1) * TS - HH, w: HBW, h: HH, vx: 0, vy: 0, facing: 1, t: 0 });
       else if (e[0] === 'plat') a.platforms.push(new Platform(...e.slice(1)));
@@ -6077,6 +6078,7 @@ class Game {
     let [tx, ty] = this.level.start;
     if (this.boss_checkpoint_hit && this.level.bossCheckpoint) [tx, ty] = this.level.bossCheckpoint;
     else if (this.checkpoint_hit) [tx, ty] = this.level.checkpoints[this.checkpoint_hit-1] || this.level.checkpoint;
+    DIB.prepara(this);
     this.arenaLocked = false; this.bossDefeated = false; this.ridings = [false, false];
     const spawnX = tx * TS + TS / 2;
     this.enterArea(0, spawnX, (ty + 1) * TS);
@@ -6712,6 +6714,8 @@ class Game {
       p = this.cercano(e.x);
       if (e.kind === 'native' || e.mini) {
         updateFauna(this,e);
+      } else if (NUEVOS[e.kind]) {
+        mueveNuevo(this, e, p);
       } else if (e.kind === 't') {
         const dx = p.x - e.x;
         if (Math.abs(dx) < 460 && this.state === 'play') {
@@ -6830,7 +6834,7 @@ class Game {
         if (this.solid(fdiv(hz.x, TS), fdiv(hz.y + r, TS))) { hz.y = fdiv(hz.y + r, TS) * TS - r; hz.vy = 0; }
         if (this.solid(fdiv(hz.x + Math.sign(hz.vx) * r, TS), fdiv(hz.y, TS))) hz.life = 0;
       } else {
-        const grav = { icicle: 0.35, meteor: 0.3, poison: 0.3, coco: 0.3, acorn: 0.25, ball: 0.25, spike: 0.2, potion: 0.3 }[hz.kind] ?? 0.18;
+        const grav = { icicle: 0.35, meteor: 0.3, poison: 0.3, coco: 0.3, espina: 0.07, acorn: 0.25, ball: 0.25, spike: 0.2, potion: 0.3 }[hz.kind] ?? 0.18;
         hz.x += hz.vx; hz.vy = Math.min(hz.vy + grav, 8); hz.y += hz.vy;
         if (hz.vy > 0 && this.solid(fdiv(hz.x, TS), fdiv(hz.y + r, TS))) {
           if (hz.kind === 'potion') { hz.kind = 'flame'; hz.y = fdiv(hz.y + r, TS) * TS - 10; hz.vx = 0; hz.vy = 0; hz.life = 100; hz.r = 10; this.snd.play('burn'); }
@@ -6874,11 +6878,12 @@ class Game {
   contacto(e, pr, spinFeet) {
     const p = this.player;
     const er = e.rect();
-    if (spinFeet && e.state === 'alive' && SPIN_WEAK_ENEMIES.has(e.kind) &&
+    if (spinFeet && e.state === 'alive' && !e.oculto && !e.duro && SPIN_WEAK_ENEMIES.has(e.kind) &&
         pr.y + pr.h <= er.y + 18 && hit(spinFeet, er)) {
       this.spinHit(e);
       return;
     }
+    if (NUEVOS[e.kind]) { tocaNuevo(this, e, pr, er); return; }
     if (!hit(pr, er)) return;
     if (e.state === 'down' && !(p.vy > 0 && (p.y + p.h) - e.y < 24)) return;
     // contacto con el jugador
@@ -7247,7 +7252,7 @@ class Game {
       if (res === 'floor') fb.vy = -4.5; else if (res === 'ceil') fb.vy = 1;
       const r = fb.rect();
       for (const e of this.area.enemies) {
-        if (e.state === 'dead' || e.state === 'flip' || e.kind === 'l' || !hit(r, e.rect())) continue;
+        if (e.state === 'dead' || e.state === 'flip' || e.kind === 'l' || e.oculto || !hit(r, e.rect())) continue;
         if (e.state === 'down') { this.killEnemy(e, 200); fb.life = 0; break; }
         if (e.kind === 'boss') { if (e.ghost) continue; if (this.arenaLocked || e === this.guardian) this.damageBoss(e, 1, 12); }
         else this.killEnemy(e, 200);
@@ -7660,6 +7665,7 @@ class Game {
       const ex = Math.floor(e.x) - cam, ey = Math.floor(e.y);
       if (ex < -120 || ex > W + 120) continue;
       const fr = fdiv(e.t, 10) % 2, side = e.vx > 0 ? '1' : '-1';
+      if (DIB.enemigo(this, e, ex, ey)) continue;
       if (e.kind==='native' || e.mini) {
         if (!e.inv || fdiv(this.frame,3)%2===1)
           drawFauna(g,e.species,ex+e.w/2,ey+e.h,e.mini?2.18:1.05,e.facing,e.t,e.mini,e.flash);
@@ -7718,6 +7724,7 @@ class Game {
     for (const hz of a.hazards) {
       if (hz.delay > 0) continue;
       const x = hz.x - cam, y = hz.y, r = hz.r || 8;
+      if (hz.dib && DIB.proyectil(g, hz, x, y, this.frame)) continue;
       if (hz.kind === 'spike') g.drawImage(this.art.spikeball, x - 8, y - 8);
       else if (hz.kind === 'fire' || hz.kind === 'meteor') { const sz = hz.kind === 'meteor' ? 28 : 20; g.drawImage(this.art.bossfire, x - sz / 2, y - sz / 2, sz, sz); }
       else if (hz.kind === 'acorn') { EL(g, OUT, x - 6, y - 7, 12, 15); EL(g, [176, 116, 64], x - 5, y - 6, 10, 13); EL(g, [100, 60, 30], x - 6, y - 8, 12, 7); }
@@ -7737,7 +7744,7 @@ class Game {
     for (const hs of a.horses) {
       const im = hs.facing < 0 ? horseArt.left : horseArt.right;
       const pose = hs.vy ? 6 : hs.vx ? 1 + fdiv(hs.t, 4) % 5 : 0;
-      g.drawImage(im[pose], Math.floor(hs.x - (HW - HBW) / 2) - cam, Math.floor(hs.y), HW, HH);
+      if (!DIB.caballoSolo(this, hs, cam)) g.drawImage(im[pose], Math.floor(hs.x - (HW - HBW) / 2) - cam, Math.floor(hs.y), HW, HH);
       if (!this.player.horse && !hs.fleeFrames && !hs.waitForClear && !hs.vy && Math.abs(this.player.x - hs.x) < 200) {
         text(g, '¡Súbete!', 13, [255, 240, 150], hs.x - cam + HBW / 2, hs.y - 10 + Math.sin(this.frame / 8) * 2);
       }
@@ -7984,6 +7991,7 @@ class Game {
       const cy = p.y + p.h / 2;
       EL(g, [108, 220, 255, 76], cx - 24, cy - p.h / 2 - 6, 48, p.h + 12);
     }
+    if (DIB.jugador(this, cam)) return;
     if (!mounted && p.spinFrames > 0 && (this.state === 'play' || this.state === 'pause')) {
       this.drawSpin(img, x, y);
       return;
@@ -8206,7 +8214,7 @@ class Game {
     R(g, [10, 10, 20], 0, 0, W, H);
     text(g, lv.extra ? `MUNDO ${lv.world + 1} - EXTRA` : `MUNDO ${lv.world + 1}-${lv.num}`, 40, [255, 214, 60], W / 2, 140);
     text(g, lv.name, 28, [255, 255, 255], W / 2, 190);
-    const img = this.heroSet()[this.power_keep + 'stand1'];
+    const img = DIB.retrato(this.ch.id, this.unlockedStyle(HERO_STYLES, this.prog.wardrobe?.colors[this.ch.id]), 8, !this.power_keep) || this.heroSet()[this.power_keep + 'stand1'];
     g.drawImage(img, W / 2 - 80, 290 - ih(img) * 2, iw(img) * 2, ih(img) * 2);
     if (this.dos) this.pintaInfinito(W / 2 + 38, 266, 10);
     else text(g, 'x ' + this.lives, 30, [255, 255, 255], W / 2 + 30, 266, 'midleft');
@@ -8254,7 +8262,7 @@ class Game {
       text(g, 'Chispa derrotó al Rey Ceniza y salvó el Valle Brillante.', 22, [255, 255, 255], W / 2, 166);
       text(g, 'Puntos finales: ' + pad2(this.score, 7), 26, [255, 255, 255], W / 2, 222);
       text(g, 'Récord: ' + pad2(this.record, 7), 20, [255, 230, 140], W / 2, 262);
-      const hero = this.heroSet()[this.power_keep + (fdiv(this.frame, 30) % 2 ? 'jump' : 'stand') + '1'];
+      const hero = DIB.retrato(this.ch.id, this.unlockedStyle(HERO_STYLES, this.prog.wardrobe?.colors[this.ch.id]), fdiv(this.frame, 30) % 2 ? 11 : 15) || this.heroSet()[this.power_keep + (fdiv(this.frame, 30) % 2 ? 'jump' : 'stand') + '1'];
       g.drawImage(hero, W / 2 - 28, 300, iw(hero) * 2, ih(hero) * 2);
       this.drawWonderLabel(wonder, 466);
       text(g, TOUCH && !control.usando ? 'Toca la pantalla para volver al menú' : 'Pulsa ' + control.letra('Enter') + ' para volver al menú', 16, [220, 240, 255], W / 2, 436);
@@ -9139,5 +9147,7 @@ Object.assign(control, {
 });
 
 </script>
+<script src="d/datos.js?v=1798707181"></script>
+<script src="d/dibujos.js?v=1798707181"></script>
 </body>
 </html>
