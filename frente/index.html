@@ -32,7 +32,7 @@
   #hurt { left: 0; top: 0; right: 0; bottom: 0; background: radial-gradient(transparent 45%, #c40000 130%); opacity: 0; }
   #dano { left: 50%; top: 50%; width: 0; height: 0; opacity: 0; } #dano i { position: absolute; left: -13vh; top: -30vh; width: 26vh; height: 7vh; border-top: 1.5vh solid #ff3b2f; border-radius: 50%; box-sizing: border-box; filter: drop-shadow(0 0 .6vh #000); }
   .resu { font-size: 2.1vh; color: #e8e4da; background: #0b0e12f2; border-radius: 1.2vh; padding: 1vh 3vh; } .resu:empty { display: none; } .resu td { color: #e8e4da; } .resu table { margin: .6vh auto; border-collapse: collapse; } .resu td, .resu th { padding: .15vh 2.2vh; text-align: center; } .resu td:first-child { text-align: left; } .resu tr.yo td { color: #ffd34d; font-weight: 700; } .resu .mvp { color: #7dff7a; font-size: 2.5vh; } .resu .mio { margin-top: .4vh; }
-  #pro_r { font-size: 2.1vh; color: #c9c2b4; } #pro_r b { color: #ffd34d; } #pro_r span { display: inline-block; background: #2d3440; border-radius: 1vh; padding: .5vh 1.4vh; margin: .3vh .6vh; } #pro_r span.ya { background: #2c5a38; color: #f2efe8; }
+  #pro_r, #pro_x { font-size: 2.1vh; color: #c9c2b4; } #pro_r b, #pro_x b { color: #ffd34d; } #pro_r span, #pro_x span { display: inline-block; background: #2d3440; border-radius: 1vh; padding: .5vh 1.4vh; margin: .3vh .6vh; } #pro_r span.ya { background: #2c5a38; color: #f2efe8; }
   #scope { left: 0; top: 0; right: 0; bottom: 0; display: none; background: radial-gradient(circle at center, transparent 0 32vh, #000 32.4vh); }
   #mini { position: absolute; left: 5vw; top: 5vh; width: 33vh; height: 22.4vh; background: #0009; border-radius: 1vh; }
   .menu > * { margin-top: .7vh; margin-bottom: .7vh; }
@@ -86,7 +86,7 @@
 
 <div class="menu" id="m_main">
   <h1>FRENTE TÁCTICO</h1>
-  <p>Edición web para jugar con mando &middot; 8 modos de juego &middot; gana y pasas a la siguiente zona</p>
+  <p>Edición web para jugar con mando &middot; 9 modos de juego &middot; gana y pasas a la siguiente zona</p>
   <div id="padst"></div>
   <div id="jue">
   <button class="s" data-act="cont" style="grid-column:1/-1;width:auto;min-height:7.5vh;display:none"></button>
@@ -108,6 +108,7 @@
   <button data-act="mus"></button>
   <button data-act="qual"></button>
   <button data-act="piel"></button>
+  <button data-act="esp"></button>
   <button data-act="pro"></button>
   <button data-act="mando">Controles y mandos</button>
   <button data-act="full">Pantalla completa</button>
@@ -127,7 +128,7 @@
     <tr><td>RB</td><td>lanzar granada o poner mina</td><td>LB</td><td>elegir granada</td></tr>
     <tr><td>Cruceta arriba</td><td>tienda (20 s antes de cada ronda)</td><td>Cruceta abajo</td><td>orden: ataquen; helicóptero con 5 bajas seguidas</td></tr>
     <tr><td>Cruceta izquierda</td><td>orden: síganme</td><td>Cruceta derecha</td><td>orden: defiendan aquí (otra vez: libres)</td></tr>
-    <tr><td>Mantener X</td><td>tomar el arma de un caído; levantar a un compañero caído</td><td>X</td><td>puertas, jeep y rehenes</td></tr>
+    <tr><td>Mantener X</td><td>tomar el arma de un caído; levantar a un compañero caído. Palanca derecha (clic) o T: marcar a un enemigo</td><td>X</td><td>puertas, jeep y rehenes</td></tr>
     <tr><td>Menu (&#9776;)</td><td>pausa</td><td>Mantener Vista (&#10697;)</td><td>salir al navegador (B aquí: volver a mis juegos)</td></tr>
   </table>
   <p>Teclado: WASD, ratón, clic, R recargar, E usar y tomar, Q arma, G granada, H elegir granada, B tienda, V helicóptero, Z síganme, X defiendan, N ataquen, Espacio saltar, C agacharse, Esc pausa.</p>
@@ -143,6 +144,7 @@
   <div id="pro_c"><i id="pro_b"></i></div>
   <p id="pro_s"></p>
   <div id="pro_r"></div>
+  <div id="pro_x"></div>
   <div id="pro_l"></div>
   <button data-act="p_close">Volver (B)</button>
 </div>
@@ -512,7 +514,7 @@ function newRound() {
     a.curaT = 0; a.hp = VIDA; a.alive = true; a.crouch = false; a.lan = null; a.cubre = null; a.ult = null; a.cool = 0; a.reload = 0; a.path = []; a.goal = null; a.target = null;
     a.prog = 0; a.alert = 0; a.dead_t = 0; a.hold = null; a.rota = 0; a.holdSite = null;
     if (!a.isPlayer) { botBuy(a); claseRonda(a); } a.revi = 0;
-    a.cur = a.prim || a.sec; giveAmmo(a); a.veh = null; a.cubre = null; a.racha = 0; if (a.isPlayer) { a.heliOk = false; a.j.rep = null; }
+    a.cur = a.prim || a.sec; giveAmmo(a); a.veh = null; a.cubre = null; a.racha = 0; if (a.isPlayer) { a.heliOk = false; a.j.rep = null; a.radarT = 0; a.prT0 = undefined; a.prN = 0; a.infT = 0; espRonda(a); }
   }
   const att = G.actors.filter(a => a.team === 'A');
   const c = att[Math.floor(Math.random() * att.length)];
@@ -938,13 +940,14 @@ function refreshMenu() {
   for (const b of document.querySelectorAll('[data-act=diff]')) b.textContent = 'Dificultad: ' + DIFFS[SET.diff].n;
   for (const b of document.querySelectorAll('[data-act=sens]')) b.textContent = 'Sensibilidad: ' + (SET.sens + 1) + ' de 5';
   for (const b of document.querySelectorAll('[data-act=mus]')) b.textContent = 'Música: ' + MUSN[SET.mus];
+  for (const b of document.querySelectorAll('[data-act=esp]')) { const e = ESPS[SET.esp || 0]; b.innerHTML = 'Especialidad: ' + e[0] + (e[1] ? '<br><small style="font-size:.68em;opacity:.8">' + e[1] + '</small>' : ''); }
   for (const b of document.querySelectorAll('[data-act=ayuda]')) b.textContent = 'Ayuda al apuntar con mando: ' + AYUDAS[ayudaN()];
   for (const b of document.querySelectorAll('[data-act=pro]')) b.dataset.r = retosHechos();
   for (const b of document.querySelectorAll('[data-act=qual]')) b.textContent = 'Calidad: ' + QUALS[SET.qual][0];
   for (const b of document.querySelectorAll('[data-act=modo]')) b.textContent = 'Modo: ' + (MODOS[SET.modo || 0] || MODOS[0])[1];
   for (const b of document.querySelectorAll('[data-act=clima]')) { b.textContent = 'Ambiente: ' + (CLIMAS[SET.clima || 0] || CLIMAS[0])[1]; b.style.display = HD.ok ? '' : 'none'; }
   for (const b of document.querySelectorAll('[data-act=piel]')) { const q = PIELES[PRO_.piel]; b.textContent = 'Color de armas: ' + q[0] + (nivel() < q[1] ? ' (nivel ' + q[1] + ')' : ''); }
-  for (const b of document.querySelectorAll('[data-act=pro]')) b.textContent = 'Mi progreso: nivel ' + nivel() + '  ·  retos de hoy ' + retosHechos() + '/3';
+  for (const b of document.querySelectorAll('[data-act=pro]')) b.textContent = 'Mi progreso: ' + rango() + ', nivel ' + nivel() + '  ·  retos ' + retosHechos() + '/3';
   if (nJ > 1 && G.state !== 'menu') JUG.forEach(pintaTienda2); else if (G.player) pintaTienda($('buy_money'), $('cols'), G.player);
   for (const b of document.querySelectorAll('[data-act=jug]')) b.textContent = SET.jug ? 'Jugadores: 2 (pantalla dividida)' : 'Jugadores: 1';
   for (const b of document.querySelectorAll('[data-act=j2]')) { b.textContent = 'Jugador 2: ' + (SET.j2 ? 'en el mismo bando' : 'en el bando contrario'); b.style.display = SET.jug ? '' : 'none'; }
@@ -957,7 +960,7 @@ function refreshMenu() {
   bs.forEach((b, i) => b.classList.toggle('sel', i === menuI));
 }
 function pintaDatos() { const n = innerWidth + 'x' + innerHeight + ' x' + (window.devicePixelRatio || 1); $('datos_i').textContent = 'Imagen: ' + cv.width + 'x' + cv.height + (HD.ok ? ' al ' + Math.round(HD.sc * 100) + '%, ' + Math.round(1000 / Math.max(1, HD.info().ms)) + ' cuadros por segundo' : ', gráficos sencillos') + ', nivel ' + LIG + ', pantalla ' + n; }      // para saber que esta haciendo la consola
-const QUE = { A: [' (plantar la bomba)', '', ' (rescatar rehenes)', '', '', '', '', ''], D: [' (defender A y B)', '', ' (vigilar rehenes)', '', '', '', '', ''] };
+const QUE = { A: [' (plantar la bomba)', '', ' (rescatar rehenes)', '', '', '', '', '', ''], D: [' (defender A y B)', '', ' (vigilar rehenes)', '', '', '', '', '', ''] };
 // zona elegida en la pantalla de victoria o derrota; no se carga hasta que se pulsa jugar
 let ZE = null; const nomZ = k => MAPAS.find(m => m[0] === k)[1].split(' (')[0];
 function otraZona(d) { if (HD.cargando) return; const i = MAPAS.findIndex(m => m[0] === (ZE || MAPA)); ZE = MAPAS[(i + d + MAPAS.length) % MAPAS.length][0]; G.zonaT = 0; refreshMenu(); }
@@ -978,7 +981,7 @@ function act(name) {
   else if (name === 'modo') { SET.modo = ((SET.modo || 0) + 1) % MODOS.length; saveSet(); }
   else if (name === 'clima') { SET.clima = ((SET.clima || 0) + 1) % CLIMAS.length; saveSet(); ponClima(); }
   else if (name === 'piel') { PRO_.piel = (PRO_.piel + 1) % PIELES.length; guardaPro(); }
-  else if (name === 'pro') { pintaPro(); pintaRetos(); showMenu('m_pro'); }
+  else if (name === 'pro') { pintaPro(); pintaRetos(); pintaRecords(); showMenu('m_pro'); }
   else if (name === 'p_close') showMenu('m_main');
   else if (name === 'jug') { SET.jug = SET.jug ? 0 : 1; saveSet(); }
   else if (name === 'j2') { SET.j2 = SET.j2 ? 0 : 1; saveSet(); }
@@ -987,6 +990,7 @@ function act(name) {
   else if (name === 'sigue') { G.zona++; startMatch(p.team, true); }
   else if (name === 'diff') { SET.diff = (SET.diff + 1) % 3; saveSet(); }
   else if (name === 'sens') { SET.sens = (SET.sens + 1) % 5; saveSet(); }
+  else if (name === 'esp') { SET.esp = ((SET.esp || 0) + 1) % ESPS.length; saveSet(); }
   else if (name === 'ayuda') { SET.ayuda = (ayudaN() + 1) % 3; saveSet(); }
   else if (name === 'mus') { SET.mus = (SET.mus + 1) % 4; saveSet(); }
   else if (name === 'qual') { SET.qual = (SET.qual + 1) % (HD.ok && LIG < 2 ? 4 : 3); saveSet(); HD.ultra && HD.ultra(); resize(); }
@@ -1094,7 +1098,7 @@ function playerTick(pad, dt, t) {                              // t: este jugado
   if (useKind && using) {
     p.prog += dt;
     if (useKind === 'plant' && p.prog >= 3) plant(p);
-    if (useKind === 'defuse' && p.prog >= 5) defuse(p); if (useKind === 'sab' && p.prog >= 3) sabotea(p); if (useKind === 'revive' && p.prog >= 3) { levanta(P.rev, p); p.prog = 0; xp(20); reto('revive', 1); }
+    if (useKind === 'defuse' && p.prog >= 5) defuse(p); if (useKind === 'sab' && p.prog >= 3) sabotea(p); if (useKind === 'revive' && p.prog >= tRev(p)) { levanta(P.rev, p); p.prog = 0; xp(20); reto('revive', 1); }
   } else p.prog = 0;
   // con X: subir al jeep, abrir puertas, llevar rehenes; manteniendolo, tomar el arma del suelo
   P.cerca = null; const tocaX = pad.e[2] || pr.KeyE; let usoX = false;
@@ -1104,7 +1108,8 @@ function playerTick(pad, dt, t) {                              // t: este jugado
     else if (q) { P.cerca = ['Mantén X para tomar: ' + W[q.k].n + (q.m + q.r ? '  (' + (q.m + q.r) + ' balas)' : ''), q]; if (using) { p.tomaT = (p.tomaT || 0) + dt; if (p.tomaT > .35) { tomaArma(p, q); p.tomaT = -9; } } else p.tomaT = 0; if (d && d.va < .5) { P.cerca[0] += '\nX: abrir la puerta'; if (tocaX) usoX = mueve(d, p); } }
     else if (d) { P.cerca = ['X: ' + (d.va > .5 ? 'cerrar' : 'abrir') + ' la puerta']; if (tocaX) usoX = mueve(d, p); }
     if (!using) p.tomaT = 0; }
-  const sp = (p.crouch ? 2.3 : 5.2 * wq(p).v / 5.7) * (P.aim > .5 ? .6 : 1) * (p.bando === 'z' ? 1.22 : 1);
+  const sp = (p.crouch ? 2.3 : 5.2 * wq(p).v / 5.7) * (P.aim > .5 ? .6 : 1) * (p.bando === 'z' ? 1.22 : 1) * (espDe(p) === 2 ? .93 : 1);
+  if ((pad.e[11] || pr.KeyT) && p.alive && G.state === 'live') marcaMira(p);
   P.moveK = can && !busy ? Math.min(1, L) : 0;
   let vx = 0, vz = 0; if (can && !busy && L > .01 && !p.mant) { const f = [Math.sin(p.yaw), Math.cos(p.yaw)], r = [-Math.cos(p.yaw), Math.sin(p.yaw)]; vx = (f[0] * iz + r[0] * ix) * sp; vz = (f[1] * iz + r[1] * ix) * sp; }
   const es = can && !p.mant ? escalaEn(p) : null; let sube = false;
@@ -2539,8 +2544,8 @@ function tickArmas(dt) {
 // ------------------------------------------------------------------ modos de juego
 const MODOS = [['bomba', 'Bomba', 'gana 5 rondas y pasas a la siguiente zona'], ['oleadas', 'Oleadas', 'aguanta 10 oleadas con tu equipo'], ['rehenes', 'Rehenes', 'ASALTO rescata a 3 rehenes; GUARDIA lo impide'],
   ['tdm', 'Combate por equipos', 'reapareces al caer; gana el primer equipo en llegar a la meta'], ['ffa', 'Todos contra todos', 'cada uno por su cuenta: 25 bajas'], ['carrera', 'Carrera de armas', 'cada baja te da el arma siguiente; la ultima es el cuchillo'],
-  ['infec', 'Infección', 'un infectado con cuchillo contagia a los demás; sobrevive hasta que acabe el tiempo'], ['tiro', 'Campo de tiro', 'prueba todas las armas contra blancos que no disparan']];
-const nModo = () => (MODOS.find(m => m[0] === G.modo) || MODOS[0])[1], RENACE = () => ['tdm', 'ffa', 'carrera', 'infec', 'tiro'].includes(G.modo), PORRONDAS = () => G.modo === 'bomba' || G.modo === 'rehenes';
+  ['infec', 'Infección', 'un infectado con cuchillo contagia a los demás; sobrevive hasta que acabe el tiempo'], ['tiro', 'Campo de tiro', 'prueba todas las armas; derriba 30 blancos contra reloj'], ['dom', 'Dominio', 'captura las zonas A, B y C estando dentro; gana quien llegue a 200 puntos']];
+const nModo = () => (MODOS.find(m => m[0] === G.modo) || MODOS[0])[1], RENACE = () => ['tdm', 'ffa', 'carrera', 'infec', 'tiro', 'dom'].includes(G.modo), PORRONDAS = () => G.modo === 'bomba' || G.modo === 'rehenes';
 const ESCALERA = ['p9', 'r357', 'avispa', 'vespa', 'mamba', 'tejon', 'bisonte', 'tornado', 'fenix', 'kraken', 'tigre', 'centauro', 'jabali', 'rino', 'ciclon', 'aguila', 'halcon', 'cuchillo'];
 const metaTDM = () => 30 + G.actors.length;
 const enem = (a, b) => a.bando !== b.bando && a.bando !== null && b.bando !== null;
@@ -2559,7 +2564,7 @@ function preparaModo() {                                      // al empezar cada
   G.armas = []; G.descanso = 0; G.fin = null; G.heli = null; G.actors = G.actors.filter(a => !a.civil); ponVehiculos();
   if (G.modo !== 'bomba') G.bomb = { state: 'none', x: 0, z: 0, carrier: null, timer: 0, site: 'A' };
   if (G.modo === 'rehenes') { const s = SITES[G.plan]; for (let i = 0; i < 3; i++) { const c = mkActor('D', 'Rehen ' + (i + 1), false), q = freeNear(s[0] + (i - 1) * 1.6, s[1] + rnd(-.6, .6), 0); Object.assign(c, { civil: true, bando: null, x: q[0], z: q[1], y: q[2], yaw: rnd(0, 6), sigue: null, cur: 'cuchillo', prim: null }); giveAmmo(c); G.actors.push(c); } }
-  if (RENACE()) { G.phase = G.modo === 'carrera' ? 5 : 12; const v = G.actors; if (G.modo !== 'tdm') for (const a of v) { const s = PUNTOS[Math.floor(Math.random() * PUNTOS.length)]; a.x = s[0]; a.z = s[1]; a.y = a.camY = s[2]; a.yaw = Math.atan2(-a.x, -a.z); } for (const a of v) { a.renT = 0; if (G.modo === 'carrera') escalon(a); } }
+  if (RENACE()) { G.phase = G.modo === 'carrera' ? 5 : 12; const v = G.actors; if (G.modo !== 'tdm' && G.modo !== 'dom') for (const a of v) { const s = PUNTOS[Math.floor(Math.random() * PUNTOS.length)]; a.x = s[0]; a.z = s[1]; a.y = a.camY = s[2]; a.yaw = Math.atan2(-a.x, -a.z); } for (const a of v) { a.renT = 0; if (G.modo === 'carrera') escalon(a); } }
   if (G.modo === 'oleadas') { G.ola = 0; G.descanso = 0; } G.ord = {}; preparaMision(); mejPrepara();
 }
 function nuevaOla() {
@@ -2573,7 +2578,7 @@ function naceOla(a, i) { if (!a.jefe) ponClase(a, G.modo === 'oleadas' && G.ola 
 function finPartida(win, t1, t2) { if (G.state !== 'live') return; G.state = 'post'; G.phase = 4; if (G.modo !== 'tdm') G.gano = win ? JUG[0].player.team : ''; G.fin = { win, t1, t2 }; say(t1 + '\n' + t2, 4); }
 const lider = () => G.actors.filter(a => !a.civil).reduce((a, b) => (G.modo === 'carrera' ? b.niv > a.niv : b.pts > a.pts) ? b : a);
 function finModo() {                                          // como acaba la ronda en cada modo
-  if (G.modo === 'tiro' || G.modo === 'infec') return finMej(); if (G.modo === 'mision') return finMision(); const m = G.modo, p = JUG[0].player, al = t => G.actors.some(a => a.team === t && a.alive && !a.civil);
+  if (G.modo === 'tiro' || G.modo === 'infec' || G.modo === 'dom') return finMej(); if (G.modo === 'mision') return finMision(); const m = G.modo, p = JUG[0].player, al = t => G.actors.some(a => a.team === t && a.alive && !a.civil);
   if (m === 'rehenes') { const c = G.actors.filter(a => a.civil); if (!c.length) return endRound('A', 'Los tres rehenes estan a salvo'); if (!al('A')) return endRound('D', 'ASALTO eliminado'); if (!al('D')) return endRound('A', 'GUARDIA eliminada'); if (G.t <= 0) endRound('D', 'Se acabó el tiempo'); return; }
   if (m === 'oleadas') { const ot = p.team === 'A' ? 'D' : 'A'; if (!al(p.team)) return finPartida(false, 'HAS CAÍDO', 'Llegaste a la oleada ' + G.ola + ' de ' + OLAS);
     if (!G.descanso && !al(ot)) { if (G.ola >= OLAS) return finPartida(true, 'ZONA DEFENDIDA', 'Aguantaste las ' + OLAS + ' oleadas'); G.descanso = G.ola ? 20 : .1; if (G.ola) { say('OLEADA SUPERADA', 2.5); xp(40); for (const a of G.actors) if (a.team === p.team) { a.money = Math.min(TOPE, a.money + 2500); if (!a.alive) { const s = SPAWN[a.team][0]; renace(a); a.x = s[0] + rnd(-3, 3); a.z = s[1]; const f = freeNear(a.x, a.z, 0); a.x = f[0]; a.z = f[1]; a.y = a.camY = f[2]; } else a.hp = Math.min(VIDA, a.hp + 90); } } }
@@ -2594,7 +2599,7 @@ function tickModo(dt) {
   if (G.modo === 'rehenes') G.actors = G.actors.filter(a => !a.fuera);
 }
 function metaModo(a) {                                        // a donde va cada bot fuera del modo bomba
-  const m = G.modo; if (a.hold && Math.hypot(a.hold[0] - a.x, a.hold[1] - a.z) < 1.7 && m !== 'rehenes') a.metaT = Math.min(a.metaT || 0, G.time + (m === 'oleadas' && a.team === JUG[0].player.team ? 3 : .4));
+  const m = G.modo; if (m === 'dom') return metaDom(a); if (a.hold && Math.hypot(a.hold[0] - a.x, a.hold[1] - a.z) < 1.7 && m !== 'rehenes') a.metaT = Math.min(a.metaT || 0, G.time + (m === 'oleadas' && a.team === JUG[0].player.team ? 3 : .4));
   if (m === 'rehenes') { const C = G.actors.filter(c => c.civil);
     if (a.team === 'A') { if (C.some(c => c.sigue === a)) { const s = SPAWN.A[3]; return [s[0], s[1], 0]; } const l = C.filter(c => !c.sigue).sort((p, q) => Math.hypot(p.x - a.x, p.z - a.z) - Math.hypot(q.x - a.x, q.z - a.z))[0]; if (l) { if (a.via === undefined) { const v = VIAS[G.plan]; a.via = v.length && Math.random() < .7 ? v[Math.floor(Math.random() * v.length)] : null; } if (a.via) { if (Math.hypot(a.x - a.via[0], a.z - a.via[1]) < 2.5 || G.t < TIEMPOS[SET.tiem] * 60 - 80) a.via = null; else return a.via; } return [l.x, l.z, l.y]; } if (C[0]) { if (!a.hold || G.time > (a.metaT || 0)) { a.metaT = G.time + 3; a.hold = [C[0].x + rnd(-4, 4), C[0].z + rnd(-4, 4), C[0].y]; } return a.hold; } return [a.x, a.z, a.y]; }
     if (!a.hold) { const c = C.find(c => c.sigue) || C[0], k = G.plan; a.holdSite = k; a.hold = Math.random() < .25 && ALTOS[k].length ? ALTOS[k][Math.floor(Math.random() * ALTOS[k].length)].slice() : [c ? c.x + rnd(-8, 8) : 0, c ? c.z + rnd(-7, 7) : 0]; } const q = C.find(c => c.sigue); if (q && G.time > (a.metaT || 0)) { a.metaT = G.time + 4; if (Math.random() < .6) a.hold = [q.x, q.z, q.y]; } return a.hold; }
@@ -2604,7 +2609,7 @@ function metaModo(a) {                                        // a donde va cada
     else { const E = foes(a), o = E.length && Math.random() < (m === 'oleadas' ? .9 : .6) ? (m === 'oleadas' ? E.reduce((p, q) => Math.hypot(q.x - a.x, q.z - a.z) < Math.hypot(p.x - a.x, p.z - a.z) ? q : p) : E[Math.floor(Math.random() * E.length)]) : null, q = o ? [o.x, o.z, o.y] : PUNTOS[Math.floor(Math.random() * PUNTOS.length)]; a.metaT = G.time + (m === 'oleadas' ? rnd(3, 6) : rnd(9, 16)); a.hold = q; } }
   return a.hold;
 }
-function murio(v, by, head, wname) { murio0(v, by, head, wname); mueMej(v, by, head, wname); }
+function murio(v, by, head, wname) { murio0(v, by, head, wname); mueMej(v, by, head, wname); muere2(v, by, head, wname); }
 function murio0(v, by, head, wname) { v.antes = { prim: v.prim, sec: v.sec };                          // todo lo que pasa cuando alguien cae
   if (!v.veh) sueltaTodo(v); else { v.veh.quien = null; v.veh = null; } v.renT = 0; const en = by && by !== v && enem(by, v);
   v.caida = by && by !== v ? Math.atan2(v.x - by.x, v.z - by.z) : v.yaw + Math.PI; v.cabeza = head; const f = head ? .8 : /Granada|Barril|Mina|Lanza|Jeep|Bazuca/.test(wname) ? 5.5 : /Toro|Bisonte|Halcón|M50/.test(wname) ? 3 : 1.4; v.ex = Math.sin(v.caida) * f; v.ez = Math.cos(v.caida) * f; v.ey = f > 5 ? 4.5 : 0;
@@ -2860,7 +2865,7 @@ function hud(dt) {
   JA.hudT -= dt; if (JA.hudT > 0) return; JA.hudT = .1;
   const me = p.team, ot = me === 'A' ? 'D' : 'A', nm = { A: 'ASALTO', D: 'GUARDIA' }, b = G.bomb;
   const tt = b.state === 'planted' ? Math.max(0, b.timer) : Math.max(0, G.t), mm = Math.floor(tt / 60), ss = Math.floor(tt % 60);
-  const mk = G.modo === 'tiro' || G.modo === 'infec' ? marcaMej(p, mm, ss) : G.modo === 'mision' ? textoMision(p) : G.modo === 'bomba' || G.modo === 'rehenes' ? null : G.modo === 'tdm' ? nm[me] + ' ' + G.pts[me] + '    ' + mm + ':' + (ss < 10 ? '0' : '') + ss + '    ' + G.pts[ot] + ' ' + nm[ot] : G.modo === 'oleadas' ? 'OLEADA ' + G.ola + ' / ' + OLAS + '    enemigos: ' + G.actors.filter(a => a.alive && a.team !== me).length : (l => (G.modo === 'ffa' ? 'TU ' + p.pts + '    ' + mm + ':' + (ss < 10 ? '0' : '') + ss + '    ' + (l === p ? 'vas primero' : l.name.toUpperCase() + ' ' + l.pts) : 'ARMA ' + Math.min(ESCALERA.length, p.niv + 1) + ' / ' + ESCALERA.length + '    ' + (l === p ? 'vas primero' : l.name.toUpperCase() + ' va por la ' + Math.min(ESCALERA.length, l.niv + 1))))(lider());
+  const mk = G.modo === 'dom' && G.dom ? domMarca(p, mm, ss) : G.modo === 'tiro' || G.modo === 'infec' ? marcaMej(p, mm, ss) : G.modo === 'mision' ? textoMision(p) : G.modo === 'bomba' || G.modo === 'rehenes' ? null : G.modo === 'tdm' ? nm[me] + ' ' + G.pts[me] + '    ' + mm + ':' + (ss < 10 ? '0' : '') + ss + '    ' + G.pts[ot] + ' ' + nm[ot] : G.modo === 'oleadas' ? 'OLEADA ' + G.ola + ' / ' + OLAS + '    enemigos: ' + G.actors.filter(a => a.alive && a.team !== me).length : (l => (G.modo === 'ffa' ? 'TU ' + p.pts + '    ' + mm + ':' + (ss < 10 ? '0' : '') + ss + '    ' + (l === p ? 'vas primero' : l.name.toUpperCase() + ' ' + l.pts) : 'ARMA ' + Math.min(ESCALERA.length, p.niv + 1) + ' / ' + ESCALERA.length + '    ' + (l === p ? 'vas primero' : l.name.toUpperCase() + ' va por la ' + Math.min(ESCALERA.length, l.niv + 1))))(lider());
   h.score.textContent = mk || nm[me] + ' ' + G.score[me] + '    ' + mm + ':' + (ss < 10 ? '0' : '') + ss + '    ' + G.score[ot] + ' ' + nm[ot];
   const oe = conOrden({ bando: p.bando }); let sub = G.mi ? subMision(p) : 'Zona ' + G.zona + ': ' + NOMBRE() + (nJ > 1 ? '' : G.modo === 'bomba' ? '  -  gana ' + WIN_ROUNDS + ' rondas para pasar a la siguiente' : G.modo === 'tdm' ? '  -  meta: ' + metaTDM() + ' bajas' : G.modo === 'ffa' ? '  -  meta: 25 bajas' : G.modo === 'rehenes' ? '  -  rehenes por rescatar: ' + G.actors.filter(a => a.civil).length : '  -  ' + nModo());
   if (G.descanso > 0 && G.ola) sub = 'Siguiente oleada en ' + Math.ceil(G.descanso) + '   -   Cruceta arriba: tienda';
@@ -2884,7 +2889,8 @@ function hud(dt) {
   const rp = JA.rep; h.center.textContent = rp && G.centerT <= 0 ? (rp.real && rp.cinta ? 'REPETICIÓN\n' : '') + 'Te eliminó ' + rp.by.name + '\ncon ' + rp.w + ' a ' + rp.d + ' m' : G.centerT > 0 ? G.center : '';
   let hint = '', pr = 0;
   if (p.alive && G.modo === 'rehenes' && !P.useKind) for (const q of G.actors) if (q.civil) { const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz); if (d < 28 && Math.abs(angDiff(Math.atan2(dx, dz), p.yaw)) < Math.max(.06, .7 / d) && canSee(p.x, eyeY(p), p.z, q.x, q.y + 1, q.z)) { if (d > 2 || p.team !== 'A' || q.sigue) hint = q.sigue ? 'Rehen rescatado: va con ' + q.sigue.name : p.team === 'A' ? 'REHÉN: acércate para liberarlo' : 'REHÉN: evita que se lo lleven'; } }
-  if (p.alive && P.useKind) { hint = P.useKind === 'revive' ? 'Mantén X para levantar a ' + (P.rev ? P.rev.name : 'tu compañero') : P.useKind === 'sab' ? 'Mantén X para destruir la estación de radio' : P.useKind === 'plant' ? 'Mantén X para plantar la bomba' : 'Mantén X para desactivar la bomba'; pr = p.prog / (P.useKind !== 'defuse' ? 3 : 5); }
+  if (p.alive && P.useKind) { hint = P.useKind === 'revive' ? 'Mantén X para levantar a ' + (P.rev ? P.rev.name : 'tu compañero') : P.useKind === 'sab' ? 'Mantén X para destruir la estación de radio' : P.useKind === 'plant' ? 'Mantén X para plantar la bomba' : 'Mantén X para desactivar la bomba'; pr = p.prog / (P.useKind === 'revive' ? tRev(p) : P.useKind !== 'defuse' ? 3 : 5); }
+  if (!hint) hint = domPista(p);
   if (!hint && p.alive && P.cerca) { hint = P.cerca[0]; if (P.cerca[1] && p.tomaT > 0) pr = p.tomaT / .35; }
   if (!hint && p.alive && p.esc && p.y > .2) hint = 'Empuja hacia la pared para subir, hacia atras para bajar';
   h.hint.textContent = bot(hint); h.bar.style.display = pr > 0 ? 'block' : 'none'; h.bar.firstChild.style.width = clamp(pr * 100, 0, 100) + '%';
@@ -2894,11 +2900,11 @@ function hud(dt) {
   for (const q of BOXES) if ((q[6] || 0) < 1.9 && q[4] > .7 && !(q[7] && (q[2] < 1 || q[7].paso))) mini.fillRect(X(q[0] + q[2] / 2), Z(q[1] + q[3] / 2), q[2] * k, q[3] * k);
   mini.font = 'bold 18px sans-serif'; mini.fillStyle = '#ffd34d';
   for (const s in SITES) mini.fillText(s, X(SITES[s][0]) - 5, Z(SITES[s][1]) + 5);
-  miniMej(mini, X, Z, p);
+  miniMej(mini, X, Z, p); domMini(mini, X, Z, p);
   for (const a of G.actors) {
     const am_ = a.bando === p.bando || a.civil; if (!a.alive || (!am_ && !(G.time < (a.seen || 0)))) continue;
     mini.fillStyle = a === p ? '#fff' : a.civil ? '#5dff9b' : !am_ ? '#ff5a4d' : a.isPlayer && a.team === me ? '#7dff7a' : a.team === me ? '#6fc3ff' : '#ff5a4d';
-    mini.beginPath(); mini.arc(X(a.x), Z(a.z), a === p ? 5 : 4, 0, TAU); mini.fill();
+    mini.beginPath(); mini.arc(X(a.x), Z(a.z), a === p ? 5 : 4, 0, TAU); mini.fill(); if (!am_ && a.marcaT > G.time) { mini.strokeStyle = '#ffd34d'; mini.lineWidth = 2; mini.beginPath(); mini.arc(X(a.x), Z(a.z), 8, 0, TAU); mini.stroke(); mini.lineWidth = 1; }
     if (a === p) { mini.strokeStyle = '#fff'; mini.beginPath(); mini.moveTo(X(a.x), Z(a.z)); mini.lineTo(X(a.x + Math.sin(a.yaw) * 4), Z(a.z + Math.cos(a.yaw) * 4)); mini.stroke(); }
   }
   for (const v of G.veh || []) if (v.vivo) { mini.fillStyle = '#d8c79a'; mini.save(); mini.translate(X(v.x), Z(v.z)); mini.rotate(-v.yaw); mini.fillRect(-3, -5, 6, 10); mini.restore(); }
@@ -2996,7 +3002,7 @@ function imanMej(p, pad, dt) {                                 // con LT la mira
 }
 function danMej(v, d, head, by) {                              // de donde viene el daño, y lo que marca cada blanco del campo de tiro
   if (!by || by === v) return;
-  if (by.bando === 'z' && v.bando === 'h') v.hp -= d * .35;                   // el cuchillo del infectado pega casi el doble
+  dano2(v, d, by); if (by.bando === 'z' && v.bando === 'h') v.hp -= d * .35;                   // el cuchillo del infectado pega casi el doble
   if (v.isPlayer) { v.j.danD = Math.atan2(by.x - v.x, by.z - v.z); v.j.danT = 1; }
   if (v.diana && by.isPlayer) say('-' + Math.round(d) + (head ? '   CABEZA' : '') + '\n' + Math.round(Math.hypot(by.x - v.x, by.z - v.z)) + ' m', .9, by);
 }
@@ -3038,20 +3044,23 @@ function infecta(a, cero) {
   if (a.isPlayer) say('ESTÁS INFECTADO\ncontagia a los demás con el cuchillo', 3.5, a);
 }
 function mejPrepara() {
+  G.dom = null; if (G.modo === 'dom') domPrepara();
   if (G.modo === 'tiro') { G.phase = 1.5; G.t = 5999; for (const a of G.actors) if (a.diana) { const s = puntoDiana(a); a.x = s[0]; a.z = s[1]; a.y = a.camY = s[2] || 0; ponDiana(a); } else { const s = SPAWN[a.team][0]; a.x = s[0]; a.z = s[1]; a.y = a.camY = s[2] || 0; a.yaw = a.team === 'A' ? 0 : Math.PI; } }
   if (G.modo === 'infec') { G.phase = 8; const L = G.actors.filter(a => !a.isPlayer && !a.civil).sort(() => Math.random() - .5).slice(0, Math.max(2, Math.round(G.actors.length / 5))); for (const a of G.actors) { a.bando = 'h'; a.cero = false; } for (const z of L) infecta(z, true); feed('Hay ' + L.length + ' infectados: ' + L.map(z => z.name).join(', ')); }
 }
 function mejRenace(a) {
+  if (a.isPlayer) { a.radarT = 0; espRonda(a); }
   if (G.modo === 'infec' && a.bando === 'z') infecta(a, a.cero);
   if (a.diana) ponDiana(a);
 }
 function finMej() {
+  if (G.modo === 'dom') return domFin();
   if (G.modo !== 'infec') return; const H = G.actors.filter(a => a.bando === 'h'), p = JUG[0].player, seg = Math.round((TIEMPOS[SET.tiem] || 4) * 60 - G.t);
   if (!H.length) return finPartida(false, 'TODOS INFECTADOS', 'Aguantaste ' + Math.floor(seg / 60) + ':' + String(seg % 60).padStart(2, '0'));
   if (G.t <= 0) { const yo = activos().some(j => j.player.bando === 'h'); if (yo) reto('infec', 1); finPartida(yo, yo ? 'SOBREVIVISTE' : 'GANAN LOS SOBREVIVIENTES', H.length + (H.length === 1 ? ' sobreviviente' : ' sobrevivientes')); }
 }
 function marcaMej(p, mm, ss) {
-  if (G.modo === 'tiro') return 'CAMPO DE TIRO    blancos: ' + p.kills + '    puntería: ' + (p.tiros ? Math.round(100 * (p.aci || 0) / p.tiros) : 0) + '%';
+  if (G.modo === 'tiro') return 'CAMPO DE TIRO    ' + (p.prT0 !== undefined ? 'prueba: ' + p.prN + ' / 30    ' + mmss(p.prT || 0) : 'derriba 30 blancos contra reloj') + (REC().tiro ? '    récord ' + mmss(REC().tiro) : '') + '    puntería: ' + (p.tiros ? Math.round(100 * (p.aci || 0) / p.tiros) : 0) + '%';
   const h = G.actors.filter(a => a.bando === 'h').length, z = G.actors.filter(a => a.bando === 'z').length;
   return 'SOBREVIVIENTES ' + h + '    ' + mm + ':' + (ss < 10 ? '0' : '') + ss + '    INFECTADOS ' + z;
 }
@@ -3062,6 +3071,7 @@ function mueMej(v, by, head, wname) {                          // al caer alguie
   if (G.modo === 'infec' && v.bando === 'h') { v.bando = 'z'; v.cero = false; feed(v.name + ' se infectó'); if (by && by.isPlayer && by !== v) reto('contagio', 1); }
 }
 function tickMejoras(dt) {
+  tick2(dt);
   for (const { player: p } of activos()) {
     if (G.modo === 'tiro') { p.money = TOPE; p.hp = VIDA; }
     if (p.alive && p.botiq > 0 && p.hp < VIDA * .35 && G.time > (p.botT || 0)) { p.botiq--; p.botT = G.time + 6; p.curaT = 2.4; say('BOTIQUÍN USADO' + (p.botiq ? '\nte queda ' + p.botiq : ''), 1.6, p); snd('toma', .9); }
@@ -3070,7 +3080,7 @@ function tickMejoras(dt) {
 }
 // ---- retos del día: tres metas que cambian cada día
 const RETOS = [['bajas', 15, '15 bajas'], ['bajas', 25, '25 bajas'], ['cabeza', 5, '5 tiros a la cabeza'], ['cuchillo', 2, '2 bajas con cuchillo'], ['explosion', 3, '3 bajas con explosivos'], ['pistola', 5, '5 bajas con pistola'], ['lejos', 4, '4 bajas a más de 30 metros'],
-  ['racha3', 2, 'dos veces 3 bajas seguidas'], ['revive', 2, 'levanta a 2 compañeros'], ['ronda', 3, 'gana 3 rondas'], ['muro', 1, '1 baja a través de una caja o puerta'], ['botin', 4, 'recoge 4 armas del suelo'], ['bomba', 2, 'planta o desactiva 2 bombas'], ['infec', 1, 'sobrevive una partida de Infección']];
+  ['racha3', 2, 'dos veces 3 bajas seguidas'], ['revive', 2, 'levanta a 2 compañeros'], ['ronda', 3, 'gana 3 rondas'], ['muro', 1, '1 baja a través de una caja o puerta'], ['botin', 4, 'recoge 4 armas del suelo'], ['bomba', 2, 'planta o desactiva 2 bombas'], ['infec', 1, 'sobrevive una partida de Infección'], ['zonaD', 3, 'captura 3 zonas en Dominio']];
 const hoyR = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 function retosHoy() {
   const d = hoyR(); if (!PRO_.rt || PRO_.rt.d !== d) { let h = 7; for (const c of d) h = (h * 31 + c.charCodeAt(0)) >>> 0; const i = []; while (i.length < 3) { h = (h * 1103515245 + 12345) >>> 0; const k = (h >>> 8) % RETOS.length; if (!i.some(q => RETOS[q][0] === RETOS[k][0])) i.push(k); } PRO_.rt = { d, i, v: [0, 0, 0] }; }
@@ -3088,9 +3098,102 @@ function resumen() {
   let h = m && m.kills ? '<div class="mvp">MEJOR SOLDADO: <b>' + esc(m.name === 'Tu' ? 'TÚ' : m.name.toUpperCase()) + '</b> con ' + m.kills + ' bajas</div>' : '';
   h += '<table><tr><th></th><th>Bajas</th><th>Caídas</th></tr>' + L.slice(0, 5).map(a => '<tr class="' + (a.isPlayer ? 'yo' : '') + '"><td>' + esc(a.name === 'Tu' ? 'Tú' : a.name) + '</td><td>' + a.kills + '</td><td>' + a.deaths + '</td></tr>').join('') + '</table>';
   h += activos().map(j => { const p = j.player; return '<div class="mio">' + (nJ > 1 ? 'Jugador ' + (j.n + 1) + ':  ' : '') + 'Puntería ' + (p.tiros ? Math.round(100 * (p.aci || 0) / p.tiros) : 0) + '%   ·   Tiros a la cabeza ' + (p.cab || 0) + '   ·   Mejor racha ' + (p.rmax || 0) + '</div>'; }).join('');
-  for (const e of document.querySelectorAll('.resu')) e.innerHTML = h;
+  h += resumen2(); for (const e of document.querySelectorAll('.resu')) e.innerHTML = h;
 }
 window.__iman = imanMej; window.ftMej = { G, SET, PRO_, W, JUG, startMatch, damage, fire, levanta, revCerca, retosHoy, reto, resumen, act, infecta, finMej, rayBoxes, foes, eyeY, mkActor, PUNTOS: () => PUNTOS, BOXES: () => BOXES, ROT: () => ROT, playerTick, VIDA, RETOS, murio, renace, puedeComprar, hud, huds, showMenu, frame };
+// ------------------------------------------------------------------ mejoras 2: premios por racha, dominio, especialidad, marcar, prueba cronometrada, records y rangos
+const ESPS = [['Ninguna', ''], ['Médico', 'levantas compañeros en la mitad del tiempo y llevas un botiquín'], ['Blindado', 'chaleco reforzado y casco gratis; algo más lento'], ['Granadero', 'dos granadas gratis en cada ronda'], ['Tirador', 'más daño de lejos (a más de 30 metros)']];
+const espDe = p => p && p.isPlayer && G.modo !== 'carrera' && G.modo !== 'tiro' && p.bando !== 'z' ? SET.esp || 0 : 0, tRev = p => espDe(p) === 1 ? 1.5 : 3;
+function espRonda(p) {
+  const e = espDe(p); if (!e) return;
+  if (e === 1) p.botiq = Math.max(p.botiq || 0, 1);
+  if (e === 2) { p.armor = Math.max(p.armor, 200); p.chal = Math.max(p.chal, 2); p.casco = true; }
+  if (e === 3) p.nad.frag = Math.max(p.nad.frag || 0, 2);
+}
+const RANGOS = [[1, 'Recluta'], [3, 'Soldado'], [5, 'Cabo'], [8, 'Sargento'], [12, 'Teniente'], [16, 'Capitán'], [21, 'Mayor'], [27, 'Coronel'], [35, 'General']];
+const rangoI = () => { const n = nivel(); let i = 0; RANGOS.forEach((r, k) => { if (n >= r[0]) i = k; }); return i; }, rango = () => RANGOS[rangoI()][1], galones = () => '★'.repeat(1 + Math.floor(rangoI() / 2));
+const REC = () => PRO_.rec || (PRO_.rec = {}), mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+function record(k, v, menor) { const r = REC(); if (!(v > 0) || (r[k] !== undefined && (menor ? v >= r[k] : v <= r[k]))) return false; r[k] = Math.round(v * 10) / 10; guardaPro(); return true; }
+function pintaRecords() {
+  const r = REC(), e = $('pro_x'); if (!e) return;
+  e.innerHTML = '<b>RÉCORDS</b> &nbsp; ' + [['Oleada más alta', r.ola], ['Más tiempo sin infectarte', r.infec && mmss(r.infec)], ['Prueba de 30 blancos', r.tiro && mmss(r.tiro)], ['Mejor racha', r.racha], ['Más bajas en una partida', r.bajas], ['Mejor puntería', r.punt && r.punt + '%']].map(q => '<span>' + q[0] + ': ' + (q[1] || '—') + '</span>').join('');
+  $('pro_t').textContent = galones() + '  ' + rango().toUpperCase() + '  ·  NIVEL ' + nivel();
+}
+// ---- marcar a un enemigo: tu equipo lo ve en el mapa y va por el
+function marcaE(p, o, callado) {
+  if (!o || !o.alive || o.diana) return; const nuevo = !(o.marcaT > G.time); o.marcaT = G.time + 8; o.seen = Math.max(o.seen || 0, G.time + 8);
+  if (!nuevo) return; if (!callado) { say('ENEMIGO MARCADO', 1.1, p); snd('click', 1); }
+  for (const a of G.actors) if (a.alive && !a.isPlayer && !a.civil && a.bando === p.bando && !(a.target && a.target.alive) && Math.hypot(a.x - o.x, a.z - o.z) < 45) { a.alert = G.time + 2.5; a.alertYaw = Math.atan2(o.x - a.x, o.z - a.z); }
+}
+function marcaMira(p) {
+  const ey = eyeY(p); let b = null, bd = .16;
+  for (const o of foes(p)) { const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz); if (d > 80) continue; const k = Math.hypot(angDiff(Math.atan2(dx, dz), p.yaw), Math.atan2(o.y + 1.2 - ey, d) - p.pitch); if (k < bd && canSee(p.x, ey, p.z, o.x, o.y + 1.2, o.z)) { bd = k; b = o; } }
+  if (b) marcaE(p, b); else say('Apunta a un enemigo para marcarlo', 1.1, p);
+}
+// ---- dominio: tres zonas que se capturan estando dentro
+const DOM_R = 4.5, DOM_META = 200;
+function domPrepara() {                                        // tres zonas en la linea media entre los dos equipos: nadie empieza con ventaja
+  const med = L => [L.reduce((s, q) => s + q[0], 0) / L.length, L.reduce((s, q) => s + q[1], 0) / L.length], a = med(SPAWN.A), d = med(SPAWN.D), mx = (a[0] + d[0]) / 2, mz = (a[1] + d[1]) / 2;
+  let nx = -(d[1] - a[1]), nz = d[0] - a[0]; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l; const lado = Math.min(l * .42, (Math.abs(nx) > Math.abs(nz) ? HX : HZ) - 7);
+  const S = PUNTOS.filter(q => q[2] < .3), cerca = (x, z) => S.slice().sort((p, q) => Math.hypot(p[0] - x, p[1] - z) - Math.hypot(q[0] - x, q[1] - z))[0] || [x, z, 0];
+  G.dom = [['A', -1], ['B', 0], ['C', 1]].map(([n, k]) => { const c = cerca(mx + nx * lado * k, mz + nz * lado * k); return { n, x: c[0], z: c[1], de: null, k: 0 }; }); G.domT = 0; G.phase = 10;
+}
+function domTick(dt) {
+  if (G.state !== 'live') return;
+  for (const z of G.dom) {
+    let a = 0, d = 0; for (const o of G.actors) if (o.alive && !o.civil && Math.hypot(o.x - z.x, o.z - z.z) < DOM_R && Math.abs(o.y) < 2.5) { if (o.team === 'A') a++; else d++; }
+    const v = a && !d ? Math.min(a, 3) : d && !a ? -Math.min(d, 3) : 0; if (!v) continue;
+    z.k = clamp(z.k + v * dt * .16, -1, 1); const de = z.k >= 1 ? 'A' : z.k <= -1 ? 'D' : z.de && Math.sign(z.k) !== (z.de === 'A' ? 1 : -1) ? null : z.de;
+    if (de !== z.de) { z.de = de; if (de) { const mio = activos().some(j => j.player.team === de); feed((de === 'A' ? 'ASALTO' : 'GUARDIA') + ' toma la zona ' + z.n); for (const j of activos()) if (j.player.team === de) { say('ZONA ' + z.n + ' CAPTURADA', 1.6, j.player); if (j.player.alive && Math.hypot(j.player.x - z.x, j.player.z - z.z) < DOM_R) { xp(15); j.player.money = Math.min(TOPE, j.player.money + 300); reto('zonaD', 1); } } snd('toma', mio ? 1 : .5); } }
+  }
+  G.domT += dt; if (G.domT >= 1) { G.domT -= 1; for (const z of G.dom) if (z.de) G.pts[z.de]++; }
+}
+function metaDom(a) {
+  if (!G.dom) return [a.x, a.z, 0]; const i = G.actors.filter(o => o.team === a.team && !o.isPlayer).indexOf(a);
+  if (!a.domZ || G.time > (a.domT || 0) || a.domZ.de === a.team && a.domQ !== 'cuida') {
+    const L = G.dom.filter(z => z.de !== a.team).sort((p, q) => Math.hypot(p.x - a.x, p.z - a.z) - Math.hypot(q.x - a.x, q.z - a.z));
+    if (L.length && i % 4 !== 3) { a.domZ = L[i % L.length]; a.domQ = 'toma'; } else { a.domZ = G.dom[i % 3]; a.domQ = 'cuida'; }
+    a.domT = G.time + rnd(14, 22); a.domP = [a.domZ.x + rnd(-2.6, 2.6), a.domZ.z + rnd(-2.6, 2.6), 0];
+  }
+  return a.domP;
+}
+function domFin() {
+  const A = G.pts.A, D = G.pts.D; if (A < DOM_META && D < DOM_META && G.t > 0) return; const g = A === D ? '' : A > D ? 'A' : 'D', me = JUG[0].player.team, win = nJ > 1 ? activos().some(j => j.player.team === g) : g === me;
+  finPartida(win, !g ? 'EMPATE' : win ? 'ZONAS DOMINADAS' : 'DOMINIO PERDIDO', 'ASALTO ' + A + '  -  ' + D + ' GUARDIA'); G.gano = g;
+}
+function domMini(mini, X, Z, p) { if (G.modo !== 'dom' || !G.dom) return; for (const z of G.dom) { const c = !z.de ? '#d9d4c6' : z.de === p.team ? '#6fc3ff' : '#ff5a4d'; mini.strokeStyle = c; mini.lineWidth = 3; mini.beginPath(); mini.arc(X(z.x), Z(z.z), 11, 0, TAU); mini.stroke(); mini.lineWidth = 1; mini.fillStyle = c; mini.fillText(z.n, X(z.x) - 6, Z(z.z) + 6); } }
+function domMarca(p, mm, ss) { const me = p.team, ot = me === 'A' ? 'D' : 'A', nm = { A: 'ASALTO', D: 'GUARDIA' }; return nm[me] + ' ' + G.pts[me] + '    ' + G.dom.map(z => z.n + (z.de === me ? '●' : z.de ? '✕' : '○')).join(' ') + '    ' + mm + ':' + (ss < 10 ? '0' : '') + ss + '    ' + G.pts[ot] + ' ' + nm[ot]; }
+function domPista(p) { if (G.modo !== 'dom' || !G.dom || !p.alive) return ''; const z = G.dom.find(z => Math.hypot(p.x - z.x, p.z - z.z) < DOM_R); if (!z) return ''; const k = p.team === 'A' ? z.k : -z.k; return z.de === p.team ? 'Zona ' + z.n + ': es de tu equipo' : 'Capturando la zona ' + z.n + ': ' + Math.round((k + 1) * 50) + '%'; }
+// ---- lo que se engancha a las mejoras de antes
+function tick2(dt) {
+  if (G.modo === 'dom') domTick(dt);
+  for (const { player: p } of activos()) {
+    if (p.radarT > G.time) for (const o of G.actors) if (o.alive && enem(o, p)) o.seen = Math.max(o.seen || 0, G.time + .6);
+    if (G.modo === 'oleadas' && G.ola > 1) record('ola', G.ola - 1 + (G.descanso > 0 ? 1 : 0));
+    if (G.modo === 'infec' && p.bando === 'h' && G.state === 'live') p.infT = (TIEMPOS[SET.tiem] || 4) * 60 - G.t;
+    if (G.modo === 'tiro' && p.prT0 !== undefined) p.prT = G.time - p.prT0;
+  }
+}
+function muere2(v, by, head, wname) {
+  if (G.modo === 'infec' && v.isPlayer && v.infT) { record('infec', v.infT); v.infT = 0; }
+  if (!by || by === v || !by.isPlayer || by.bando === v.bando) return; const p = by;
+  if (G.modo === 'tiro') {                                     // prueba de 30 blancos contra reloj
+    if (p.prT0 === undefined) { p.prT0 = G.time; p.prN = 0; } p.prN++;
+    if (p.prN >= 30) { const t = G.time - p.prT0, m = record('tiro', t, true); say('PRUEBA TERMINADA: ' + mmss(t) + (m ? '\nNUEVO RÉCORD' : '\ntu récord: ' + mmss(REC().tiro)), 4, p); snd('toma', 1); p.prT0 = undefined; p.prN = 0; p.prT = 0; }
+    return;
+  }
+  record('racha', p.racha);
+  if (p.racha === 3) { p.radarT = G.time + 15; say('TRES SEGUIDAS\nRADAR: ves a los enemigos en el mapa', 2.2, p); snd('toma', .8); }
+  if (p.racha === 7) { giveAmmo(p); p.armor = Math.max(p.armor, 200); p.chal = Math.max(p.chal, 2); p.hp = VIDA; say('SIETE SEGUIDAS\nmunición, chaleco y vida al máximo', 2.6, p); snd('toma', 1); }
+}
+function dano2(v, d, by) {
+  if (by.isPlayer && v.bando !== by.bando) { if (typeof TOQUE !== 'undefined' && TOQUE) marcaE(by, v, true); if (espDe(by) === 4 && Math.hypot(by.x - v.x, by.z - v.z) > 30) v.hp -= d * .2; }
+}
+function resumen2() {
+  let bj = 0; for (const j of activos()) { const p = j.player; bj = Math.max(bj, p.kills); if (p.tiros >= 20 && G.modo !== 'tiro') record('punt', Math.round(100 * (p.aci || 0) / p.tiros)); if (G.modo === 'infec' && p.infT) record('infec', p.infT); }
+  if (G.modo !== 'tiro') record('bajas', bj); return '<div class="mio">' + galones() + ' ' + rango() + '  ·  nivel ' + nivel() + '</div>';
+}
+window.ftMej2 = { marca: marcaE, marcaMira, espRonda, record, REC, rango, domTick, metaDom, muere2, RANGOS, ESPS };
 // para pruebas: estado resumido
 window.ftDebug = () => ({ state: G.state, round: G.round, score: G.score, bomb: G.bomb.state, alive: G.actors.map(a => a.name + ':' + a.team + ':' + (a.alive ? Math.round(a.hp) : 'x')), fps: 0 });
 window.ftHD = HD; window.ftJ = JUG; window.ftFoco = foco; Object.defineProperty(window, 'ftCam', { get: () => cam }); window.ftMapa = () => ({ wq, ACC, BOXES, SITES, SPAWN, HX, HZ, alt, GW, GH, NV, MAPA, W, NAD, VIAS, findPath, freeNear, suelo, humos, nodo, SET, ROT, ESC, ENL, ALTOS, MAPAS, LIG, rayBoxes, danaRot, golpe, vec, VENT, EQ }); window.ftG = G; Object.defineProperty(window, 'ftP', { get: () => P }); window.ftAct = act; window.ftM = { MIS, manda, levanta, ponClase, get OLAS() { return OLAS; }, frame, MODOS, CLIMAS, PRO_, tomaArma, armaCerca, sube: subeJeep, baja, mueve, llamaHeli, nuevaOla, damage, CINTA, conRepeticion, get PUERTAS() { return PUERTAS; }, get PUNTOS() { return PUNTOS; }, get caras() { return caras; }, estalla, renace, snd, canSee, get AC() { return AC; } };

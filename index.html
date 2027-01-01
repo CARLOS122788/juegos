@@ -273,7 +273,7 @@ function jugar() {
   try { localStorage.setItem('portal-ultimo', j.id); } catch (e) {}
   try { const r = document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {}
   tic(880, .12); $('carga').style.setProperty('--c', j.c); $('cl').src = j.logo; $('cf').src = $('capa' + capa).src; $('carga').className = 'si';
-  marco.src = j.en + (j.en.includes('?') ? '&' : '?') + 'v=1798830000'; marco.style.display = $('salir').style.display = 'block'; jugando = true; const t0 = Date.now();
+  marco.src = j.en + (j.en.includes('?') ? '&' : '?') + 'v=1798840000'; marco.style.display = $('salir').style.display = 'block'; jugando = true; const t0 = Date.now();
   clearInterval(tCarga); tCarga = setInterval(() => {                      // la portada se queda hasta que el menu del juego esta listo
     let ok = Date.now() - t0 > 45000; try { const d = marco.contentWindow.document; if (d.readyState === 'complete' && Date.now() - t0 > 1500) ok = ok || j.id !== 'frente' || [...d.querySelectorAll('.menu')].some(m => m.style.display === 'flex'); const q = d.body && d.body.lastElementChild; if (j.id === 'frente' && q && /^Cargando|^Preparando/.test(q.textContent) && q.textContent.length < 60) $('ct').textContent = q.textContent; } catch (e) {}
     if (ok) { clearInterval(tCarga); $('carga').className = ''; $('portal').style.display = 'none'; $('capa0').removeAttribute('src'); $('capa1').removeAttribute('src'); }      // y se suelta la memoria de las fotos
