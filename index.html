@@ -207,14 +207,17 @@ nav button em{left:auto;right:7%;border-radius:0;background:var(--a);font-family
 const LOCAL = window.PORTAL_LOCAL || {};
 const JUEGOS = [
   { id: 'frente', n: 'Frente Táctico', c: '#24120b', logo: 'img/lf.webp', img: 'img/tf.webp', en: 'frente/index.html',
-    s: 'Disparos por equipos, 1 o 2 jugadores', t: 'Nueve misiones de campaña y seis modos de combate en 9 zonas, de día, de noche, con lluvia o con niebla. Dirige a tu escuadra y toma las armas de los caídos.',
+    s: 'Disparos por equipos, 1 o 2 jugadores', t: 'Nueve misiones de campaña y nueve modos de combate en 9 zonas, de día, de noche, con lluvia o con niebla. Dirige a tu escuadra y toma las armas de los caídos.',
     f: [['f1', 'Pueblo al atardecer'], ['f2', 'Base Polar'], ['f3', 'Mercado'], ['f4', 'Pueblo de noche']] },
   { id: 'chispa', n: 'Chispa y el Valle Brillante', c: '#06303f', logo: 'img/lc.webp', an: 1, img: 'img/tc.webp', en: LOCAL.chispa, fuera: 'https://is.gd/chispa',
     s: 'Plataformas y aventura, 1 o 2 jugadores', t: 'Corre, cabalga y vuela por ocho mundos con Chispa y sus amigos: praderas, playas, selvas, ruinas y volcanes con las maravillas del mundo al fondo.',
     f: [['c1', 'Chispa y sus amigos'], ['c2', 'Prado Brisa'], ['c3', 'Ruinas del Ocaso'], ['c4', 'Playa Coral'], ['c5', 'Volcán Ceniza']] },
   { id: 'furia', n: 'Furia Neón', c: '#0b0a26', logo: 'img/lk.webp', img: 'img/tk.webp', en: 'furia/index.html',
     s: 'Peleas por equipos, 1 o 2 jugadores', t: '50 luchadores redibujados, cada uno con su especial, su súper y su ataque oculto, en 20 escenarios. Vence a cinco rivales y al jefe final en Arcade, o reta a otra persona.',
-    f: [['k1', 'Rayo y Marea'], ['k2', 'Coliseo'], ['k3', 'Templo Lunar'], ['k4', 'Santuario']] }
+    f: [['k1', 'Rayo y Marea'], ['k2', 'Coliseo'], ['k3', 'Templo Lunar'], ['k4', 'Santuario']] },
+  { id: 'rompe', n: 'Rompecabezas mágico', c: '#141a4a', logo: 'img/lr.webp', an: 1, img: 'img/tr.webp', en: 'rompe/index.html',
+    s: 'Rompecabezas de 504 a 1040 piezas, 1 jugador', t: 'Arma seis imágenes de una escuela de magia con piezas de verdad, o usa una foto tuya. Tiene imagen de guía, pistas, modo experto con piezas giradas y tu avance se guarda solo.',
+    f: [['r1', 'El castillo bajo la luna'], ['r2', 'La biblioteca encantada'], ['r3', 'El tren hacia la escuela'], ['r4', 'La lechuza mensajera']] }
 ];
 const $ = i => document.getElementById(i), marco = $('juego');
 let cual = 0, jugando = false, tAviso = 0, tCarga = 0, nf = 0, capa = 0, tFoto = 0, pide = 0, AC = null;
@@ -231,7 +234,8 @@ JUEGOS.forEach((j, i) => {
 const GUIA = {
   frente: { f: [['Moverse y apuntar', 'Las dos palancas', 'W A S D y ratón'], ['Disparar', 'RT', 'Clic'], ['Apuntar fino', 'LT', ''], ['Saltar / agacharse', 'A / B', 'Espacio / C'], ['Recargar', 'X', 'R'], ['Tomar un arma, plantar, desactivar', 'Mantener X', 'E'], ['Cambiar de arma', 'Y', 'Q'], ['Lanzar / elegir granada', 'RB / LB', 'G / H'], ['Órdenes: síganme, defiendan, ataquen', 'Cruceta ← → ↓', 'Z / X / N'], ['Tienda', 'Cruceta ↑', 'B'], ['Pausa', 'Menú', 'Esc']] },
   chispa: { f: [['Moverse', 'Palanca o cruceta', '← →'], ['Saltar, nadar (mantén: más alto)', 'A', 'A o Espacio'], ['Correr y usar poder', 'B', 'Z'], ['Salto giratorio', 'X', 'X'], ['Habilidad, junto a marcas y accesos', 'Y', 'V'], ['Entrar a tubos / puertas', '↓ / ↑', '↓ / ↑'], ['Bajar del caballo', 'LB o RB', 'C'], ['Pausa', 'Palanca derecha (R3)', 'Esc o P']] },
-  furia: { f: [['Moverse, saltar, agacharse', 'Palanca o cruceta', 'A D, W, S'], ['Golpe débil / fuerte', 'X / Y', 'J / U'], ['Patada débil / fuerte', 'A / B', 'K / I'], ['Cubrirse', 'Atrás', 'Atrás'], ['Especial (con ↓, el segundo)', 'RT', 'O'], ['Súper, con la barra llena', 'RB', 'Espacio'], ['Rodar', 'X + A', 'J + K'], ['Modo MAX, con media barra', 'X + Y', 'J + U'], ['Pausa', 'Menú', 'P o Esc']], x: 'Jugador 2 en el teclado: flechas; golpes 1 y 4, patadas 2 y 5, especial 6 y súper 0.' }
+  furia: { f: [['Moverse, saltar, agacharse', 'Palanca o cruceta', 'A D, W, S'], ['Golpe débil / fuerte', 'X / Y', 'J / U'], ['Patada débil / fuerte', 'A / B', 'K / I'], ['Cubrirse', 'Atrás', 'Atrás'], ['Especial (con ↓, el segundo)', 'RT', 'O'], ['Súper, con la barra llena', 'RB', 'Espacio'], ['Rodar', 'X + A', 'J + K'], ['Modo MAX, con media barra', 'X + Y', 'J + U'], ['Pausa', 'Menú', 'P o Esc']], x: 'Jugador 2 en el teclado: flechas; golpes 1 y 4, patadas 2 y 5, especial 6 y súper 0.' },
+  rompe: { f: [['Mover la mano', 'Palanca izquierda', 'Ratón'], ['Tomar y soltar una pieza', 'A', 'Clic y arrastrar'], ['Girar la pieza (modo experto)', 'X', 'R o clic derecho'], ['Mover la mesa', 'Palanca derecha', 'Arrastrar el fondo'], ['Acercar / alejar', 'RT / LT', 'Rueda o + y −'], ['Traer una pieza al azar', 'LB', 'Espacio'], ['Pista de dónde va', 'RB', 'P'], ['Imagen de guía / solo bordes', 'Y / B', 'I / B'], ['Ordenar las piezas sueltas', 'Cruceta ↑', 'O'], ['Pausa', 'Menú', 'Esc']], x: 'En el teléfono: arrastra una pieza con un dedo; con dos dedos mueves y acercas la mesa.' }
 };
 let guiaA = 0;
 function guia(si) {
@@ -273,7 +277,7 @@ function jugar() {
   try { localStorage.setItem('portal-ultimo', j.id); } catch (e) {}
   try { const r = document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {}
   tic(880, .12); $('carga').style.setProperty('--c', j.c); $('cl').src = j.logo; $('cf').src = $('capa' + capa).src; $('carga').className = 'si';
-  marco.src = j.en + (j.en.includes('?') ? '&' : '?') + 'v=1798840000'; marco.style.display = $('salir').style.display = 'block'; jugando = true; const t0 = Date.now();
+  marco.src = j.en + (j.en.includes('?') ? '&' : '?') + 'v=1798850000'; marco.style.display = $('salir').style.display = 'block'; jugando = true; const t0 = Date.now();
   clearInterval(tCarga); tCarga = setInterval(() => {                      // la portada se queda hasta que el menu del juego esta listo
     let ok = Date.now() - t0 > 45000; try { const d = marco.contentWindow.document; if (d.readyState === 'complete' && Date.now() - t0 > 1500) ok = ok || j.id !== 'frente' || [...d.querySelectorAll('.menu')].some(m => m.style.display === 'flex'); const q = d.body && d.body.lastElementChild; if (j.id === 'frente' && q && /^Cargando|^Preparando/.test(q.textContent) && q.textContent.length < 60) $('ct').textContent = q.textContent; } catch (e) {}
     if (ok) { clearInterval(tCarga); $('carga').className = ''; $('portal').style.display = 'none'; $('capa0').removeAttribute('src'); $('capa1').removeAttribute('src'); }      // y se suelta la memoria de las fotos
@@ -329,7 +333,7 @@ setTimeout(() => { if (!jugando) for (const j of JUEGOS) for (const s of [j.logo
 </script>
 <script>
 (()=>{ // color vivo y numero de cada juego (lo lee de la portada ya armada)
-const A={'Frente Táctico':'#f5a83a','Chispa y el Valle Brillante':'#ffd447','Furia Neón':'#ff4f9e'},L=document.getElementById('logo'),S=document.querySelector('#portal section'),d=n=>String(n).padStart(2,'0');
+const A={'Frente Táctico':'#f5a83a','Chispa y el Valle Brillante':'#ffd447','Furia Neón':'#ff4f9e','Rompecabezas mágico':'#ffd34d'},L=document.getElementById('logo'),S=document.querySelector('#portal section'),d=n=>String(n).padStart(2,'0');
 const f=()=>{const B=[...document.querySelectorAll('#fila button')],i=B.findIndex(b=>b.getAttribute('aria-current')==='true');document.documentElement.style.setProperty('--a',A[L.alt]||'#f5a83a');S.dataset.n=d(i+1);S.dataset.t=d(B.length);B.forEach((b,k)=>{b.dataset.n=d(k+1)})};
 new MutationObserver(f).observe(L,{attributes:true,attributeFilter:['alt']});f()})();
 </script>
